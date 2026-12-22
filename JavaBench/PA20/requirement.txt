@@ -1,93 +1,28 @@
- Overview
-  This project implements a customized board game called JesonMor. It is a turn-based, two-player game played on a
-  square grid board of odd size (e.g., 9x9). The game features two types of pieces: Knight and Archer, each with unique
-  movement and capture mechanics inspired by Western and Chinese chess. Players take turns moving their pieces,
-  accumulating a score based on the Manhattan distance of each move. The game incorporates a rule-based validation
-  pipeline to ensure all moves are legal. The game also includes a protection phase for the first N moves where
-  capturing is prohibited. The system provides the core game loop, piece movement logic, and rule validations.
-  
-  Functional Requirements
-  Game Control and Loop (JesonMor)
-  Game Initialization: The game starts by loading a Configuration which provides the board size (must be odd), initial
-  piece placements, players, central place (located at size/2, size/2), and the number of protected moves.
-  Turn-Based Execution: Implement a continuous game loop where players take turns sequentially. In each turn, fetch the
-  available moves for the current player, prompt the player to make a choice (via Player.nextMove), execute the move,
-  update the player's score, and refresh the console output.
-  Move Execution: When a move is executed, the piece at the source square must be moved to the destination square on the
-   2D board array. The source square becomes empty (null).
-  Score Calculation: After a successful move, the current player's score increases by the Manhattan distance between the
-   source and destination squares. A move is executed and scored only if it passes all applicable rules; otherwise the board state and scores remain
-  unchanged for that attempt.
-  Win Condition: After each move, evaluate if a player has won. Protection is active when
-  game.numMoves < numMovesProtection (strictly less than); no winner can be declared during protection.
-  Once game.numMoves >= numMovesProtection, protection ends and a player wins
-   if either:
-  1. A Knight leaves the central square (source is central place and destination is not central place), or
-  2. Only one player's pieces remain on the board (all opponent pieces have been captured).
-  Additionally, if a player has no available moves on their turn, the game ends and the winner is decided by score
-  comparison: the player with higher score wins; if scores are equal, the current player wins.
-  Piece Movement Logic (Knight and Archer)
-  Knight: Moves in an L shape (two squares in one direction, one in the orthogonal direction). However, unlike Western
-  chess, it can be blocked by an adjacent piece in its primary direction of movement (similar to the Horse in Chinese
-  chess). Specifically, if the Knight moves 2 squares horizontally and 1 square vertically, the blocking square is at
-  ((source.x + destination.x) / 2, source.y); if it moves 1 square horizontally and 2 squares vertically, the blocking
-  square is at (source.x, (source.y + destination.y) / 2). The move is invalid if any piece occupies this intermediate
-  square.
-  Archer: Moves any distance orthogonally without jumping. For non-capturing moves, the path between source and
-  destination must be completely clear (no pieces in between). For capturing moves, there must be exactly one piece (of
-  any color) between the source and destination, which serves as the "screen" or "mount" for the capture (similar to the
-   Cannon in Chinese chess).
-  Move Generation: Each piece's getAvailableMoves(game, source) method is responsible
-  for returning the final list of legal moves for that piece. It must apply ALL
-  applicable rules internally:
-  - Global rules: source not vacant (VacantRule), source ≠ destination (NilMoveRule),
-    within board boundaries (OutOfBoundaryRule), destination not friendly (OccupiedRule),
-    and protection period check (FirstNMovesProtectionRule).
-  - Piece-specific rules: Knight applies KnightMoveRule and KnightBlockRule;
-    Archer applies ArcherMoveRule. A piece does NOT validate rules belonging to
-    other piece types.
-  Game.getAvailableMoves(player) simply iterates over all pieces belonging to the
-  player, calls each piece's getAvailableMoves(game, position), and aggregates
-  the results without additional filtering.
-  Piece Labels: Knight displays as 'K', Archer displays as 'A'.
-  Rule Validation System (Rule Implementations)
-  Global Rules: Source must not be vacant (VacantRule), source and destination must differ (NilMoveRule), source and
-  destination must be within board limits (OutOfBoundaryRule), and destination cannot contain a friendly piece
-  (OccupiedRule).
-  Protection Rule: Protection is active when game.numMoves < configuration.numMovesProtection.
-  During protection, no piece can be captured (FirstNMovesProtectionRule).
-  The protection phase also prevents win condition evaluation.
-  Piece-Specific Rules: Knight moves must conform to its L shape and blocking constraints (KnightMoveRule,
-  KnightBlockRule). Archer moves must conform to its orthogonal sliding and jumping capture constraints
-  (ArcherMoveRule).
-  Board Display and Coordinates
-  The board uses a coordinate system where columns are labeled with letters (a, b, c, ...) and rows are labeled with
-  numbers (1, 2, 3, ...), both starting from the bottom-left corner. User input format is "source->destination" (e.g.,
-  "a1->b2"). Empty squares display as '.', and the central square (when empty) displays as 'x'. Pieces display with
-  their color and label (e.g., a red Knight displays as a red 'K').
-  Internal board representation contract: The board is stored as board[x][y] (x = column, y = row, both 0-based from
-  bottom-left). Board reads should go through Game.getPiece(Place) or Game.getPiece(int x, int y). Board writes
-  (e.g., in movePiece) should directly manipulate the 2D array via Game.getBoard()[x][y] = piece / null.
-  There is no Game.setPiece() method. Direct indexing into board[][] is allowed for write operations in Game subclasses.
-  ConsolePlayer Input Contract
-  ConsolePlayer.nextMove(Game game, EList<Move> availableMoves) prompts the user
-  to choose a move from the list of available (already-validated legal) moves.
+Overview
+JesonMor is a two-player, turn-based board game played on an odd-sized square grid (for example, 9x9) with a central square at (size / 2, size / 2). Each player controls Knights and Archers, earning points equal to the Manhattan distance of each move. A configurable protection phase prohibits captures during the opening moves.
 
-  Input format: The user enters a move as a coordinate "source->destination" (e.g., "a1->b2" means moving the piece at column a, row 1
-  to column b, row 2).
-  Coordinate parsing rules:
-  - Column letter: 'a' maps to x=0, 'b' to x=1, 'c' to x=2, etc.
-  - Row number: '1' maps to y=0, '2' to y=1, '3' to y=2, etc. (1-based to 0-based)
-  - Parse source and destination separately using these rules.
-  Validation: After parsing, the ConsolePlayer must verify that the parsed move
-  (with matching source and destination coordinates) exists in availableMoves.
-  If the input is invalid (wrong format, out of bounds, source has no piece,
-  move not in availableMoves, etc.), print an error message and re-prompt
-  (loop until a valid coordinate input is provided).
+Board and Coordinates
+The board uses zero-based coordinates (x, y) starting from the bottom-left corner, where x is the column ('a' = 0, 'b' = 1, ...) and y is the row ('1' = 0, '2' = 1, ...), stored in a 2D array indexed as board[x][y].
+A game starts from a Configuration providing the odd board size, two players, initial piece placements, central square, and protection length (numMovesProtection).
+When displayed, empty squares render as '.', except an empty central square which renders as 'x', and pieces render with their player's color and label ('K' for Knight, 'A' for Archer).
 
-  External Knowledge and Tools
-  The following infrastructure classes and tools are already fully implemented in the project but are NOT included in
-  the Ecore model. You can invoke them directly when generating code:
-  MoveRecord: An independent data class that records a player and their move, with methods such as getPlayer() and
-  getMove(). It is available as a utility type (not required by the current JesonMor core loop).
-  InvalidConfigurationError:  Throw this when encountering invalid initialization parameters.
+Piece Movement and Legality
+A move is legal only if the source square contains a piece, source and destination differ, both lie within the board, the destination does not hold a friendly piece, the move does not capture a piece during the protection phase, and the move obeys the moving piece's rules:
+- Knight ('K'): moves in an L-shape (two squares along one axis and one along the other), and is blocked if any piece occupies the orthogonally adjacent square along the two-square axis (like the Horse in Chinese chess).
+- Archer ('A'): moves any distance orthogonally. A non-capturing move requires a completely clear path between source and destination. A capturing move requires exactly one piece (of either player) between source and destination as a screen (like the Cannon in Chinese chess).
+Each piece's available moves are validated internally against all global rules and only its own piece-specific rules; a player's available moves are aggregated from all pieces belonging to that player without additional filtering.
+
+Turn Flow, Scoring, and Win Conditions
+Players alternate turns starting with the first player. On each turn:
+1. Obtain the current player's available legal moves. If none exist (deadlock), the game ends immediately—even during the protection phase—and the player with the higher score wins (if tied, the current player wins).
+2. Prompt the current player to choose a move, execute it on the board (moving the piece from source to destination and clearing the source square), increment the total move count, update the player's score by adding the Manhattan distance between source and destination, and refresh the display.
+3. Evaluate post-move win conditions:
+   - Protection is active strictly while numMoves < numMovesProtection (from Configuration). During protection, captures are disallowed and post-move win conditions cannot trigger.
+   - Once numMoves >= numMovesProtection, a player wins if either (a) a Knight moves off the central square (source is central square, destination is not), or (b) the opponent has no pieces remaining on the board.
+
+Players
+- ConsolePlayer reads moves from standard input in "source->destination" format (for example, "a1->b2", mapping column letters 'a', 'b', ... to 0, 1, ... and 1-based row numbers '1', '2', ... to 0, 1, ...). If an input is malformed, out of bounds, or not among the available legal moves, it prints an error message and prompts again until a valid move is given.
+- RandomPlayer selects a move randomly from the available legal moves.
+
+Pre-implemented Utilities
+InvalidConfigurationError (thrown for invalid configuration parameters) and MoveRecord are already provided in the edu.pa20 package.

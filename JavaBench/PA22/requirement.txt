@@ -1,54 +1,36 @@
-1. Overview                                                 
-  This project implements a multi-player variant of the classic grid-based puzzle game called Sokoban. The core mechanic involves players moving around a closed-boundary map to push boxes to
-  specific destinations. A unique feature of this variant is that it supports multiple players (up to 26), and each player can only push their designated boxes. The objective is to navigate the
-  board and strategically place all boxes onto the designated targets. The game features customizable undo quotas, action validation, and a terminal-based text user interface (TUI).
-  ---
-  2. Functional Requirement
-  2.1 Map parsing and validation
-  The system manages 2D grid coordinates through the Position class. The game board is initialized via PA22Helper.parseGameMap, reading a text representation where:
-  - The first line is undo limit.
-  - # denotes walls.
-  - . denotes empty spaces.
-  - @ denotes destinations and the cell itself is an Empty entity.
-  - Upper-case letters denote Player.
-  - Lower-case letters denote Box that is only movable by the player with the corresponding upper-case letter (a ↔ A, b ↔ B, etc.).
-  PA22Helper.parseGameMap also validates the map:
-  - Undo limit must be -1 (unlimited) or a non-negative integer (values < -1 are invalid).
-  - There must be at least one player in the map.
-  - There must be no duplicated players (i.e., the same upper-case letter cannot appear more than once).
-  - The number of destinations must equal the number of boxes.
-  - Boxes must reference valid player IDs that exist in the map, and every player on the map must have corresponding boxes (i.e., the set of box-referenced player IDs equals the set of player IDs
-  on the board).
-  2.2 Game state and moves
-  The dynamic game state is handled by GameState, which keeps track of entities and destinations. During Move actions (Up, Down, Left, Right), a player attempts to move to a nextPosition. A player
-  can move into an Empty space or push a Box. A Box can only be pushed if it belongs to the initiating player (i.e., Box.getPlayerId() matches the Player's ID) and the space behind the box is
-  empty. Movement is blocked by Wall, other players, or unpushable boxes.
-  Each game action must return an ActionResult (Success or Failed with a reason). The game also supports an Exit action: when an Exit action is processed, the game sets an internal exit flag so
-that shouldStop() becomes true and the main game loop terminates. In addition, shouldStop() must also return true
-when the current GameState satisfies the win condition, i.e., GameState.isWin() returns true.
-  2.3 Terminal UI: input, rendering, and main loop
-  Terminal input commands are defined as follows (case-insensitive):
-  - Player 0 uses W (up), A (left), S (down), D (right).
-  - Player 1 uses K (up), H (left), J (down), L (right).
-  - R triggers an Undo action with initiator = 0 (Player 0).
-U triggers an Undo action with initiator = 1 (Player 1).
-  - The command exit triggers an Exit action.
-  - Any other input returns an InvalidInput action with initiator = -1 
-  TerminalSokobanGame is the main runner extending AbstractSokobanGame, coordinating the terminal game loop. It restricts the terminal interface to a maximum of two players: when
-  setState(GameState) is called, if the state contains more than two players, it throws IllegalArgumentException.
-  TerminalSokobanGame.run() renders the initial board state before entering the loop, then repeatedly:
-  1. fetches one action from TerminalInputEngine,
-  2. processes it via processAction,
-  3. prints a message through TerminalRenderingEngine.message(...),
-  4. renders the updated state.
-  During the game loop, the undo quota may be consulted (e.g., via GameState.getUndoQuota()).
-  TerminalRenderingEngine is responsible for rendering the game grid to an output stream. TerminalRenderingEngine.message(String) prints the given content followed by a newline.
-  2.4 Undo and win condition
-  The game provides an Undo mechanism: transitions are accumulated during moves, and a checkpoint is recorded when a box is successfully pushed; checkpoints are stored in a history stack in
-  GameState. When an Undo action is executed, the game reverts using the transition/checkpoint history. Undo transitions must be applied atomically to preserve the correct final state of all
-  entities. undoQuota uses 0 as not allowed and -1 as unlimited, and finite quota is consumed only when there is a checkpoint in history to undo.
-  A game is won (GameState.isWin) when every destination position in the map is currently occupied by a Box.
-  ---
-  3. External Utilities and Known Information
-  SokobanGameFactory & Sokoban: The entry points that load map files, parse the board, and initialize the game engines.
-  StringResources: A utility class centralizing all display messages and prompts (e.g., WIN_MESSAGE, INVALID_INPUT_MESSAGE, UNDO_QUOTA_TEMPLATE).
+1. Overview
+This project implements a multi-player variant of the grid-based puzzle game Sokoban. Up to 26 players move on a closed-boundary grid to push their own boxes onto designated destinations, with support for customizable undo quotas, action validation, and a terminal text user interface (TUI).
+
+2. Board, Coordinates, and Map Format
+Coordinates (x, y) are zero-based from the top-left corner, with x increasing rightward and y increasing downward.
+A text map begins with an undo limit on the first line (-1 for unlimited, 0 for disallowed, or a positive integer), followed by the grid lines using:
+- '#' for walls, '.' for empty spaces, '@' for destinations (whose underlying cell starts as Empty),
+- uppercase letters ('A'–'Z') for Players (IDs 0–25),
+- lowercase letters ('a'–'z') for Boxes owned by the matching player ID ('a' ↔ 'A', 'b' ↔ 'B', etc.).
+Map parsing and validation (undo limit >= -1, at least one unique player, equal box and destination counts, and matching player/box ID sets) are handled by PA22Helper.
+
+3. Actions, Movement, and Win Condition
+Each game action produces an ActionResult (Success, or Failed with a reason):
+- InvalidInput: fails with a reason.
+- Move (Up, Down, Left, Right): the initiating player (who must exist on the board) attempts to move one cell in that direction. A player may step into an Empty space or push an adjacent Box belonging to that same player if the space behind the box is Empty; movement is blocked by walls, other players, or unpushable boxes. A plain step applies one move through GameState without calling checkpoint; pushing a box applies two moves through GameState (the box and the player) and then calls GameState.checkpoint() once; a failed move calls neither.
+- Undo: fails if undoQuota is 0; otherwise delegates to GameState to undo and succeeds.
+- Exit: succeeds and marks the game to stop.
+The game should stop when an Exit action has been processed or when the game is won. A game is won when every destination position is currently occupied by a Box.
+
+4. State Transitions and Undo History
+GameState tracks entities, destinations, accumulated move transitions, and a checkpoint history stack. Checkpoints are recorded on history when triggered by box-pushing actions.
+When GameState performs an undo, it reverts using the transition and checkpoint history atomically so all affected entities end up in the correct positions. A finite undoQuota is decremented only when a checkpoint actually exists in history to undo.
+
+5. Terminal UI (Input, Rendering, and Loop)
+The terminal interface supports up to two players (Player 0 and Player 1) with case-insensitive input commands:
+- Player 0: W (up), A (left), S (down), D (right), and R for Undo (initiator 0).
+- Player 1: K (up), H (left), J (down), L (right), and U for Undo (initiator 1).
+- Exit: "exit".
+- Any other input produces an InvalidInput action with initiator -1.
+
+Rendering writes the board to the output stream as exactly boardHeight lines of boardWidth characters (with no column separators or extra header/footer lines), using the map symbols ('#', '.', '@', uppercase player letters, lowercase box letters) and a space ' ' for any absent (null) grid position. Printing a message outputs the given string followed by a newline.
+
+The terminal game loop renders the initial board, then repeatedly fetches an action, processes it, prints status or error messages (including exit or win feedback), and updates the rendered board until the game stops.
+
+6. Pre-implemented Utilities
+PA22Helper (map parsing and construction), Sokoban, SokobanGameFactory, StringResources (shared display message constants such as WIN_MESSAGE, INVALID_INPUT_MESSAGE, and UNDO_QUOTA_TEMPLATE), NotImplementedException, and ShouldNotReachException are already provided in the edu.pa22 package.
