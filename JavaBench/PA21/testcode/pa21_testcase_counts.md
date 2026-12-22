@@ -1,0 +1,22 @@
+| 文件 | 实际执行testcase数 |
+|---|---:|
+| CellTest.java | 2 |
+| DirectionTest.java | 4 |
+| EntityCellTest.java | 7 |
+| EntityTest.java | 6 |
+| ExtraLifeTest.java | 3 |
+| GameBoardControllerTest.java | 13 |
+| GameBoardTest.java | 12 |
+| GameControllerTest.java | 23 |
+| GameStateSerializerTest.java | 6 |
+| GameStateTest.java | 10 |
+| GemTest.java | 2 |
+| MineTest.java | 2 |
+| MoveResultTest.java | 14 |
+| MoveStackTest.java | 5 |
+| PlayerTest.java | 2 |
+| PositionOffsetTest.java | 4 |
+| PositionTest.java | 6 |
+| StopCellTest.java | 3 |
+| WallTest.java | 2 |
+| **总计** | **126** |
