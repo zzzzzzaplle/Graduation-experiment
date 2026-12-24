@@ -1,0 +1,55 @@
+@startuml
+title Multiple Placements and LIFO Undo
+
+actor Player
+participant "game : Game" as Game
+participant "map : Map" as Map
+participant "queue : PipeQueue" as Queue
+participant "stack : CellStack" as Stack
+participant "cell1 : FillableCell" as C1
+participant "cell2 : FillableCell" as C2
+participant "p1 : Pipe" as P1
+participant "p2 : Pipe" as P2
+
+Player -> Game : placePipe(1, 'B')
+Game -> Map : tryPlacePipe(1, 2, P1)
+Map -> C1 : setPipe(P1)
+Map --> Game : true
+Game -> Queue : consume()
+Game -> Stack : push(C1)
+Game -> Game : numOfSteps++
+
+Player -> Game : placePipe(2, 'C')
+Game -> Map : tryPlacePipe(2, 3, P2)
+Map -> C2 : setPipe(P2)
+Map --> Game : true
+Game -> Queue : consume()
+Game -> Stack : push(C2)
+Game -> Game : numOfSteps++
+
+Player -> Game : undoStep()
+Game -> Stack : pop()
+Stack --> Game : C2
+Game -> Map : undo(C2.getCoord())
+Map -> C2 : setPipe(null)
+Game -> Queue : undo(P2)
+Queue --> Game : P2 at front
+Game -> Game : numOfSteps++
+Game --> Player : true
+
+Player -> Game : undoStep()
+Game -> Stack : pop()
+Stack --> Game : C1
+Game -> Map : undo(C1.getCoord())
+Map -> C1 : setPipe(null)
+Game -> Queue : undo(P1)
+Queue --> Game : P1 at front
+Game -> Game : numOfSteps++
+Game --> Player : true
+
+Player -> Game : undoStep()
+Game -> Stack : pop()
+Stack --> Game : null
+Game --> Player : false
+note right of Stack : undo count stays 2
+@enduml

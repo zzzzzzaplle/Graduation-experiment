@@ -1,0 +1,61 @@
+@startuml
+title Scenario 01: Parse map and initialize GameState, then query state
+
+actor Caller
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "GameState" as State
+participant "Position" as Pos
+
+Caller -> Helper : parseGameMap(mapText)
+activate Helper
+Helper -> Helper : validate undoLimit >= -1,\nplayers, boxes, destinations
+Helper -> Map : createGameMap()
+Helper -> Map : setMaxWidth / setMaxHeight / setUndoLimit
+Helper -> Map : getDestinations().addAll(destinations)
+Helper -> Map : setMap(entityMap)
+Helper --> Caller : GameMap
+deactivate Helper
+
+Caller -> Map : getPlayerIds()
+activate Map
+Map -> Map : iterate map values, collect distinct Player.id
+Map --> Caller : EList<Integer>
+deactivate Map
+
+Caller -> Map : putEntity(position, entity)
+activate Map
+alt entity != null
+  Map -> Map : map.put(position, entity)
+else entity == null
+  Map -> Map : map.remove(position)
+end
+deactivate Map
+
+Caller -> State : setUndoQuota / setBoardWidth / setBoardHeight
+Caller -> State : getDestinations().addAll(map.getDestinations())
+Caller -> State : setEntities(map.getMap())
+Caller -> State : setCurrentTransition(createGameStateTransition())
+Caller -> State : setHistory(new Stack())
+
+Caller -> State : getEntity(position)
+activate State
+alt in bounds and present
+  State --> Caller : Entity (Wall/Player/Box/Empty)
+else out of bounds or absent
+  State --> Caller : null
+end
+deactivate State
+
+Caller -> State : getPlayerPositionById(id)
+activate State
+State -> State : scan entities for Player with id
+State --> Caller : Position or null
+deactivate State
+
+Caller -> State : getAllPlayerPositions()
+activate State
+State -> State : scan entities in row-major order
+State --> Caller : EList<Position>
+deactivate State
+@enduml

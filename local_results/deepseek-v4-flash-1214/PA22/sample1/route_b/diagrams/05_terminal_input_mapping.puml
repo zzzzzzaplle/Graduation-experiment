@@ -1,0 +1,42 @@
+@startuml
+title 05 - Terminal Input Engine Command Mapping
+
+participant "TerminalInputEngine" as Input
+participant "Scanner" as Scanner
+participant "Pa22Factory" as Factory
+participant "Action" as Action
+
+Input -> Scanner : nextLine()
+Scanner --> Input : command text
+
+alt command equalsIgnoreCase "W" / "K"
+  Input -> Factory : createUp()
+  Input -> Action : setInitiator(0 / 1)
+  Input --> Action : Up
+else command equalsIgnoreCase "A" / "H"
+  Input -> Factory : createLeft()
+  Input -> Action : setInitiator(0 / 1)
+  Input --> Action : Left
+else command equalsIgnoreCase "S" / "J"
+  Input -> Factory : createDown()
+  Input -> Action : setInitiator(0 / 1)
+  Input --> Action : Down
+else command equalsIgnoreCase "D" / "L"
+  Input -> Factory : createRight()
+  Input -> Action : setInitiator(0 / 1)
+  Input --> Action : Right
+else command equalsIgnoreCase "R" / "U"
+  Input -> Factory : createUndo()
+  Input -> Action : setInitiator(0 / 1)
+  Input --> Action : Undo
+else command equalsIgnoreCase "exit"
+  Input -> Factory : createExit()
+  Input -> Action : setInitiator(-1)
+  Input --> Action : Exit
+else any other text (including surrounding whitespace)
+  Input -> Factory : createInvalidInput()
+  Input -> Action : setInitiator(-1)
+  Input -> Action : setMessage(non-empty)
+  Input --> Action : InvalidInput
+end
+@enduml

@@ -1,0 +1,79 @@
+@startuml
+title Scenario 01 - Push box, checkpoint, plain move, undo and quota
+
+actor Tester
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "GameState" as State
+participant "TerminalSokobanGame" as Game
+participant "Left" as Left
+participant "Up" as Up
+participant "GameStateTransition" as Transition
+
+Tester -> Helper : parseGameMap(mapText)
+activate Helper
+Helper --> Tester : GameMap(undoLimit=10, 7x4)
+deactivate Helper
+
+Tester -> Map : getUndoLimit(), getMaxWidth(), getMaxHeight()
+Tester -> State : setUndoQuota(map.getUndoLimit())
+Tester -> State : setBoardWidth(...), setBoardHeight(...)
+Tester -> State : getDestinations().addAll(map.getDestinations())
+Tester -> State : setEntities(map.getMap())
+Tester -> State : setCurrentTransition(createGameStateTransition())
+Tester -> State : setHistory(new Stack<>())
+Tester -> Game : setState(state)
+
+Tester -> Game : processAction(Left, initiator=0)
+activate Game
+Game -> State : getPlayerPositionById(0)
+State --> Game : Position(3,2)
+Game -> Left : nextPosition(Position(3,2))
+Left --> Game : Position(2,2)
+Game -> State : getEntity(Position(2,2))
+State --> Game : Box(playerId=0)
+Game -> Left : nextPosition(Position(2,2))
+Left --> Game : Position(1,2)
+Game -> State : getEntity(Position(1,2))
+State --> Game : Empty
+Game -> State : move(Position(2,2), Position(1,2))
+Game -> State : move(Position(3,2), Position(2,2))
+Game -> State : checkpoint()
+activate State
+State -> Transition : history.push(former currentTransition)
+State -> State : currentTransition = empty
+deactivate State
+Game --> Tester : Success(action=Left)
+note right of Tester : Box at (1,2), Player at (2,2), history size 1, quota 10
+
+Tester -> Game : processAction(Up, initiator=0)
+Game -> State : getPlayerPositionById(0) : Position(2,2)
+Game -> Up : nextPosition(Position(2,2)) : Position(2,1)
+Game -> State : getEntity(Position(2,1)) : Empty
+Game -> State : move(Position(2,2), Position(2,1))
+note right : No checkpoint on plain step
+Game --> Tester : Success(action=Up)
+
+alt Undo with finite quota and checkpoint in history
+  Tester -> Game : processAction(Undo, initiator=0)
+  Game -> State : getUndoQuota() : 10
+  Game -> State : undo()
+  activate State
+  State -> Transition : revert currentTransition moves
+  State -> Transition : pop top checkpoint and revert its moves
+  State -> State : undoQuota = 9
+  deactivate State
+  Game --> Tester : Success(action=Undo)
+  note right of Tester : Player(3,2), Box(2,2), history empty, quota 9
+else Undo with empty history and non-empty currentTransition
+  Tester -> Game : processAction(Undo, initiator=0)
+  Game -> State : undo()
+  State --> Game : currentTransition reverted, quota unchanged
+  Game --> Tester : Success(action=Undo)
+else Undo when undoQuota == 0
+  Tester -> Game : processAction(Undo, initiator=0)
+  Game -> State : getUndoQuota() : 0
+  Game --> Tester : Failed(reason non-empty)
+  note right of Tester : state, history, quota unchanged
+end
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+title 06 Board queries and Position offsets
+actor Client as User
+participant GameBoard
+participant GameState
+participant Position
+participant PositionOffset
+participant EntityCell
+participant Cell
+
+== Board queries ==
+User -> GameBoard : getNumRows()
+GameBoard --> User : 4
+User -> GameBoard : getNumCols()
+GameBoard --> User : 4
+User -> GameBoard : getRow(1)
+GameBoard -> GameBoard : getCell1(1, c) for c = 0..3
+GameBoard --> User : EList<Cell> length 4 ordered by column
+User -> GameBoard : getCol(2)
+GameBoard -> GameBoard : getCell1(r, 2) for r = 0..3
+GameBoard --> User : EList<Cell> length 4 ordered by row
+User -> GameBoard : getCell1(1,2)
+GameBoard --> User : Cell at (1,2)
+User -> GameBoard : getCell2(position(1,2))
+GameBoard --> User : same Cell instance
+User -> GameBoard : getEntityCell2(1,2)
+GameBoard --> User : EntityCell holding Gem
+User -> GameBoard : getEntityCell2(0,0)
+GameBoard --> User : null (Wall is not an EntityCell)
+User -> GameBoard : getEntityCell1(position(0,0))
+GameBoard --> User : null
+User -> GameBoard : getEntityCell1(position(1,1))
+GameBoard --> User : EntityCell holding Player
+User -> GameBoard : getNumGems()
+GameBoard --> User : 1
+
+== Position offsets ==
+User -> Position : offsetBy1(-1, 2)
+Position --> User : new Position(row-1, col+2); original unchanged
+User -> Position : offsetBy2(offset)
+Position --> User : new Position(row+dRow, col+dCol)
+User -> Position : offsetByOrNull1(-2, 0, 4, 4)
+Position --> User : Position(0, 2) inside bounds
+User -> Position : offsetByOrNull1(0, 2, 4, 4)
+Position --> User : null (col 4 outside bounds)
+User -> Position : offsetByOrNull2(offset(+1,+1), 4, 4)
+Position --> User : Position(3, 3) inside bounds
+User -> Position : offsetByOrNull2(offset(+5, 0), 4, 4)
+Position --> User : null
+@enduml

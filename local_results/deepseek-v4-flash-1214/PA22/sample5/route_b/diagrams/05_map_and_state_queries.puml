@@ -1,0 +1,64 @@
+@startuml
+title Scenario 05 - GameMap and GameState queries, move/checkpoint/isWin
+
+actor Tester
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "GameState" as State
+participant "GameStateTransition" as Transition
+participant "Position" as Pos
+
+Tester -> Helper : parseGameMap(mapText)
+Helper --> Tester : GameMap with players A,B and boxes a,b
+
+Tester -> Map : getPlayerIds()
+activate Map
+Map --> Tester : EList<Integer> sorted ascending [0,1]
+deactivate Map
+
+Tester -> Map : putEntity(position, entity)
+Map -> Map : map.put(position, entity)
+Tester -> Map : putEntity(position, null)
+Map -> Map : position becomes absent
+Tester -> Map : getMap().get(position)
+Map --> Tester : null
+
+Tester -> State : getPlayerPositionById(0)
+State --> Tester : Position(3,1)
+Tester -> State : getPlayerPositionById(5)
+State --> Tester : null
+Tester -> State : getAllPlayerPositions()
+State -> Pos : compare y then x (row-major)
+State --> Tester : [Position(1,1), Position(3,1)]
+Tester -> State : getEntity(Position(1,1))
+State --> Tester : Player(id=1)
+Tester -> State : getEntity(outOfBoundsPosition)
+State --> Tester : null
+
+Tester -> State : move(from, to)
+activate State
+State -> State : entities[to] = entities[from]
+State -> State : entities[from] = new Empty()
+State -> Transition : currentTransition.add(from, to)
+State --> Tester : void
+deactivate State
+
+Tester -> State : checkpoint()
+activate State
+alt currentTransition non-empty
+  State -> Transition : history.push(currentTransition)
+  State -> State : currentTransition = empty
+else currentTransition empty
+  State --> Tester : unchanged
+end
+deactivate State
+
+Tester -> State : isWin()
+activate State
+loop each destination in destinations
+  State -> State : getEntity(destination)
+end
+State --> Tester : true iff every destination has a Box
+deactivate State
+note right of Tester : Box owner is irrelevant
+@enduml

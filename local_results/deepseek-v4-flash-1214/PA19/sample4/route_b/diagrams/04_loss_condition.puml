@@ -1,0 +1,41 @@
+@startuml
+title Loss When Water Cannot Advance
+
+actor Player
+participant "game : Game" as Game
+participant "delayBar : DelayBar" as Delay
+participant "map : Map" as Map
+participant "source : TerminationCell" as Src
+
+Player -> Game : hasLost()
+Game -> Map : hasLost()
+note right of Map : no advancing flow update yet
+Map --> Game : false
+Game --> Player : false
+
+loop initial delay rounds
+  Player -> Game : updateState()
+  Game -> Delay : countdown()
+  Game -> Delay : distance()
+  Delay --> Game : 0
+  note right of Game : delay still active, no fillTiles call
+end
+
+Player -> Game : updateState()
+Game -> Delay : countdown()
+Game -> Delay : distance()
+Delay --> Game : 1
+Game -> Map : fillTiles(1)
+Map -> Src : setFilled(true)
+note right of Map : no connected adjacent pipe
+
+Player -> Game : updateState() more rounds
+Game -> Map : fillTiles(distance)
+note right of Map : advancing update fills no new tile
+Map -> Map : prevFilledTiles = 0
+
+Player -> Game : hasLost()
+Game -> Map : hasLost()
+Map --> Game : true
+Game --> Player : true
+@enduml

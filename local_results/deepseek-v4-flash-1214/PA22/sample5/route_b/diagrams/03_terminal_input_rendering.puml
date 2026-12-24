@@ -1,0 +1,62 @@
+@startuml
+title Scenario 03 - Terminal input mapping and board rendering
+
+actor Tester
+participant "TerminalInputEngine" as Input
+participant "Scanner" as Scanner
+participant "Action" as Action
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "PrintStream" as Out
+
+== Command translation ==
+Tester -> Input : setTerminalScanner(new Scanner(script))
+loop for each command token (case-insensitive)
+  Tester -> Input : fetchAction()
+  activate Input
+  Input -> Scanner : next()
+  Scanner --> Input : token
+  alt W/A/S/D
+    Input --> Tester : Up/Left/Down/Right(initiator=0)
+  else K/H/J/L
+    Input --> Tester : Up/Left/Down/Right(initiator=1)
+  else R or U
+    Input --> Tester : Undo(initiator=0 or 1)
+  else exit (any case)
+    Input --> Tester : Exit(initiator=-1)
+  else unknown token
+    Input --> Tester : InvalidInput(initiator=-1, message non-empty)
+  end
+  deactivate Input
+end
+
+== Board rendering ==
+Tester -> Render : setOutputStream(PrintStream over ByteArrayOutputStream)
+Tester -> Render : render(state)
+activate Render
+Render -> State : getBoardHeight(), getBoardWidth()
+loop y = 0..boardHeight-1
+  loop x = 0..boardWidth-1
+    Render -> State : getEntity(Position(x,y))
+    alt entity is Wall
+      Render -> Out : '#'
+    else entity is Player
+      Render -> Out : uppercase letter 'A'+id
+    else entity is Box
+      Render -> Out : lowercase letter 'a'+playerId
+    else entity is Empty and (x,y) in destinations
+      Render -> Out : '@'
+    else entity is Empty
+      Render -> Out : '.'
+    else entity is null (absent cell)
+      Render -> Out : ' '
+    end
+  end
+  Render -> Out : println()
+end
+deactivate Render
+note right of Tester : Exactly boardHeight lines of boardWidth characters
+
+Tester -> Render : message("content")
+Render -> Out : println("content")
+@enduml

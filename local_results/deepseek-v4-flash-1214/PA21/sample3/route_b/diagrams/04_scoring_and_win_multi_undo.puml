@@ -1,0 +1,60 @@
+@startuml
+title Scenario 4: Collect all Gems, compute score, then undo moves in reverse order
+
+actor Scenario
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+
+== Move 1: collect first Gem ==
+Scenario -> GC : processMove(RIGHT)
+GC -> GBC : makeMove(RIGHT)
+GBC --> GC : Alive(collectedGems = [gem1])
+GC -> GS : incrementNumMoves()
+GC -> MS : push(alive1)
+GC --> Scenario : alive1
+Scenario -> GS : getNumGems()
+GS -> GB : getNumGems()
+GS --> Scenario : 1 (hasWon = false)
+
+== Move 2: slide without collecting ==
+Scenario -> GC : processMove(DOWN)
+GC -> GBC : makeMove(DOWN)
+GBC --> GC : Alive(collectedGems = [])
+GC -> GS : incrementNumMoves()
+GC -> MS : push(alive2)
+GC --> Scenario : alive2
+
+== Move 3: collect last Gem -> win ==
+Scenario -> GC : processMove(LEFT)
+GC -> GBC : makeMove(LEFT)
+GBC --> GC : Alive(collectedGems = [gem2])
+GC -> GS : incrementNumMoves()
+GC -> MS : push(alive3)
+GC --> Scenario : alive3
+Scenario -> GS : hasWon()
+GS -> GB : getNumGems()
+GS --> Scenario : true
+Scenario -> GS : getScore()
+GS -> MS : getPopCount()
+GS --> Scenario : boardSize + collected*10 - moves - popCount*2 - deaths*4
+
+== Undo moves in reverse order ==
+loop three times
+  Scenario -> GC : processUndo()
+  GC -> MS : pop()
+  MS --> GC : latest Alive (popCount + 1)
+  GC -> GBC : undoMove(prevAlive)
+  GBC --> GB : restore player and collected items
+  GC -> GS : decreaseNumLives(collectedExtraLives.size())
+  GC --> Scenario : true
+  Scenario -> GS : getScore()
+  GS --> Scenario : score reflects increased undo count, numMoves unchanged
+end
+Scenario -> GC : processUndo()
+GC -> MS : isEmpty()
+MS --> GC : true
+GC --> Scenario : false
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+title 02 - Direction Resolution, Plain Moves, Blocked Actions and Exit
+
+participant "Up/Down/Left/Right" as MoveDir
+participant "Position" as Pos
+participant "TerminalSokobanGame" as Game
+participant "GameState" as State
+participant "Action" as Action
+
+MoveDir -> Pos : nextPosition(currentPosition)
+MoveDir --> Pos : new Position (x, y-1 | y+1 | x-1 | x+1)
+
+Game -> State : getPlayerPositionById(initiator)
+alt player does not exist
+  Game --> Game : ActionResult = Failed(non-empty reason)
+else player exists
+  Game -> MoveDir : nextPosition(playerPosition)
+  MoveDir --> Game : targetPosition
+  Game -> State : getEntity(targetPosition)
+  alt target is Empty
+    Game -> State : move(playerPosition, targetPosition)
+    Note right of State : one recorded move,\nno checkpoint, history unchanged
+    Game --> Game : ActionResult = Success
+  else target is Wall, Player, or unpushable Box
+    Game --> Game : ActionResult = Failed(non-empty reason)
+    Note right of Game : neither move nor checkpoint called
+  end
+end
+
+alt action is InvalidInput
+  Game --> Game : Failed(action.getMessage())
+else action is Exit
+  Game -> Game : setIsExitSpecified(true)
+  Game --> Game : Success
+  Game -> Game : shouldStop()
+  Game --> Game : true
+else action is Undo
+  Game -> State : undo()
+  Game --> Game : Success (when quota != 0) or Failed (quota == 0)
+end
+
+@enduml

@@ -1,0 +1,68 @@
+@startuml
+title Scenario 02: Plain move, push box, checkpoint, and win detection
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "Move (Right)" as Move
+participant "GameState" as State
+participant "Position" as Pos
+participant "GameStateTransition" as Transition
+
+Caller -> Move : nextPosition(currentPosition)
+Move --> Caller : Position(x+1, y)
+
+Caller -> Game : processAction(rightAction)
+activate Game
+
+Game -> State : getPlayerPositionById(initiator)
+activate State
+State --> Game : playerPos
+deactivate State
+
+alt player missing
+  Game --> Caller : Failed(reason = PLAYER_NOT_FOUND)
+else target contains Empty
+  Game -> Move : nextPosition(playerPos)
+  Move --> Game : targetPos
+  Game -> State : move(playerPos, targetPos)
+  activate State
+  State -> State : entities[target] = entities[from]; entities[from] = Empty
+  State -> Transition : add(playerPos, targetPos)
+  State --> Game
+  deactivate State
+  Game --> Caller : Success(action)
+else target contains Box owned by same player
+  Game -> Move : nextPosition(playerPos)
+  Move --> Game : boxPos
+  Game -> Move : nextPosition(boxPos)
+  Move --> Game : behindBoxPos
+  alt behindBoxPos contains Empty
+    Game -> State : move(boxPos, behindBoxPos)
+    Game -> State : move(playerPos, boxPos)
+    Game -> State : checkpoint()
+    activate State
+    State -> State : history.push(currentTransition)
+    State -> State : currentTransition = new empty transition
+    State --> Game
+    deactivate State
+    Game --> Caller : Success(action)
+  else behindBoxPos blocked (Wall/Player/Box)
+    Game --> Caller : Failed(reason != empty)
+  end
+else target blocked (Wall/Player/other player's Box)
+  Game --> Caller : Failed(reason != empty)
+end
+deactivate Game
+
+Caller -> State : isWin()
+activate State
+State -> State : every destination holds a Box ?
+State --> Caller : boolean
+deactivate State
+
+Caller -> Game : shouldStop()
+activate Game
+Game -> State : isWin()
+Game --> Caller : isExitSpecified || isWin()
+deactivate Game
+@enduml

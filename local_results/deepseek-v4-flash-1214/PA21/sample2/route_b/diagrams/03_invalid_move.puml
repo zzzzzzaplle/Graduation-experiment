@@ -1,0 +1,41 @@
+@startuml
+title 03 Invalid move leaves state unchanged
+actor Player as User
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+
+User -> GameController : processMove(LEFT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : makeMove(LEFT)
+GameBoardController -> GameBoard : getEntityCell2(1,0)
+note right of GameBoardController : target cell is a Wall;\nfirst step impossible
+GameBoardController --> GameController : Invalid(newPosition=(1,1))
+GameController --> User : Invalid
+note right of GameController : no incrementNumMoves,\nno life change, no push
+
+User -> GameState : getNumMoves()
+GameState --> User : 0
+User -> GameState : getNumLives()
+GameState --> User : 3
+User -> GameState : getScore()
+GameState --> User : 15 + 0 - 0 - 0 - 0 = 15
+User -> MoveStack : isEmpty()
+MoveStack --> User : true
+User -> GameBoard : getEntityCell2(1,1)
+GameBoard --> User : EntityCell holding Player
+
+User -> GameController : processMove(UP)
+GameController -> GameBoardController : makeMove(UP)
+GameBoardController -> GameBoard : getEntityCell2(0,1)
+GameBoardController --> GameController : Invalid(newPosition=(1,1))
+GameController --> User : Invalid
+
+User -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> User : false
+@enduml

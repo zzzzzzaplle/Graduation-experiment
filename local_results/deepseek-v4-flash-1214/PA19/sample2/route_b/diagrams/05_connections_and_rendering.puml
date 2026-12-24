@@ -1,0 +1,30 @@
+@startuml
+title Scenario 05: Pipe connections and cell rendering
+
+participant "pipe : Pipe" as Pipe
+participant "cell : FillableCell" as Cell
+participant "shape : PipeShape" as Shape
+participant "patterns : PipePatterns" as Patterns
+
+== connections by shape ==
+Pipe -> Shape : getShape()
+Pipe -> Pipe : getConnections()
+alt HORIZONTAL
+    Pipe --> Pipe : [LEFT, RIGHT]
+else VERTICAL
+    Pipe --> Pipe : [UP, DOWN]
+else corner / CROSS
+    Pipe --> Pipe : corresponding opening directions
+end
+
+== render fillable cell ==
+Cell -> Cell : toSingleChar()
+alt pipe == null
+    Cell --> Cell : '.'
+else pipe != null
+    Cell -> Pipe : toSingleChar()
+    Pipe -> Shape : getCharByState(isFilled())
+    Shape -> Patterns : Filled/Unfilled constant
+    Shape --> Cell : rendered char
+end
+@enduml

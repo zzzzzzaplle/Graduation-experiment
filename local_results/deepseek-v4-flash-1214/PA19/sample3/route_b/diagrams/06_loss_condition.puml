@@ -1,0 +1,35 @@
+@startuml
+title 06 Loss Condition After Water Advances
+
+participant Game
+participant DelayBar
+participant Map
+participant TerminationCell
+participant FillableCell
+
+Game -> DelayBar : countdown()
+Game -> DelayBar : distance()
+DelayBar --> Game : d
+alt d > 0
+    Game -> Map : fillTiles(d)
+    activate Map
+    Map -> Map : fillBeginTile()
+    Map -> TerminationCell : setFilled(true)
+    alt new pipes became filled
+        Map -> Map : update prevFilledTiles
+        Map --> Game : filled >= 1 new
+    else no new pipe filled
+        Map -> Map : prevFilledTiles == filledTiles.size()
+        Map --> Game : 0 new
+    end
+    deactivate Map
+end
+Game -> Map : hasLost()
+activate Map
+alt prevFilledDistance != null and water advancing and no new tiles
+    Map --> Game : true
+else
+    Map --> Game : false
+end
+deactivate Map
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+title 08 - Terminal Game Loop with Undo and Victory
+
+participant "TerminalSokobanGame" as Game
+participant "TerminalRenderingEngine" as Render
+participant "TerminalInputEngine" as Input
+participant "GameState" as State
+
+Game -> Render : render(state)
+Game -> Input : fetchAction()
+Input --> Game : Move (push)
+Game -> State : move(boxPos, behind)
+Game -> State : move(playerPos, boxPos)
+Game -> State : checkpoint()
+Game -> Render : render(state)
+alt win after push
+  Game -> Game : shouldStop() == true
+  Game -> Render : message(WIN_MESSAGE)
+  Game -> Render : final render(state)
+else not yet won
+  Game -> Input : fetchAction()
+  Input --> Game : Undo
+  Game -> State : undo()
+  Game -> Render : message("Undo Quota: " + remaining)
+  Game -> Render : render(state)
+  Game -> Input : fetchAction()
+  Input --> Game : Exit
+  Game -> Game : setIsExitSpecified(true)
+  Game -> Render : message(GAME_EXIT_MESSAGE)
+  Game -> Render : final render(state)
+end
+@enduml

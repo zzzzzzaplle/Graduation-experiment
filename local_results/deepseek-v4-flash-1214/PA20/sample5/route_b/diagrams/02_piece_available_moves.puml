@@ -1,0 +1,39 @@
+@startuml
+title Piece Available Moves (Knight / Archer)
+
+actor Caller
+participant "knight : Knight" as K
+participant "archer : Archer" as A
+participant "game : JesonMor" as G
+participant "rules : Rule" as R
+participant "result : EList<Move>" as Out
+
+Caller -> K : getAvailableMoves(game, source)
+loop candidate destinations on board
+  K -> R : NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule
+  K -> R : FirstNMovesProtectionRule
+  K -> R : KnightMoveRule, KnightBlockRule
+  R --> K : validate(game, candidate)
+  alt all rules true
+    K -> Out : add(candidate)
+  end
+end
+K --> Caller : list of legal Knight moves
+
+Caller -> A : getAvailableMoves(game, source)
+loop candidate destinations on board
+  A -> R : global rules + FirstNMovesProtectionRule
+  A -> R : ArcherMoveRule
+  alt destination empty and path clear
+    R --> A : true (non-capturing slide)
+  else destination opponent and exactly one screen
+    R --> A : true (cannon capture)
+  else otherwise
+    R --> A : false
+  end
+  alt valid
+    A -> Out : add(candidate)
+  end
+end
+A --> Caller : list of legal Archer moves
+@enduml

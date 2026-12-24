@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="utf8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="pa20" nsURI="http://www.example.org/pa20" nsPrefix="pa20">
+  <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+    <details key="requirement" value="Overview&#xA;JesonMor is a two-player, turn-based board game played on an odd-sized square grid (for example, 9x9) with a central square at (size / 2, size / 2). Each player controls Knights and Archers, earning points equal to the Manhattan distance of each move. A configurable protection phase prohibits captures during the opening moves.&#xA;&#xA;Board and Coordinates&#xA;The board uses zero-based coordinates (x, y) starting from the bottom-left corner, where x is the column ('a' = 0, 'b' = 1, ...) and y is the row ('1' = 0, '2' = 1, ...), stored in a 2D array indexed as board[x][y].&#xA;A game starts from a Configuration providing the odd board size, two players, initial piece placements, central square, and protection length (numMovesProtection).&#xA;When displayed, empty squares render as '.', except an empty central square which renders as 'x', and pieces render with their player's color and label ('K' for Knight, 'A' for Archer).&#xA;&#xA;Piece Movement and Legality&#xA;A move is legal only if the source square contains a piece, source and destination differ, both lie within the board, the destination does not hold a friendly piece, the move does not capture a piece during the protection phase, and the move obeys the moving piece's rules:&#xA;- Knight ('K'): moves in an L-shape (two squares along one axis and one along the other), and is blocked if any piece occupies the orthogonally adjacent square along the two-square axis (like the Horse in Chinese chess).&#xA;- Archer ('A'): moves any distance orthogonally. A non-capturing move requires a completely clear path between source and destination. A capturing move requires exactly one piece (of either player) between source and destination as a screen (like the Cannon in Chinese chess).&#xA;Each piece's available moves are validated internally against all global rules and only its own piece-specific rules; a player's available moves are aggregated from all pieces belonging to that player without additional filtering.&#xA;&#xA;Turn Flow, Scoring, and Win Conditions&#xA;Players alternate turns starting with the first player. On each turn:&#xA;1. Obtain the current player's available legal moves. If none exist (deadlock), the game ends immediately—even during the protection phase—and the player with the higher score wins (if tied, the current player wins).&#xA;2. Prompt the current player to choose a move, execute it on the board (moving the piece from source to destination and clearing the source square), increment the total move count, update the player's score by adding the Manhattan distance between source and destination, and refresh the display.&#xA;3. Evaluate post-move win conditions:&#xA;   - Protection is active strictly while numMoves &lt; numMovesProtection (from Configuration). During protection, captures are disallowed and post-move win conditions cannot trigger.&#xA;   - Once numMoves >= numMovesProtection, a player wins if either (a) a Knight moves off the central square (source is central square, destination is not), or (b) the opponent has no pieces remaining on the board.&#xA;&#xA;Players&#xA;- ConsolePlayer reads moves from standard input in &quot;source->destination&quot; format (for example, &quot;a1->b2&quot;, mapping column letters 'a', 'b', ... to 0, 1, ... and 1-based row numbers '1', '2', ... to 0, 1, ...). If an input is malformed, out of bounds, or not among the available legal moves, it prints an error message and prompts again until a valid move is given.&#xA;- RandomPlayer selects a move randomly from the available legal moves.&#xA;&#xA;Pre-implemented Utilities&#xA;InvalidConfigurationError (thrown for invalid configuration parameters) and MoveRecord are already provided in the edu.pa20 package."/>
+  </eAnnotations>
+  <eClassifiers xsi:type="ecore:EClass" name="Place">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="x">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="y">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Move">
+    <eOperations name="clone" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="equal">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (this == o) return true;&#xA;if (o == null || getClass() != o.getClass()) return false;&#xA;Move move = (Move) o;&#xA;&#xA;// 1. Manually compare Source coordinates (null-safe)&#xA;Place s1 = this.getSource();&#xA;Place s2 = move.getSource();&#xA;boolean sourceEq = (s1 == s2) || &#xA;                   (s1 != null &amp;&amp; s2 != null &amp;&amp; s1.getX() == s2.getX() &amp;&amp; s1.getY() == s2.getY());&#xA;&#xA;// 2. Manually compare Destination coordinates (null-safe)&#xA;Place d1 = this.getDestination();&#xA;Place d2 = move.getDestination();&#xA;boolean destEq = (d1 == d2) || &#xA;                 (d1 != null &amp;&amp; d2 != null &amp;&amp; d1.getX() == d2.getX() &amp;&amp; d1.getY() == d2.getY());&#xA;&#xA;return sourceEq &amp;&amp; destEq;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="o">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EJavaObject"/>
+      </eParameters>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="source" lowerBound="1" eType="//Place"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="destination" lowerBound="1" eType="//Place"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="Color">
+    <eLiterals name="DEFAULT"/>
+    <eLiterals name="BLACK" value="1"/>
+    <eLiterals name="RED" value="2"/>
+    <eLiterals name="GREEN" value="3"/>
+    <eLiterals name="YELLOW" value="4"/>
+    <eLiterals name="BLUE" value="5"/>
+    <eLiterals name="PURPLE" value="6"/>
+    <eLiterals name="CYAN" value="7"/>
+    <eLiterals name="WHITE" value="8"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Player" abstract="true">
+    <eOperations name="nextMove" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="availableMoves" upperBound="-1" eType="//Move"/>
+    </eOperations>
+    <eOperations name="equal">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (this == o) return true;&#xA;if (o == null || getClass() != o.getClass()) return false;&#xA;Player player = (Player) o;&#xA;&#xA;// Use getter to retrieve name property and compare&#xA;if (this.getName() == null) {&#xA;    return player.getName() == null;&#xA;}&#xA;return this.getName().equals(player.getName());"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="o">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EJavaObject"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="clone" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" Player cloned;&#xA;    try {&#xA;      cloned = (Player) org.eclipse.emf.ecore.util.EcoreUtil.copy(this);&#xA;    } catch (Exception e) {&#xA;      try {&#xA;        java.lang.reflect.Constructor&lt;? extends Player> ctor =&#xA;            this.getClass().getDeclaredConstructor();&#xA;        ctor.setAccessible(true);&#xA;        cloned = ctor.newInstance();&#xA;      } catch (Exception ex) {&#xA;        throw new RuntimeException(&quot;Failed to clone Player of type &quot; + this.getClass().getName(), ex);&#xA;      }&#xA;    }&#xA;    cloned.setName(this.getName());&#xA;    cloned.setScore(this.getScore());&#xA;    cloned.setColor(this.getColor());&#xA;    return cloned;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" iD="true">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="score" unique="false">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="color" unique="false" eType="//Color"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Piece" abstract="true">
+    <eOperations name="getLabel">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Abstract contract returning the single-character display label identifying the concrete piece type.&#xA;Algorithm:&#xA;  Concrete subclasses return a fixed character: Archer returns 'A' and Knight returns 'K'.&#xA;Related Features: None&#xA;Related Classes: None&#xA;Input: None.&#xA;Output: char — the piece-type label, 'A' for Archer or 'K' for Knight.&#xA;Pre-condition: None.&#xA;Post-condition: Returns the fixed uppercase label associated with the concrete piece type."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="getAvailableMoves" upperBound="-1" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Abstract contract for obtaining all legal moves of a concrete piece from a source square using all global rules and only that piece's own movement rules.&#xA;Algorithm:&#xA;  This operation is abstract. Each concrete subclass must:&#xA;  1. Enumerate candidate destinations allowed by its piece geometry.&#xA;  2. Validate each candidate against all global rules, including NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, and FirstNMovesProtectionRule.&#xA;  3. Validate it against only the piece-specific rules belonging to that concrete piece type.&#xA;  4. Return all surviving Moves without additional player-level filtering.&#xA;Related Features: None&#xA;Related Classes: Game, Place, Move, Rule&#xA;Input: game: Game — current game; source: Place — square containing this piece.&#xA;Output: List&lt;Move> — all legal moves of this piece from source; empty if none exist.&#xA;Pre-condition: game is initialized; source is within the board and contains this piece.&#xA;Post-condition: The concrete implementation returns exactly the legal moves under global rules and its own piece-specific rules; the game state is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="source" eType="//Place"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="player" lowerBound="1" eType="//Player"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Configuration">
+    <eOperations name="InitConfiguration">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" if (size&lt;3) {&#xA;        throw new InvalidConfigurationError(&quot;size of gameboard must be at least 3&quot;);&#xA;    }&#xA;    if (size % 2 != 1) {&#xA;        throw new InvalidConfigurationError(&quot;size of gameboard must be an odd number&quot;);&#xA;    }&#xA;    if (size > 25) {&#xA;        throw new InvalidConfigurationError(&quot;size of gameboard is at most 26&quot;);&#xA;    }&#xA;    this.setSize(size);&#xA;    &#xA;    // In EMF, players is mapped to an EList; operate on the collection directly&#xA;    if (players == null || players.size() != 2) {&#xA;        throw new InvalidConfigurationError(&quot;there must be exactly two players&quot;);&#xA;    }&#xA;    this.getPlayers().clear();&#xA;    this.getPlayers().addAll(players);&#xA;    &#xA;    // Initialize the 2D array using the instanceClassName (edu.pa20.Piece) defined in EDataType&#xA;    edu.pa20.Piece[][] board = new edu.pa20.Piece[size][];&#xA;    for (int x = 0; x &lt; size; x++) {&#xA;        board[x] = new edu.pa20.Piece[size];&#xA;        for (int y = 0; y &lt; size; y++) {&#xA;            board[x][y] = null;&#xA;        }&#xA;    }&#xA;    this.setInitialBoard(board);&#xA;    &#xA;    // Instantiate Place using EMF Factory&#xA;    Place center = Pa20Factory.eINSTANCE.createPlace();&#xA;    center.setX(size / 2);&#xA;    center.setY(size / 2);&#xA;    this.setCentralPlace(center);&#xA;    &#xA;    if (numMovesProtection &lt; 0) {&#xA;        throw new InvalidConfigurationError(&quot;number of moves with capture protection cannot be negative&quot;);&#xA;    }&#xA;    this.setNumMovesProtection(numMovesProtection);"/>
+      </eAnnotations>
+      <eParameters name="size">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="players" upperBound="-1" eType="//Player"/>
+      <eParameters name="numMovesProtection">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="addInitialPiece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// use getPlayers().get(index) visit EList 's element&#xA;if (!piece.getPlayer().equals(this.getPlayers().get(0)) &amp;&amp; !piece.getPlayer().equals(this.getPlayers().get(1))) {&#xA;    throw new InvalidConfigurationError(&quot;the player of the piece is unknown&quot;);&#xA;}&#xA;if (place.getX() >= this.getSize() || place.getY() >= this.getSize() || place.getX() &lt; 0 || place.getY() &lt; 0) {&#xA;    throw new InvalidConfigurationError(&quot;the place (&quot; + place.getX() + &quot;, &quot; + place.getY() + &quot;) must be inside the gameboard&quot;);&#xA;}&#xA;Place central = this.getCentralPlace();&#xA;if (central != null &amp;&amp; place.getX() == central.getX() &amp;&amp; place.getY() == central.getY()) {&#xA;    throw new InvalidConfigurationError(&quot;piece cannot be put at central place initially&quot;);&#xA;}&#xA;edu.pa20.Piece[][] board = this.getInitialBoard();&#xA;if (board != null) {&#xA;    board[place.getX()][place.getY()] = piece;&#xA;}"/>
+      </eAnnotations>
+      <eParameters name="piece" eType="//Piece"/>
+      <eParameters name="place" eType="//Place"/>
+    </eOperations>
+    <eOperations name="addInitialPiece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// Instantiate Place using EMF Factory&#xA;Place tempPlace = Pa20Factory.eINSTANCE.createPlace();&#xA;tempPlace.setX(x);&#xA;tempPlace.setY(y);&#xA;&#xA;// Delegate to the adapted addInitialPiece(Piece piece, Place place)&#xA;this.addInitialPiece(piece, tempPlace);"/>
+      </eAnnotations>
+      <eParameters name="piece" eType="//Piece"/>
+      <eParameters name="x">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="y">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="clone" eType="//Configuration">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// Use EMF native copy mechanism as base&#xA;    Configuration cloned = (Configuration) org.eclipse.emf.ecore.util.EcoreUtil.copy(this);&#xA;    &#xA;    // 1. players is a non-containment reference (tests may use MockPlayer or non-EMF objects); preserve reference semantics when cloning&#xA;&#xA;    cloned.getPlayers().clear();&#xA;    cloned.getPlayers().addAll(this.getPlayers());&#xA;&#xA;    &#xA;    // 2. Deep copy initialBoard (PieceArray2D)&#xA;    // Must manually allocate a new array to avoid reference sharing&#xA;    edu.pa20.Piece[][] origBoard = this.getInitialBoard();&#xA;    if (origBoard != null) {&#xA;        int sz = this.getSize();&#xA;        edu.pa20.Piece[][] newBoard = new edu.pa20.Piece[sz][];&#xA;        for (int i = 0; i &lt; sz; i++) {&#xA;            newBoard[i] = new edu.pa20.Piece[sz];&#xA;            // Shallow copy Piece references (consistent with original logic)&#xA;            System.arraycopy(origBoard[i], 0, newBoard[i], 0, sz);&#xA;        }&#xA;        cloned.setInitialBoard(newBoard);&#xA;    }&#xA;    &#xA;    // 3. centralPlace handling:&#xA;    // Since centralPlace is configured as containment=&quot;true&quot; in Ecore,&#xA;    // EcoreUtil.copy(this) automatically performs a deep copy, so no manual cloned.centralPlace = this.centralPlace.clone() is needed.&#xA;    &#xA;    return cloned;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="size">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numMovesProtection">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="players" lowerBound="2" upperBound="2" eType="//Player"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="centralPlace" lowerBound="1" eType="//Place" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialBoard" eType="//PieceArray2D"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="PieceArray2D" instanceClassName="edu.pa20.Piece[][]"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Game" abstract="true">
+    <eOperations name="start" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getWinner" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="lastPlayer" eType="//Player"/>
+      <eParameters name="lastPiece" eType="//Piece"/>
+      <eParameters name="lastMove" eType="//Move"/>
+    </eOperations>
+    <eOperations name="updateScore">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="player" eType="//Player"/>
+      <eParameters name="piece" eType="//Piece"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getAvailableMoves" upperBound="-1" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="player" eType="//Player"/>
+    </eOperations>
+    <eOperations name="movePiece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getPiece" eType="//Piece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="edu.pa20.Piece[][] board = this.getBoard();&#xA;if (board != null &amp;&amp; place != null) {&#xA;    return board[place.getX()][place.getY()];&#xA;}&#xA;return null;"/>
+      </eAnnotations>
+      <eParameters name="place" eType="//Place"/>
+    </eOperations>
+    <eOperations name="getPiece" eType="//Piece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// Instantiate temporary Place object using EMF Factory&#xA;Place tempPlace = Pa20Factory.eINSTANCE.createPlace();&#xA;tempPlace.setX(x);&#xA;tempPlace.setY(y);&#xA;// Delegate to another overloaded method&#xA;return this.getPiece(tempPlace);"/>
+      </eAnnotations>
+      <eParameters name="x">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="y">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="refreshOutput">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="int size = this.getConfiguration().getSize();&#xA;java.util.ArrayList&lt;java.util.List&lt;String>> contents = new java.util.ArrayList&lt;java.util.List&lt;String>>();&#xA;for (int row = size - 1; row >= 0; row--) {&#xA;    java.util.ArrayList&lt;String> rowContent = new java.util.ArrayList&lt;String>();&#xA;    for (int col = 0; col &lt; size; col++) {&#xA;        Piece piece = this.getPiece(col, row);&#xA;        if (piece == null) {&#xA;            // EMF adaptation: compare coordinates directly with centralPlace instead of new Place()&#xA;            Place centralPlace = this.getConfiguration().getCentralPlace();&#xA;            if (centralPlace != null &amp;&amp; centralPlace.getX() == col &amp;&amp; centralPlace.getY() == row) {&#xA;                rowContent.add(&quot;x&quot;);&#xA;            } else {&#xA;                rowContent.add(&quot;.&quot;);&#xA;            }&#xA;        } else {&#xA;            Player player = piece.getPlayer();&#xA;            rowContent.add(String.format(&quot;%s%c%s&quot;,&#xA;                    player.getColor(),&#xA;                    piece.getLabel(),&#xA;                    Color.DEFAULT)); // Note: If Color cannot be resolved in Impl, use fully-qualified name like edu.pa20.Color.DEFAULT&#xA;        }&#xA;    }&#xA;    contents.add(rowContent);&#xA;}&#xA;java.util.ArrayList&lt;String> xCoordinates = new java.util.ArrayList&lt;String>();&#xA;for (int i = 0; i &lt; size; i++) {&#xA;    xCoordinates.add(String.valueOf((char) ('a' + i)));&#xA;}&#xA;java.util.Collections.reverse(contents);&#xA;&#xA;// clear screen&#xA;System.out.print(&quot;\u001b[2J&quot;);&#xA;System.out.flush();&#xA;&#xA;System.out.println();&#xA;System.out.println(&quot;### COMP3021 Programming Assignment 1 ###&quot;);&#xA;System.out.println();&#xA;System.out.println(&quot;Guide: to move a piece, input the coordinate of source and the destination.&quot;);&#xA;System.out.println(&quot;For example: a1->b2 means to move the piece at 'a1' to 'b2'&quot;);&#xA;&#xA;if (this.getNumMoves() &lt; this.getConfiguration().getNumMovesProtection()) {&#xA;    System.out.println();&#xA;    System.out.println(&quot;Notice: first &quot; + this.getConfiguration().getNumMovesProtection() + &quot; moves are not allowed to capture pieces or win the game.&quot;);&#xA;}&#xA;System.out.println();&#xA;System.out.println(&quot;Total Moves: &quot; + this.getNumMoves());&#xA;&#xA;// print scores of players&#xA;for (Player player : this.getConfiguration().getPlayers()) {&#xA;    System.out.printf(&quot;%s%s%s score: %d\n&quot;, player.getColor(), player.getName(), Color.DEFAULT, player.getScore());&#xA;}&#xA;System.out.println();&#xA;&#xA;// print the gameboard&#xA;int leftPadding = 8;&#xA;StringBuilder paddingSpaceBuilder = new StringBuilder();&#xA;paddingSpaceBuilder.append(&quot; &quot;.repeat(leftPadding));&#xA;System.out.printf(&quot;%s%s\n&quot;,&#xA;        paddingSpaceBuilder.toString(),&#xA;        xCoordinates.parallelStream().collect(java.util.stream.Collectors.joining(&quot; &quot;)));&#xA;&#xA;StringBuilder borderBuilder = new StringBuilder();&#xA;borderBuilder.append(&quot;-&quot;.repeat(Math.max(0, contents.get(0).size() * 2 - 1)));&#xA;System.out.printf(&quot;%s%s\n&quot;,&#xA;        paddingSpaceBuilder.toString(),&#xA;        borderBuilder.toString());&#xA;&#xA;for (int row = contents.size() - 1; row >= 0; row--) {&#xA;    System.out.printf(&quot;%&quot; + (leftPadding - 1) + &quot;d|%s|%d\n&quot;,&#xA;            row + 1,&#xA;            contents.get(row).parallelStream().map(Object::toString).collect(java.util.stream.Collectors.joining(&quot; &quot;)),&#xA;            row + 1);&#xA;}&#xA;System.out.printf(&quot;%s%s\n&quot;,&#xA;        paddingSpaceBuilder.toString(),&#xA;        borderBuilder.toString());&#xA;System.out.printf(&quot;%s%s\n&quot;,&#xA;        paddingSpaceBuilder.toString(),&#xA;        xCoordinates.parallelStream().collect(java.util.stream.Collectors.joining(&quot; &quot;)));&#xA;System.out.println();"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getPlayer" upperBound="-1" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return this.getConfiguration().getPlayers();"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getCentralPlace" eType="//Place">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return this.getConfiguration().getCentralPlace();"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="clone" eType="//Game">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// 1. Use EMF native copy instead of java.lang.Cloneable and super.clone()&#xA;// EcoreUtil.copy automatically handles EMF internal state&#xA;Game cloned =&#xA;    (Game) org.eclipse.emf.ecore.util.EcoreUtil.copy(this);&#xA;&#xA;// 2. Manually deep copy 2D board array&#xA;// EcoreUtil.copy cannot deep copy native multi-dimensional arrays&#xA;edu.pa20.Piece[][] originalBoard = this.getBoard();&#xA;&#xA;if (originalBoard != null) {&#xA;    int size = this.getConfiguration().getSize();&#xA;    edu.pa20.Piece[][] clonedBoard = new edu.pa20.Piece[size][];&#xA;&#xA;    for (int i = 0; i &lt; size; i++) {&#xA;        clonedBoard[i] = new edu.pa20.Piece[size];&#xA;&#xA;        // Shallow copy Piece references&#xA;        System.arraycopy(&#xA;            originalBoard[i],&#xA;            0,&#xA;            clonedBoard[i],&#xA;            0,&#xA;            size&#xA;        );&#xA;    }&#xA;&#xA;    cloned.setBoard(clonedBoard);&#xA;}&#xA;&#xA;// 3. Copy currentPlayer and Configuration&#xA;// Note: If currentPlayer and configuration are not containment=&quot;true&quot;&#xA;// in Ecore, EcoreUtil.copy only performs a shallow copy, so manual&#xA;// deep copy is triggered below.&#xA;//&#xA;// If they are containment=&quot;true&quot;, this manual copy can be omitted&#xA;// because EcoreUtil already handled it.&#xA;if (this.getConfiguration() != null) {&#xA;    try {&#xA;        cloned.setConfiguration(&#xA;            this.getConfiguration().clone()&#xA;        );&#xA;    } catch (Exception e) {&#xA;        throw new RuntimeException(&#xA;            &quot;Configuration clone failed&quot;,&#xA;            e&#xA;        );&#xA;    }&#xA;}&#xA;&#xA;if (this.getCurrentPlayer() != null) {&#xA;    // currentPlayer is a non-containment reference.&#xA;    // Tests often pass MockPlayer (a non-EMF object), so&#xA;    // EcoreUtil.copy cannot be used here.&#xA;    cloned.setCurrentPlayer(this.getCurrentPlayer());&#xA;}&#xA;&#xA;return cloned;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="configuration" lowerBound="1" eType="//Configuration"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="board" eType="//PieceArray2D"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="currentPlayer" eType="//Player"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numMoves" defaultValueLiteral="0">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="JesonMor" eSuperTypes="//Game">
+    <eOperations name="start" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Run the complete turn-based game loop, handling deadlocks, player input, move execution, scoring, display refresh, win evaluation, and player alternation, and return the winner.&#xA;Algorithm:&#xA;  1. Set currentPlayer to the first player in configuration.players.&#xA;  2. Repeat:&#xA;     a. Let availableMoves = getAvailableMoves(currentPlayer).&#xA;     b. If availableMoves is empty, determine the deadlock winner: let opponent be the other player. If currentPlayer.score > opponent.score, return currentPlayer; if opponent.score > currentPlayer.score, return opponent; if scores are equal, return currentPlayer.&#xA;     c. Let move = currentPlayer.nextMove(this, availableMoves).&#xA;     d. Let piece = getPiece(move.source) before moving.&#xA;     e. Call movePiece(move).&#xA;     f. Call updateScore(currentPlayer, piece, move).&#xA;     g. Call refreshOutput().&#xA;     h. Let winner = getWinner(currentPlayer, piece, move). If winner is non-null, return winner.&#xA;     i. Set currentPlayer to the other player and continue.&#xA;Related Features: currentPlayer, configuration, getAvailableMoves(), getPiece(), movePiece(), updateScore(), refreshOutput(), getWinner()&#xA;Related Classes: Configuration, Player, Move, Piece, Place&#xA;Input: None.&#xA;Output: Player — the winning player.&#xA;Pre-condition: The game has a valid configuration with exactly two players, a valid initial board, initialized scores, and an initialized move count.&#xA;Post-condition: Returns the winner and terminates the loop. A deadlock ends immediately even during protection and is resolved by higher score, with ties awarded to the current player. Otherwise, every completed turn has updated the board, move count, score, and display, and post-move winning conditions were evaluated only when numMoves >= numMovesProtection."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getWinner" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Determine whether the player who just moved has satisfied a post-move winning condition.&#xA;Algorithm:&#xA;  1. If numMoves &lt; configuration.numMovesProtection, protection is still active; return null.&#xA;  2. If lastPiece is a Knight and lastMove.source equals getCentralPlace() while lastMove.destination does not equal the central place, return lastPlayer.&#xA;  3. Find the opponent of lastPlayer among configuration.players.&#xA;  4. Scan board for any piece belonging to the opponent. If none exists, return lastPlayer.&#xA;  5. Otherwise return null.&#xA;Related Features: numMoves, configuration, board, getCentralPlace()&#xA;Related Classes: Configuration, Player, Piece, Knight, Move, Place&#xA;Input: lastPlayer: Player — the player who made the last move; lastPiece: Piece — the piece that moved; lastMove: Move — the executed move.&#xA;Output: Player — lastPlayer if a winning condition is satisfied; null if the game continues.&#xA;Pre-condition: lastMove has been executed and numMoves has already been incremented; lastPlayer, lastPiece, and lastMove are non-null.&#xA;Post-condition: Returns null while numMoves &lt; configuration.numMovesProtection; otherwise returns lastPlayer exactly when a Knight has moved off the central square or the opponent has no pieces remaining on the board."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="lastPlayer" eType="//Player"/>
+      <eParameters name="lastPiece" eType="//Piece"/>
+      <eParameters name="lastMove" eType="//Move"/>
+    </eOperations>
+    <eOperations name="updateScore">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Add the Manhattan distance of a move to the specified player's score.&#xA;Algorithm:&#xA;  1. Compute distance = |move.destination.x - move.source.x| + |move.destination.y - move.source.y|.&#xA;  2. Add distance to player.score.&#xA;Related Features: None&#xA;Related Classes: Player, Piece, Move, Place&#xA;Input: player: Player — the player receiving the score; piece: Piece — the piece that moved; move: Move — the executed move.&#xA;Output: None.&#xA;Pre-condition: player is non-null; move is non-null with valid source and destination Places; piece is the piece that executed the move.&#xA;Post-condition: player.score is increased by the Manhattan distance between source and destination; all other player data and game state remain unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="player" eType="//Player"/>
+      <eParameters name="piece" eType="//Piece"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="movePiece">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Physically execute a move on the board and increment the total move count without updating scores or refreshing output.&#xA;Algorithm:&#xA;  1. Let piece = getPiece(move.source).&#xA;  2. Clear board[move.source.x][move.source.y].&#xA;  3. Set board[move.destination.x][move.destination.y] = piece, thereby removing any captured destination piece.&#xA;  4. Increment numMoves by 1.&#xA;Related Features: board, numMoves, getPiece()&#xA;Related Classes: Move, Place, Piece&#xA;Input: move: Move — the legal move to execute.&#xA;Output: None.&#xA;Pre-condition: move is non-null; source and destination are within the board; source contains a piece; destination does not contain a friendly piece; the move is legal under all applicable rules.&#xA;Post-condition: The moved piece is at the destination, the source square is empty, any destination occupant has been removed, all other squares are unchanged, and numMoves is exactly one greater than before. Scores and output are unchanged by this operation."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="move" lowerBound="1" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getAvailableMoves" upperBound="-1" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Aggregate all legal moves belonging to the specified player by collecting the available moves of every piece owned by that player.&#xA;Algorithm:&#xA;  1. Create an empty result list.&#xA;  2. Iterate over every square (x, y) of board.&#xA;  3. Let piece = getPiece(x, y). If piece is non-null and piece.player equals player, obtain piece.getAvailableMoves(this, new Place(x, y)) and append all returned moves to the result.&#xA;  4. Return the result without any additional filtering.&#xA;Related Features: board, getPiece()&#xA;Related Classes: Piece, Player, Place, Move&#xA;Input: player: Player — the player whose moves are requested.&#xA;Output: List&lt;Move> — the union of all legal moves returned by pieces belonging to player; empty if the player has no legal moves.&#xA;Pre-condition: player is non-null and is one of the players in the game configuration.&#xA;Post-condition: The result contains exactly the moves returned by all pieces whose player equals player; no extra global or player-level filtering is performed; game state is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="player" eType="//Player"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ConsolePlayer" eSuperTypes="//Player">
+    <eOperations name="nextMove" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Read a move from standard input in &quot;source->destination&quot; format, validate it against the available legal moves, and repeat until a valid move is supplied.&#xA;Algorithm:&#xA;  1. Loop:&#xA;     a. Read one input line from standard input and trim surrounding whitespace.&#xA;     b. Parse it as a source square, the separator &quot;->&quot;, and a destination square. A square consists of one lowercase column letter ('a' = 0, 'b' = 1, ...) followed by a positive 1-based row number ('1' = 0, '2' = 1, ...).&#xA;     c. If parsing fails, print an error message and continue.&#xA;     d. Convert both squares to Place objects. If either coordinate is outside [0, game.configuration.size - 1], print an error message and continue.&#xA;     e. Construct a Move from the parsed source and destination.&#xA;     f. Search availableMoves for a move equal to the constructed move using Move.equal. If none exists, print an error message and continue.&#xA;     g. Return the matching Move.&#xA;  2. If end-of-input is reached before a valid move is supplied, terminate with an IllegalStateException.&#xA;Related Features: None&#xA;Related Classes: Game, Configuration, Move, Place&#xA;Input: game: Game — current game; availableMoves: List&lt;Move> — non-empty list of legal moves for the current player.&#xA;Output: Move — a move equal to one element of availableMoves.&#xA;Pre-condition: game is valid; availableMoves is non-null and non-empty; the input stream eventually provides a valid move.&#xA;Post-condition: Returns a Move that is present in availableMoves; malformed, out-of-bounds, or unavailable input causes an error message and another prompt; availableMoves and the game state are not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="availableMoves" upperBound="-1" eType="//Move"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="RandomPlayer" eSuperTypes="//Player">
+    <eOperations name="nextMove" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Select a move uniformly at random from the supplied list of legal moves.&#xA;Algorithm:&#xA;  1. Let n = availableMoves.size().&#xA;  2. Generate a uniformly distributed random integer index in [0, n - 1].&#xA;  3. Return availableMoves.get(index).&#xA;Related Features: None&#xA;Related Classes: Game, Move&#xA;Input: game: Game — current game, not needed for selection; availableMoves: List&lt;Move> — non-empty list of legal moves.&#xA;Output: Move — one randomly selected element of availableMoves.&#xA;Pre-condition: availableMoves is non-null and non-empty.&#xA;Post-condition: Returns an element of availableMoves; if the random source is uniform, every element has equal selection probability; the list and game state are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="availableMoves" upperBound="-1" eType="//Move"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Knight" eSuperTypes="//Piece">
+    <eOperations name="getLabel">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return 'K';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="getAvailableMoves" upperBound="-1" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Return all legal moves available to this Knight from the specified source square, considering all global rules and Knight-specific movement and blocking rules only.&#xA;Algorithm:&#xA;  1. For each of the eight L-shaped offsets (2,1), (2,-1), (-2,1), (-2,-1), (1,2), (1,-2), (-1,2), and (-1,-2), construct a candidate destination and Move.&#xA;  2. For each candidate, validate NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule, KnightMoveRule, and KnightBlockRule.&#xA;  3. Add the Move to the result only if all applicable rules return true.&#xA;  4. Return the resulting list. No Archer-specific rules and no additional player-level filtering are applied.&#xA;Related Features: None&#xA;Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule&#xA;Input: game: Game — the current game, non-null; source: Place — the Knight's square, containing this Knight.&#xA;Output: List&lt;Move> — all legal moves for this Knight from source; empty if none exist.&#xA;Pre-condition: game is initialized; source is within the board and contains this Knight.&#xA;Post-condition: The returned list contains exactly the candidate moves satisfying all global rules and both Knight-specific rules; the game state is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="source" eType="//Place"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Archer" eSuperTypes="//Piece">
+    <eOperations name="getLabel">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return 'A';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="getAvailableMoves" upperBound="-1" eType="//Move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Return all legal moves available to this Archer from the specified source square, considering all global rules and Archer-specific movement rules only.&#xA;Algorithm:&#xA;  1. Let N be the board size from game.configuration.size.&#xA;  2. For each of the four orthogonal directions (1,0), (-1,0), (0,1), and (0,-1), generate every destination square in that direction within the board. Do not stop at the first occupied square because an Archer may capture over a screen.&#xA;  3. For each candidate destination, construct a Move from source to the destination.&#xA;  4. Add the Move to the result only if it satisfies NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule, and ArcherMoveRule.&#xA;  5. Return the resulting list. No Knight-specific rules and no additional player-level filtering are applied.&#xA;Related Features: None&#xA;Related Classes: Game, Configuration, Place, Move, ArcherMoveRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule&#xA;Input: game: Game — the current game, non-null; source: Place — the Archer's square, with 0 &lt;= x,y &lt; board size and containing this Archer.&#xA;Output: List&lt;Move> — all legal moves for this Archer from source; empty if none exist.&#xA;Pre-condition: game is a valid initialized game; source is within the board and contains this Archer.&#xA;Post-condition: The returned list contains exactly the moves from source that satisfy all global rules and Archer-specific rules; the game state is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="source" eType="//Place"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="VacantRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Ensure that the destination does not contain a piece belonging to the moving piece's player.&#xA;Algorithm:&#xA;  1. Let sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).&#xA;  2. If destinationPiece is null, return true.&#xA;  3. Return true if destinationPiece.player is not equal to sourcePiece.player; otherwise return false.&#xA;Related Features: None&#xA;Related Classes: Game, Move, Place, Piece, Player&#xA;Input: game: Game — current game; move: Move — candidate move.&#xA;Output: boolean — true if the destination is empty or contains an opponent piece; false if it contains a friendly piece.&#xA;Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece.&#xA;Post-condition: Returns true exactly when the destination is vacant or occupied by a piece belonging to the opponent; enemy occupancy is permitted so that captures remain possible when other rules allow them."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;the source of move should have a piece&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="OutOfBoundaryRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Require both source and destination squares to lie within the board.&#xA;Algorithm:&#xA;  1. Let size = game.configuration.size.&#xA;  2. Return true exactly when 0 &lt;= source.x &lt; size, 0 &lt;= source.y &lt; size, 0 &lt;= destination.x &lt; size, and 0 &lt;= destination.y &lt; size.&#xA;Related Features: None&#xA;Related Classes: Game, Configuration, Move, Place&#xA;Input: game: Game — current game with valid configuration; move: Move — candidate move.&#xA;Output: boolean — true if both endpoints are inside the board; false otherwise.&#xA;Pre-condition: game and move are non-null; game.configuration is valid and has a positive size.&#xA;Post-condition: Returns true exactly when all four coordinates are in the half-open interval [0, size)."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;place is out of boundary of gameboard&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="OccupiedRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Require the source square to contain a piece.&#xA;Algorithm:&#xA;  1. Return game.getPiece(move.source) != null.&#xA;Related Features: None&#xA;Related Classes: Game, Move, Place, Piece&#xA;Input: game: Game — current game; move: Move — candidate move.&#xA;Output: boolean — true if the source square contains a piece; false otherwise.&#xA;Pre-condition: game and move are non-null; move.source is non-null and within the board.&#xA;Post-condition: Returns true exactly when the source square is occupied."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" return &quot;piece cannot be captured by another piece belonging to the same player&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="NilMoveRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reject a move whose source and destination are the same square, or whose move, source, or destination is null.&#xA;Algorithm:&#xA;  1. If move is null, move.source is null, or move.destination is null, return false.&#xA;  2. Return false if source.x == destination.x and source.y == destination.y; otherwise return true.&#xA;Related Features: None&#xA;Related Classes: Move, Place&#xA;Input: game: Game — current game, not required for this check; move: Move — candidate move.&#xA;Output: boolean — true if move, move.source, and move.destination are non-null and the source and destination coordinates differ; false otherwise.&#xA;Pre-condition: None beyond the operation's parameter types.&#xA;Post-condition: Returns true exactly when the move has non-null, distinct source and destination squares."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;the source and destination of move should be different places&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="KnightMoveRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Validate the Knight's L-shaped movement geometry.&#xA;Algorithm:&#xA;  1. Compute dx = |destination.x - source.x| and dy = |destination.y - source.y|.&#xA;  2. Return (dx == 2 &amp;&amp; dy == 1) || (dx == 1 &amp;&amp; dy == 2).&#xA;Related Features: None&#xA;Related Classes: Move, Place&#xA;Input: game: Game — current game, not required for the geometric check; move: Move — candidate move.&#xA;Output: boolean — true if the displacement is one of the two valid L-shapes; false otherwise.&#xA;Pre-condition: move is non-null and has non-null source and destination Places.&#xA;Post-condition: Returns true exactly when the absolute coordinate differences are (2,1) or (1,2)."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;knight move rule is violated&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="KnightBlockRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Validate that a Knight is not blocked by a piece on the orthogonally adjacent square along its two-square movement axis.&#xA;Algorithm:&#xA;  1. Let dx = destination.x - source.x and dy = destination.y - source.y.&#xA;  2. If |dx| == 2 and |dy| == 1, set block = (source.x + sign(dx), source.y).&#xA;  3. Otherwise, if |dy| == 2 and |dx| == 1, set block = (source.x, source.y + sign(dy)).&#xA;  4. Otherwise return true because no blocking square applies to a non-L-shaped move; L-shape validity is handled by KnightMoveRule.&#xA;  5. Return game.getPiece(block) == null.&#xA;Related Features: None&#xA;Related Classes: Game, Move, Place, Piece&#xA;Input: game: Game — current game; move: Move — candidate Knight move.&#xA;Output: boolean — true if the move is not L-shaped or the relevant blocking square is empty; false if the move is L-shaped and the blocking square is occupied.&#xA;Pre-condition: game and move are non-null; source and destination are within the board; source contains a Knight.&#xA;Post-condition: Returns true when the move is not L-shaped or the orthogonally adjacent square on the two-square axis contains no piece; returns false only when the move is L-shaped and that square contains a piece."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;knight is blocked by another piece&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="FirstNMovesProtectionRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Disallow captures while the protection phase is active.&#xA;Algorithm:&#xA;  1. If game.numMoves >= numProtectedMoves, protection is inactive; return true.&#xA;  2. Otherwise protection is active. Obtain sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).&#xA;  3. If destinationPiece is null, return true.&#xA;  4. Return true if destinationPiece belongs to the same player as sourcePiece; otherwise return false because the move would capture an opponent piece.&#xA;Related Features: numProtectedMoves&#xA;Related Classes: Game, Move, Place, Piece, Player&#xA;Input: game: Game — current game; move: Move — candidate move.&#xA;Output: boolean — true if the move is not a capture during an active protection phase; false if it is a prohibited capture.&#xA;Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece; numProtectedMoves is initialized from the configuration.&#xA;Post-condition: Returns false exactly when game.numMoves &lt; numProtectedMoves and the destination contains an opponent piece; otherwise returns true. Friendly-destination rejection remains the responsibility of VacantRule."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;Capturing piece in the first &quot; + this.numProtectedMoves + &quot; moves are not allowed&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numProtectedMoves">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ArcherMoveRule" eSuperTypes="//Rule">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Validate the Archer's orthogonal movement and its cannon-like non-capturing/capturing path requirements.&#xA;Algorithm:&#xA;  1. Let dx = destination.x - source.x and dy = destination.y - source.y.&#xA;  2. If dx and dy are both non-zero, return false. If dx and dy are both zero, return false.&#xA;  3. Count all pieces strictly between source and destination along the same row or column, excluding both endpoints.&#xA;  4. Let destinationPiece = game.getPiece(move.destination).&#xA;  5. If destinationPiece is null, return true exactly when the intervening piece count is 0.&#xA;  6. Otherwise, return true exactly when the intervening piece count is 1.&#xA;Related Features: None&#xA;Related Classes: Game, Move, Place, Piece&#xA;Input: game: Game — current game; move: Move — candidate move with non-null source and destination.&#xA;Output: boolean — true if the move satisfies Archer movement and path/screen rules; false otherwise.&#xA;Pre-condition: game and move are non-null; source and destination are within the board; source contains an Archer.&#xA;Post-condition: Returns true exactly for a non-zero orthogonal move whose path is clear when the destination is empty, or which has exactly one intervening piece when the destination is occupied. Ownership of the destination piece is handled by VacantRule."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;archer move rule is violated&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Rule" abstract="true" interface="true">
+    <eOperations name="validate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="game" eType="//Game"/>
+      <eParameters name="move" eType="//Move"/>
+    </eOperations>
+    <eOperations name="getDescription">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+  </eClassifiers>
+</ecore:EPackage>

@@ -1,0 +1,28 @@
+@startuml
+title 08 ConsolePlayer scripted input retry
+
+actor Tester
+participant "player : ConsolePlayer" as Player
+participant "game : JesonMor" as Game
+participant "System.in" as In
+participant "move : Move" as Move
+
+Tester -> In : script "bogus\nz9->z9\na1->b3\n"
+Tester -> Player : nextMove(game, availableMoves)
+activate Player
+
+loop until parsed move belongs to availableMoves
+    Player -> In : read line
+    alt malformed, out of bounds, or not in availableMoves
+        Player -> Player : print error message and prompt again
+    else valid coordinate move present in availableMoves
+        Player -> Move : matching move from availableMoves
+        Player --> Tester : Move (a1->b3 = (0,0)->(1,2))
+    end
+end
+deactivate Player
+
+Tester -> In : script "a1->c2\n"
+Tester -> Player : nextMove(game, availableMoves)
+Player --> Tester : Move (a1->c2 = (0,0)->(2,1))
+@enduml

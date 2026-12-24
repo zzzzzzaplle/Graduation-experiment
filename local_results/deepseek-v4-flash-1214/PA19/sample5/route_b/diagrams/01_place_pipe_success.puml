@@ -1,0 +1,30 @@
+@startuml
+title Place Pipe Success
+
+actor Player
+participant Game
+participant Map
+participant FillableCell
+participant PipeQueue
+participant Pipe
+participant CellStack
+
+Player -> Game: placePipe(row, col)
+Game -> PipeQueue: peek()
+PipeQueue --> Game: frontPipe : Pipe
+Game -> Map: tryPlacePipe(row, colIndex, frontPipe)
+Map -> Map: check bounds [1..rows-2] x [1..cols-2]
+Map -> FillableCell: setPipe(frontPipe)
+FillableCell --> Map: pipe stored
+Map --> Game: true
+Game -> CellStack: push(frontCell)
+CellStack --> Game: cell recorded
+Game -> PipeQueue: consume()
+PipeQueue -> PipeQueue: remove frontPipe
+loop while size < maxGenLength (5)
+    PipeQueue -> PipeQueue: generateNewPipe()
+end
+PipeQueue --> Game: queue refilled
+Game -> Game: numOfSteps = numOfSteps + 1
+Game --> Player: true
+@enduml

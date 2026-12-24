@@ -1,0 +1,1 @@
+- SerializerAndViewTest#loadViewMoveAndSaveRoundTrip: CODE_BUG — loading a GameState must produce a usable state with an initialized MoveStack, since requirement.txt §4 requires Alive moves to be pushed to the MoveStack and §3 scoring uses MoveStack.popCount; GameStateSerializer.loadFrom left moveStack null, causing NPE in GameController.processMove.

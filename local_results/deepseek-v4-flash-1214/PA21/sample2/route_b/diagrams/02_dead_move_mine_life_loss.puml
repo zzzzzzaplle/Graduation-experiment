@@ -1,0 +1,47 @@
+@startuml
+title 02 Dead move on Mine, life loss and loss condition
+actor Player as User
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+
+User -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell2(1,2)
+note right of GameBoardController : Mine encountered at (1,2);\nno board mutation
+GameBoardController --> GameController : Dead(minePosition=(1,2), orig=(1,1))
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : incrementNumDeaths()
+GameController -> GameState : decrementNumLives()
+GameState --> GameController : numLives = 0
+GameController --> User : Dead
+
+User -> GameState : hasLost()
+GameState --> User : true
+User -> GameState : hasWon()
+GameState --> User : false
+User -> GameState : getScore()
+GameState --> User : 15 + 0 - 1 - 0 - 4 = 10
+User -> MoveStack : isEmpty()
+MoveStack --> User : true
+
+User -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> User : false
+
+alt finite lives already zero
+  User -> GameController : processMove(RIGHT)
+  GameController -> GameBoardController : makeMove(RIGHT)
+  GameBoardController --> GameController : Dead
+  GameController -> GameState : incrementNumMoves()
+  GameController -> GameState : incrementNumDeaths()
+  GameController -> GameState : decrementNumLives()
+  GameState --> GameController : still 0 (clamped)
+  GameController --> User : Dead
+end
+@enduml

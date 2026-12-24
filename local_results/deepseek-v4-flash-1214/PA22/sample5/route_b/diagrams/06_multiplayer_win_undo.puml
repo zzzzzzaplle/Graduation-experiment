@@ -1,0 +1,56 @@
+@startuml
+title Scenario 06 - Two players push onto destinations, win, then undo
+
+actor Tester
+participant "TerminalSokobanGame" as Game
+participant "GameState" as State
+participant "Up" as Up
+participant "Undo" as Undo
+
+Tester -> Game : processAction(Up, initiator=0)
+activate Game
+Game -> State : getPlayerPositionById(0) : Position(1,3)
+Game -> Up : nextPosition(Position(1,3)) : Position(1,2)
+Game -> State : getEntity(Position(1,2)) : Box(playerId=0)
+Game -> Up : nextPosition(Position(1,2)) : Position(1,1)
+Game -> State : getEntity(Position(1,1)) : Empty (destination)
+Game -> State : move(Position(1,2), Position(1,1))
+Game -> State : move(Position(1,3), Position(1,2))
+Game -> State : checkpoint()
+Game --> Tester : Success(action=Up)
+deactivate Game
+note right : history size 1, isWin false, shouldStop false
+
+Tester -> Game : processAction(Up, initiator=1)
+activate Game
+Game -> State : getPlayerPositionById(1) : Position(5,3)
+Game -> State : getEntity(Position(5,2)) : Box(playerId=1)
+Game -> State : getEntity(Position(5,1)) : Empty (destination)
+Game -> State : move(Position(5,2), Position(5,1))
+Game -> State : move(Position(5,3), Position(5,2))
+Game -> State : checkpoint()
+Game --> Tester : Success(action=Up)
+deactivate Game
+
+Tester -> Game : shouldStop()
+Game -> State : isWin()
+State --> Game : true (both destinations hold Boxes)
+Game --> Tester : true
+
+Tester -> Game : processAction(Undo, initiator=1)
+activate Game
+Game -> State : undo()
+activate State
+State -> State : revert currentTransition + pop latest checkpoint (player 1 push)
+State -> State : undoQuota = undoQuota - 1
+deactivate State
+Game --> Tester : Success(action=Undo)
+deactivate Game
+note right of Tester : Player1 at (5,3), Box b at (5,2); Player0 push still applied; isWin false
+
+Tester -> Game : processAction(Undo, initiator=0)
+Game -> State : undo()
+State --> Game : pops player 0 checkpoint
+Game --> Tester : Success(action=Undo)
+note right of Tester : Player0 at (1,3), Box a at (1,2); quota decremented again
+@enduml

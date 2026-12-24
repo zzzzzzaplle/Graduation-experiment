@@ -1,0 +1,57 @@
+@startuml
+title Scenario 02 - Action validation and failure handling
+
+actor Tester
+participant "TerminalSokobanGame" as Game
+participant "GameState" as State
+participant "Move" as Move
+participant "Box" as Box
+participant "InvalidInput" as Invalid
+participant "Exit" as Exit
+
+Tester -> Game : processAction(move: Right, initiator=0)
+activate Game
+Game -> State : getPlayerPositionById(0)
+State --> Game : Position(1,2)
+Game -> Move : nextPosition(Position(1,2)) : Position(2,2)
+Game -> State : getEntity(Position(2,2)) : Box(playerId=0)
+Game -> Move : nextPosition(Position(2,2)) : Position(3,2)
+Game -> State : getEntity(Position(3,2)) : Player(id=1)
+Game --> Tester : Failed(reason non-empty)
+note right of Tester : push beyond box not Empty -> nothing recorded
+deactivate Game
+
+alt Target box belongs to another player
+  Tester -> Game : processAction(move: Left, initiator=1)
+  Game -> State : getPlayerPositionById(1) : Position(3,2)
+  Game -> State : getEntity(Position(2,2)) : Box(playerId=0)
+  Game --> Tester : Failed(reason non-empty)
+  note right : Box owner 0 != initiator 1
+else Move blocked by wall or boundary
+  Tester -> Game : processAction(move: Left, initiator=0)
+  Game -> State : getEntity(Position(0,2)) : Wall
+  Game --> Tester : Failed(reason non-empty)
+else Initiating player does not exist
+  Tester -> Game : processAction(move: Up, initiator=5)
+  Game -> State : getPlayerPositionById(5) : null
+  Game --> Tester : Failed(reason non-empty)
+else Move into Empty cell succeeds without checkpoint
+  Tester -> Game : processAction(move: Up, initiator=0)
+  Game -> State : getEntity(Position(1,1)) : Empty
+  Game -> State : move(Position(1,2), Position(1,1))
+  Game --> Tester : Success(action=move)
+  note right : history unchanged, currentTransition has 1 move
+else InvalidInput action
+  Tester -> Game : processAction(invalidInput(message="bad command"), initiator=-1)
+  Game --> Tester : Failed(reason="bad command", action=invalidInput)
+  note right : no GameState method changes state
+else Exit action
+  Tester -> Game : processAction(exit, initiator=-1)
+  Game -> Game : isExitSpecified = true
+  Game --> Tester : Success(action=exit)
+  Tester -> Game : shouldStop()
+  Game --> Tester : true
+end
+
+note over Game, State : Every Failed result leaves entities, currentTransition, history, undoQuota and isExitSpecified unchanged
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title Deadlock Detection and Winner Resolution in start()
+
+actor Tester
+participant "config : Configuration" as Config
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "knight : Knight" as Knight
+participant "game : JesonMor" as Game
+
+Tester -> Config : InitConfiguration(3, [p1, p2], 0)
+Tester -> Knight : setPlayer(p1)
+Tester -> Config : addInitialPiece(knight, 0, 0)
+Tester -> Config : addInitialPiece(p2ArcherA, 0, 1)
+Tester -> Config : addInitialPiece(p2ArcherB, 1, 0)
+Tester -> Game : setConfiguration(config)
+Tester -> Game : setBoard(copy of initialBoard)
+Tester -> Game : setCurrentPlayer(p1)
+
+Tester -> Game : getAvailableMoves(p1)
+Game -> Knight : getAvailableMoves(game, place(0,0))
+Knight --> Game : [] (both L-moves blocked by horse-leg pieces)
+Game --> Tester : empty EList<Move>
+
+Tester -> Game : start()
+loop main game loop
+  Game -> Game : getAvailableMoves(currentPlayer)
+  alt available moves empty (deadlock)
+    Game -> Game : compare p1.score and p2.score
+    alt p1.score > p2.score
+      Game --> Tester : p1
+    else p2.score > p1.score
+      Game --> Tester : p2
+    else scores tied
+      Game --> Tester : currentPlayer (p1)
+    end
+  end
+end
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title Game Start and Deadlock Resolution
+
+participant "caller" as Caller
+participant "game : JesonMor" as G
+participant "config : Configuration" as Cfg
+participant "p1 : Player" as P1
+participant "p2 : Player" as P2
+
+Caller -> G : start()
+G -> Cfg : getPlayers(), getInitialBoard(), getNumMovesProtection()
+G -> P1 : setCurrentPlayer(firstPlayer)
+loop turn loop
+  G -> G : moves = getAvailableMoves(currentPlayer)
+  alt moves is empty (deadlock)
+    alt currentPlayer.score > opponent.score
+      G --> Caller : currentPlayer
+    else opponent.score > currentPlayer.score
+      G --> Caller : opponent
+    else scores tied
+      G --> Caller : currentPlayer
+    end
+  else moves non-empty
+    G -> G : move = currentPlayer.nextMove(game, moves)
+    G -> G : movePiece(move)
+    G -> G : updateScore(currentPlayer, piece, move)
+    G -> G : refreshOutput()
+    alt getWinner(...) != null and numMoves >= numMovesProtection
+      G --> Caller : winner
+    else continue
+      G -> G : currentPlayer = opponent
+    end
+  end
+end
+@enduml

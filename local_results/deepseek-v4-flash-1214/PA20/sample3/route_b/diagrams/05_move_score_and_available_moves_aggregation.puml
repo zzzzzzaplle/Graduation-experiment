@@ -1,0 +1,38 @@
+@startuml
+title Scenario 05: movePiece, updateScore, and per-player move aggregation
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "board" as Board
+participant "p1 : ConsolePlayer" as P1
+participant "archer : Archer" as Archer
+participant "knight : Knight" as Knight
+
+== Move execution and scoring ==
+Tester -> Game : movePiece(move(0,0)->(0,3))
+Game -> Board : piece = board[0][0]
+Game -> Board : board[0][3] = piece
+Game -> Board : board[0][0] = null
+Game --> Tester : void
+
+Tester -> Game : updateScore(p1, archer, move)
+Game -> Game : p1.score += |0-0| + |3-0| = 3
+Game --> Tester : void
+note right of Tester : repeated updateScore adds another 3
+
+== Aggregating available moves for a player ==
+Tester -> Game : getAvailableMoves(p1)
+activate Game
+Game -> Board : scan every square
+alt board[x][y] belongs to p1
+    Game -> Archer : getAvailableMoves(game, (0,0))
+    Game -> Knight : getAvailableMoves(game, (4,4))
+    Archer --> Game : own legal moves
+    Knight --> Game : own legal moves
+else board[x][y] belongs to p2
+    Game -> Game : skip opponent pieces
+end
+Game --> P1 : union of all p1 pieces' legal moves
+deactivate Game
+Game --> Tester : EList<Move>
+@enduml

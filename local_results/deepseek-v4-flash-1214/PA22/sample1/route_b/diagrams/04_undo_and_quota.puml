@@ -1,0 +1,35 @@
+@startuml
+title 04 - Undo History, Uncheckpointed Moves and Undo Quota
+
+participant "TerminalSokobanGame" as Game
+participant "GameState" as State
+participant "GameStateTransition" as Transition
+
+Game -> State : move(boxFrom, boxTo)
+Game -> State : move(playerFrom, boxFrom)
+Game -> State : checkpoint()
+State -> Transition : history.push(previous transition)
+State -> State : currentTransition = new empty transition
+
+Game -> State : move(playerFrom, stepTo)
+Note right of State : uncheckpointed move appended to currentTransition
+
+alt action is Undo and undoQuota == 0
+  Game --> Game : Failed(non-empty reason)
+  Note right of Game : state unchanged
+else action is Undo and undoQuota != 0
+  Game -> State : undo()
+  alt history has no checkpoint
+    State -> State : leave entities, quota, history unchanged
+  else checkpoint exists
+    State -> State : revert currentTransition moves and latest checkpoint
+    State -> Transition : pop newest checkpoint from history
+    State -> State : currentTransition = empty
+    alt undoQuota > 0
+      State -> State : undoQuota = undoQuota - 1
+    else undoQuota == -1
+      State -> State : undoQuota remains unlimited (-1)
+    end
+  end
+end
+@enduml

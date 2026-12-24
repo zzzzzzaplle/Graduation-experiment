@@ -1,0 +1,46 @@
+@startuml
+title 10 Pipe Connections and Cell Rendering
+
+participant Client
+participant Pipe
+participant PipeShape
+participant FillableCell
+participant TerminationCell
+
+Client -> Pipe : getConnections()
+activate Pipe
+Pipe -> PipeShape : getShape()
+PipeShape --> Pipe : shape
+alt HORIZONTAL
+    Pipe --> Client : [LEFT, RIGHT]
+else VERTICAL
+    Pipe --> Client : [UP, DOWN]
+else TOP_LEFT
+    Pipe --> Client : [UP, LEFT]
+else TOP_RIGHT
+    Pipe --> Client : [UP, RIGHT]
+else BOTTOM_LEFT
+    Pipe --> Client : [DOWN, LEFT]
+else BOTTOM_RIGHT
+    Pipe --> Client : [DOWN, RIGHT]
+else CROSS
+    Pipe --> Client : [UP, DOWN, LEFT, RIGHT]
+end
+deactivate Pipe
+
+Client -> FillableCell : toSingleChar()
+alt pipe == null
+    FillableCell --> Client : '.'
+else pipe != null
+    FillableCell -> Pipe : toSingleChar()
+    Pipe --> FillableCell : shape.getCharByState(isFilled())
+    FillableCell --> Client : renderedChar
+end
+
+Client -> TerminationCell : toSingleChar()
+alt filled
+    TerminationCell --> Client : filled arrow for pointing direction
+else unfilled
+    TerminationCell --> Client : unfilled arrow for pointing direction
+end
+@enduml

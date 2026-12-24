@@ -1,0 +1,63 @@
+@startuml
+title 01 Place Pipe Success and Undo
+
+actor Player
+participant Game
+participant PipeQueue
+participant Map
+participant FillableCell
+participant CellStack
+
+Player -> Game : placePipe(row, col)
+activate Game
+Game -> PipeQueue : peek()
+PipeQueue --> Game : frontPipe
+Game -> Map : tryPlacePipe(row, colIndex, frontPipe)
+activate Map
+Map -> FillableCell : getPipe()
+FillableCell --> Map : null
+Map -> FillableCell : setPipe(frontPipe)
+Map --> Game : true
+deactivate Map
+alt placement succeeded
+    Game -> PipeQueue : consume()
+    activate PipeQueue
+    note right of PipeQueue : remove front and refill to maxGenLength
+    PipeQueue --> Game
+    deactivate PipeQueue
+    Game -> Map : getCell()[row][colIndex]
+    Map --> Game : placedCell
+    Game -> CellStack : push(placedCell)
+    activate CellStack
+    note right of CellStack : append cell, increment count
+    CellStack --> Game
+    deactivate CellStack
+    Game -> Game : setNumOfSteps(numOfSteps + 1)
+    Game --> Player : true
+else placement failed
+    Game --> Player : false
+end
+deactivate Game
+
+Player -> Game : undoStep()
+activate Game
+Game -> CellStack : pop()
+CellStack --> Game : lastCell
+alt lastCell != null
+    Game -> Map : undo(lastCell.getCoord())
+    activate Map
+    Map -> FillableCell : setPipe(null)
+    Map --> Game
+    deactivate Map
+    Game -> PipeQueue : undo(restoredPipe)
+    activate PipeQueue
+    note right of PipeQueue : insert restoredPipe at index 0
+    PipeQueue --> Game
+    deactivate PipeQueue
+    Game -> Game : setNumOfSteps(numOfSteps + 1)
+    Game --> Player : true
+else stack empty
+    Game --> Player : false
+end
+deactivate Game
+@enduml

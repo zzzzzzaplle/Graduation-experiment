@@ -1,0 +1,42 @@
+@startuml
+title Scenario 01: Map construction, player IDs and direction vectors
+
+participant "test : Scenario01Test" as T
+participant "helper : PA22Helper" as H
+participant "map : GameMap" as M
+participant "pos : Position" as P
+participant "up : Up" as U
+participant "down : Down" as D
+participant "left : Left" as L
+participant "right : Right" as R
+
+T -> H : createGameMap1(4, 2, dests, 3)
+H --> T : map
+T -> H : createPosition()
+H --> T : pos(0,0)
+T -> M : putEntity(pos(0,0), wall)
+T -> H : createPosition()
+H --> T : pos(1,0)
+T -> M : putEntity(pos(1,0), playerA)
+T -> H : createPosition()
+H --> T : pos(2,0)
+T -> M : putEntity(pos(2,0), playerB)
+T -> M : getPlayerIds()
+M --> T : [0, 1] (distinct, unspecified order)
+
+T -> M : putEntity(pos(3,0), boxA)
+T -> M : getPlayerIds()
+M --> T : [0, 1] (box ignored)
+
+T -> H : createPosition()
+H --> T : p e.g. (2,1)
+T -> U : nextPosition(p)
+U --> T : Position(p.x, p.y - 1)
+T -> D : nextPosition(p)
+D --> T : Position(p.x, p.y + 1)
+T -> L : nextPosition(p)
+L --> T : Position(p.x - 1, p.y)
+T -> R : nextPosition(p)
+R --> T : Position(p.x + 1, p.y)
+note right of T : source Position p is never modified\nresults may be outside board bounds
+@enduml

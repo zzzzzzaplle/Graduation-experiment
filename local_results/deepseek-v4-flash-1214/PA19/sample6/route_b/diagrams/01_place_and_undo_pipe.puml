@@ -1,0 +1,43 @@
+@startuml
+title Scenario 1: Place Pipe, Reject Invalid Placement, and Undo
+
+actor Player
+participant Game
+participant Map
+participant FillableCell
+participant PipeQueue
+participant CellStack
+
+Player -> Game : placePipe(row, col)
+Game -> PipeQueue : frontPipe = peek()
+Game -> Map : tryPlacePipe(row, colIndex, frontPipe)
+alt playable && fillable && pipe == null
+    Map -> FillableCell : setPipe(frontPipe)
+    Map --> Game : true
+    Game -> PipeQueue : consume()
+    PipeQueue -> PipeQueue : generateNewPipe() while size < maxGenLength
+    Game -> CellStack : push(targetCell)
+    Game -> Game : numOfSteps = numOfSteps + 1
+    Game --> Player : true
+else out of bounds / wall / termination / occupied
+    Map --> Game : false
+    Game --> Player : false
+end
+
+Player -> Game : undoStep()
+Game -> CellStack : cell = pop()
+alt history non-empty
+    CellStack -> CellStack : count = count + 1
+    CellStack --> Game : cell
+    Game -> FillableCell : pipe = cell.getPipe()
+    Game -> Map : undo(cell.getCoord())
+    Map -> FillableCell : setPipe(null)
+    Game -> PipeQueue : undo(pipe)
+    PipeQueue -> PipeQueue : insert pipe at front (no truncation)
+    Game -> Game : numOfSteps = numOfSteps + 1
+    Game --> Player : true
+else history empty
+    CellStack --> Game : null
+    Game --> Player : false
+end
+@enduml

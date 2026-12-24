@@ -1,0 +1,26 @@
+@startuml
+title Place Pipe Failure (Invalid Target)
+
+actor Player
+participant Game
+participant Map
+participant PipeQueue
+participant CellStack
+
+Player -> Game: placePipe(row, col)
+Game -> PipeQueue: peek()
+PipeQueue --> Game: frontPipe
+Game -> Map: tryPlacePipe(row, colIndex, frontPipe)
+alt row/col outside playable area
+    Map --> Game: false
+else wall or termination cell
+    Map --> Game: false
+else target FillableCell already occupied
+    Map --> Game: false
+else frontPipe is null
+    Map --> Game: false
+end
+Map --> Game: state unchanged
+Game --> Player: false
+note right of Game: numOfSteps, CellStack, PipeQueue unchanged
+@enduml

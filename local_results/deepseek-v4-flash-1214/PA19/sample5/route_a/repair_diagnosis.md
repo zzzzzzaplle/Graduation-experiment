@@ -1,0 +1,20 @@
+# Repair Diagnosis
+
+- MapTest#tryPlacePipeFailureLeavesTargetCellUnchanged: CODE_BUG — `tryPlacePipe1` recursively called `tryPlacePipe`, causing `StackOverflowError` instead of rejecting a wall target without changing the cell (placement must fail unchanged on non-fillable cells).
+- GameTest#updateStateAdvancesWaterAfterDelayAndLeavesOtherStateUnchanged: CODE_BUG — water progress was not recorded/visible after the delay because `fillTiles` used identity-based `filledTiles.contains` comparison and `DelayBar` state was misread; requirement requires recording reachable filled coordinates and advancing distance after delay.
+- GameTest#placePipeSucceedsOnEmptyFillableCellAndUpdatesGameState: CODE_BUG — `tryPlacePipe1` delegated back to `tryPlacePipe` recursively; successful placement must store the front pipe on the board and consume it from the queue.
+- MapTest#tryPlacePipeStoresPipeInEmptyFillableCell: CODE_BUG — same infinite recursion in `tryPlacePipe1`; a successful placement must store the pipe in the empty fillable cell.
+- GameTest#placePipeFailsOutsidePlayableAreaOrNonFillableCell: CODE_BUG — recursion in the placement path caused `StackOverflowError` instead of returning false for out-of-bounds/non-fillable cells unchanged.
+- GameTest#undoStepRestoresPlacementAndCountsAsStep: CODE_BUG — placement recursion prevented creating a history entry; undo must clear the cell, return the pipe to queue front, and count a step.
+- GameTest#placePipeFailsWhenCellIsOccupiedAndLeavesStateUnchanged: CODE_BUG — recursion in placement path instead of rejecting an occupied fillable cell without changing state.
+- MapTest#tryPlacePipeRejectsOccupiedCell: CODE_BUG — recursion in placement path instead of rejecting placement when the target already has a pipe.
+- MapTest#undoClearsOnlyTheSpecifiedCellPipe: CODE_BUG — recursive placement prevented two placements; undo must clear only the specified cell's pipe.
+- GameTest#updateStateCountsDownWithoutFlowWhileDelayIsPositive: CODE_BUG — `updateState` marked the source filled when `currentValue` was still positive (distance 0); requirement says no water flow while delay remains positive.
+- MapTest#tryPlacePipeRejectsWallAndTerminationCells: CODE_BUG — recursion in placement path instead of rejecting wall/termination cells unchanged.
+- MapTest#checkPathReturnsTrueForConnectedPathRegardlessOfFilledState: CODE_BUG — sink connection compared movement direction directly with sink pointing direction instead of its opposite, so a valid path to the sink was rejected; win condition requires a connected path to the sink.
+- MapTest#fillTilesWithPositiveDistanceFillsReachablePipesAndRecordsProgress: CODE_BUG — `filledTiles` containment list used identity equality, so recorded coordinates could not be matched by equal `Coordinate` values; requirement requires recording filled coordinates.
+- MapTest#fillTilesRecordsEachPipeAtMostOnce: CODE_BUG — an early return on non-increasing distance skipped updating `prevFilledTiles`, so a stalled update was not recognized and duplicate tracking depended on identity equality; requirement requires each coordinate recorded once and loss detected when an update fills no new pipes.
+- GameTest#undoStepRevertsMostRecentPlacementFirst: CODE_BUG — recursive placement prevented recording placements; undo must revert the most recent placement first in LIFO order.
+- GameTest#placePipeMapsColumnLettersToPlayableIndices: CODE_BUG — recursion in placement path prevented column-letter mapping from placing at the target playable index.
+- MapTest#hasLostTransitionsFromFalseToTrueWhenWaterStalls: CODE_BUG — early return on repeated distance prevented `prevFilledTiles` from being updated, so loss was not detected after water stalled; requirement says loss occurs when an active water-flow update fills no new pipes.
+- GameTest#hasWonIsTrueForConnectedPathRegardlessOfFilledState: CODE_BUG — `checkPath` rejected a valid path because the sink connection direction was compared against the sink's pointing direction rather than the direction into the sink.

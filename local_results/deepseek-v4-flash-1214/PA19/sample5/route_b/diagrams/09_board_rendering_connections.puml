@@ -1,0 +1,32 @@
+@startuml
+title Board Cell Rendering and Pipe Connection Queries
+
+participant Client
+participant FillableCell
+participant Pipe
+participant PipeShape
+participant PipePatterns
+
+Client -> FillableCell: toSingleChar()
+alt pipe == null
+    FillableCell --> Client: '.'
+else pipe != null
+    FillableCell -> Pipe: toSingleChar()
+    Pipe -> PipeShape: getCharByState(isFilled())
+    PipeShape --> Pipe: filled/unfilled char constant
+    Pipe --> FillableCell: char
+    FillableCell --> Client: char
+end
+
+Client -> Pipe: getConnections()
+Pipe -> PipeShape: shape
+alt shape == CROSS
+    Pipe --> Client: [UP, DOWN, LEFT, RIGHT]
+else shape == HORIZONTAL
+    Pipe --> Client: [LEFT, RIGHT]
+else shape == VERTICAL
+    Pipe --> Client: [UP, DOWN]
+else corner shape
+    Pipe --> Client: two open sides
+end
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+title Scenario 3: Dead move hitting a Mine after passing a Gem and ExtraLife
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getPlayer()
+GameBoard --> GameBoardController : player
+GameBoardController -> Position : getOwner().getPosition()
+Position --> GameBoardController : origPosition
+
+GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : Gem cell
+note right of GameBoardController : pending Gem, not yet committed
+
+GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : ExtraLife cell
+note right of GameBoardController : pending ExtraLife, not yet committed
+
+GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : Mine cell
+GameBoardController -> GameBoardController : stop immediately, rollback pending collections
+GameBoardController --> GameController : Dead(origPosition, newPosition=origPosition, minePosition)
+
+alt result is Dead
+  GameController -> GameState : incrementNumMoves()
+  GameController -> GameState : incrementNumDeaths()
+  GameController -> GameState : decrementNumLives()
+  note right of GameController : no push to MoveStack
+end
+GameController --> Client : dead
+
+Client -> GameState : getNumGems()
+GameState --> Client : 1 (Gem still on board)
+Client -> GameState : getScore()
+GameState --> Client : boardSize - 1 - 4
+Client -> GameController : processUndo()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> Client : false
+@enduml

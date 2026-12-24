@@ -1,0 +1,44 @@
+@startuml
+title Scenario 5: Unlimited lives mode survives a death
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant Position
+
+Client -> GameState : hasUnlimitedLives()
+GameState --> Client : true (numLives < 0)
+Client -> GameState : getnumLives()
+GameState --> Client : Integer.MAX_VALUE
+Client -> GameState : hasLost()
+GameState --> Client : false
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : Mine
+GameBoardController --> GameController : Dead(origPosition, minePosition)
+
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : incrementNumDeaths()
+GameController -> GameState : decrementNumLives()
+GameState -> GameState : hasUnlimitedLives() == true
+GameState --> GameController : raw numLives unchanged (-1)
+GameController --> Client : dead
+
+Client -> GameState : getNumLives()
+GameState --> Client : -1
+Client -> GameState : getnumLives()
+GameState --> Client : Integer.MAX_VALUE
+Client -> GameState : increaseNumLives(3)
+GameState --> Client : -1 (unchanged)
+Client -> GameState : decreaseNumLives(2)
+GameState --> Client : -1 (unchanged)
+Client -> GameState : decrementNumLives()
+GameState --> Client : -1 (unchanged)
+Client -> GameState : hasLost()
+GameState --> Client : false
+@enduml

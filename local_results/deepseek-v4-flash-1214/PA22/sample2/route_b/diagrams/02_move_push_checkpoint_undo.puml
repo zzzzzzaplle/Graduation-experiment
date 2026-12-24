@@ -1,0 +1,71 @@
+@startuml
+title 02 Move, Push, Checkpoint and Undo
+
+actor Client
+participant "AbstractSokobanGame" as Game
+participant "Action" as Act
+participant "GameState" as State
+participant "GameMap" as Map
+
+Client -> Act : createRight() / setInitiator(0)
+Client -> Game : processAction(action)
+activate Game
+Game -> State : getPlayerPositionById(0)
+State --> Game : playerPosition
+alt player absent
+    Game --> Client : Failed(reason)
+else player present
+    Game -> Act : nextPosition(playerPosition)
+    Act --> Game : targetPosition
+    Game -> State : getEntity(targetPosition)
+    alt target is Empty
+        Game -> State : move(playerPosition, targetPosition)
+        Game --> Client : Success
+    else target is Box owned by initiator
+        Game -> Act : nextPosition(targetPosition)
+        Act --> Game : behindPosition
+        Game -> State : getEntity(behindPosition)
+        alt behind is Empty
+            Game -> State : move(targetPosition, behindPosition)
+            Game -> State : move(playerPosition, targetPosition)
+            Game -> State : checkpoint()
+            State -> State : history.push(currentTransition)
+            State -> State : currentTransition = new empty transition
+            Game --> Client : Success
+        else behind blocked
+            Game --> Client : Failed(reason)
+        end
+    else target is Wall / Player / foreign Box / absent
+        Game --> Client : Failed(reason)
+    end
+end
+deactivate Game
+
+Client -> Game : processAction(Undo)
+activate Game
+Game -> State : getUndoQuota()
+alt quota == 0
+    Game --> Client : Failed(reason)
+else otherwise
+    Game -> State : undo()
+    activate State
+    alt currentTransition has moves
+        State -> State : apply currentTransition.reverse()
+        State -> State : clear currentTransition
+    else currentTransition empty and history not empty
+        State -> State : pop checkpoint transition
+        State -> State : apply transition.reverse()
+        State -> State : decrement finite quota (leave -1 unlimited)
+    else nothing to undo
+        State -> State : no change
+    end
+    deactivate State
+    Game --> Client : Success
+end
+deactivate Game
+
+Client -> State : getEntity(pos)
+Client --> Client : verify restored Player/Box positions
+Client -> State : getUndoQuota()
+Client --> Client : quota consumption
+@enduml

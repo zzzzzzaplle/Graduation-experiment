@@ -1,0 +1,59 @@
+@startuml
+title Scenario 4: Build Path and Detect Win Condition
+
+actor Player
+participant Game
+participant Map
+participant PipeQueue
+participant FillableCell
+participant Pipe
+participant TerminationCell
+
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+Map -> TerminationCell : source.coord.add(offset(source.pointingTo))
+loop BFS through structurally connected pipes
+    Map -> Pipe : getConnections()
+    alt neighbor pipe opens opposite direction
+        Map -> FillableCell : follow neighbor pipe
+    else neighbor is sink compatible with pointingTo
+        Map -> TerminationCell : reach sinkCell
+        Map --> Game : true
+    end
+end
+Map --> Game : false when no path
+Game --> Player : false
+
+Player -> Game : placePipe(1, 'B')
+Game -> PipeQueue : peek()
+Game -> Map : tryPlacePipe(1, 2, pipe)
+Map -> FillableCell : setPipe(pipe)
+Game -> PipeQueue : consume()
+Game -> Game : numOfSteps = numOfSteps + 1
+Game --> Player : true
+
+Player -> Game : placePipe(1, 'C')
+Game -> PipeQueue : peek()
+Game -> Map : tryPlacePipe(1, 3, pipe)
+Map -> FillableCell : setPipe(pipe)
+Game -> PipeQueue : consume()
+Game -> Game : numOfSteps = numOfSteps + 1
+Game --> Player : true
+
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+alt source -> pipes -> sink path exists
+    Map --> Game : true
+else broken or incompatible shape
+    Map --> Game : false
+end
+Game --> Player : result
+Note right of Map : filled flags are not modified by checkPath
+
+Player -> Game : undoStep()
+Game -> Map : undo(coord of last cell)
+Map -> FillableCell : setPipe(null)
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+Map --> Game : false
+@enduml

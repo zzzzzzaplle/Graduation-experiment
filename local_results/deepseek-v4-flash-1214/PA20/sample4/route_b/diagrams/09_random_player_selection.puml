@@ -1,0 +1,24 @@
+@startuml
+title 09 RandomPlayer selection
+
+actor Tester
+participant "player : RandomPlayer" as Player
+participant "game : JesonMor" as Game
+participant "move : Move" as Move
+participant "moves : EList<Move>" as Moves
+
+Tester -> Moves : add m1, m2, m3
+loop repeated selections
+    Tester -> Player : nextMove(game, moves)
+    activate Player
+    Player -> Moves : choose element with uniform probability
+    Moves --> Player : selected Move
+    Player --> Tester : one of m1, m2, m3
+    deactivate Player
+end
+
+note right of Tester
+  Every returned Move must be a member of availableMoves;
+  no game state is mutated.
+end note
+@enduml

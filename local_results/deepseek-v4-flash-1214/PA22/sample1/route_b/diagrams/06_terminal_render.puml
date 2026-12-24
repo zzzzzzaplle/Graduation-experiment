@@ -1,0 +1,30 @@
+@startuml
+title 06 - Terminal Rendering Grid and Symbol Precedence
+
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "PrintStream" as Out
+
+Render -> State : getBoardHeight()
+Render -> State : getBoardWidth()
+loop y from 0 to boardHeight - 1
+  loop x from 0 to boardWidth - 1
+    Render -> State : getEntity(Position(x, y))
+    alt entity is null (absent position)
+      Render -> Render : symbol = ' '
+    else entity is Wall
+      Render -> Render : symbol = '#'
+    else entity is Empty and position is destination
+      Render -> Render : symbol = '@'
+    else entity is Empty
+      Render -> Render : symbol = '.'
+    else entity is Player
+      Render -> Render : symbol = 'A' + id
+    else entity is Box
+      Render -> Render : symbol = 'a' + playerId
+    end
+  end
+  Render -> Out : print one row of exactly boardWidth characters
+end
+Render -> Out : newline per row, no header or footer
+@enduml

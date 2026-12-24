@@ -1,0 +1,41 @@
+@startuml
+title Scenario 04 - Terminal game loop: exit, win, undo and early stop
+
+actor Tester
+participant "TerminalSokobanGame" as Game
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "ActionResult" as Result
+
+Tester -> Game : setState(state), setInputEngine(input), setRenderingEngine(render)
+Tester -> Game : run()
+activate Game
+
+Game -> Render : render(state)
+note right : Initial board always rendered
+
+alt shouldStop() is already true before loop
+  Game -> Game : shouldStop() : true (isExitSpecified or isWin)
+  note right of Game : No fetchAction(), no loop-body feedback
+else game loop runs
+  while (!shouldStop())
+    Game -> Input : fetchAction()
+    Input --> Game : action
+    Game -> Game : processAction(action)
+    Game -> State : move()/checkpoint()/undo() as required
+    Game --> Game : result
+    alt result is Failed
+      Game -> Render : message(reason)
+    else action is Exit
+      Game -> Render : message(StringResources.GAME_EXIT_MESSAGE)
+    else state.isWin()
+      Game -> Render : message(StringResources.WIN_MESSAGE)
+    end
+    Game -> Render : render(state)
+    note right : Board rendered after every processed action
+  end
+  note right of Game : No further actions are fetched once shouldStop() is true
+end
+deactivate Game
+@enduml

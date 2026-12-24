@@ -1,0 +1,32 @@
+@startuml
+title Scenario 5: CellStack and PipeQueue maintenance
+
+participant CellStack
+participant FillableCell
+participant PipeQueue
+participant Pipe
+
+CellStack -> CellStack : pop()
+alt empty
+    CellStack --> CellStack : null (no exception)
+else non-empty
+    CellStack --> CellStack : top cell removed
+end
+CellStack -> CellStack : push(cell1)
+CellStack -> CellStack : push(cell2)
+CellStack -> CellStack : count++ on successful undo
+CellStack -> CellStack : getUndoCount()
+
+PipeQueue -> PipeQueue : generateNewPipe()
+PipeQueue --> PipeQueue : unfilled Pipe with random shape
+PipeQueue -> PipeQueue : peek()
+alt empty
+    PipeQueue --> PipeQueue : null
+else non-empty
+    PipeQueue --> PipeQueue : front pipe (unchanged)
+end
+PipeQueue -> PipeQueue : consume()
+PipeQueue -> PipeQueue : refill to maxGenLength
+PipeQueue -> PipeQueue : undo(restoredPipe)
+PipeQueue -> PipeQueue : add restoredPipe at front
+@enduml

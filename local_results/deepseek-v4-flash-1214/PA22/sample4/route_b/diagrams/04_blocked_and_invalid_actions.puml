@@ -1,0 +1,56 @@
+@startuml
+title Scenario 04: Blocked moves, invalid input, unknown player, exit
+
+participant "test : Scenario04Test" as T
+participant "helper : PA22Helper" as H
+participant "state : GameState" as S
+participant "game : TerminalSokobanGame" as G
+participant "move : Right" as MR
+participant "invalid : InvalidInput" as INV
+participant "exit : Exit" as EX
+
+T -> H : parseGameMap("3\n########\n#ABa@b@#\n########\n")
+H --> T : map (A(1,1), B(2,1), a(3,1), b(5,1), dests (4,1),(6,1))
+
+Note over T,G : Move blocked by another player
+T -> MR : createRight(); setInitiator(0)
+T -> G : processAction(MR)
+G -> S : getPlayerPositionById(0) -> (1,1)
+G -> S : getEntity((2,1)) -> Player(1)
+G --> T : Failed with non-empty reason
+T -> S : positions unchanged; history empty; currentTransition empty
+
+Note over T,G : Move blocked by box owned by another player
+T -> MR : createRight(); setInitiator(1)
+T -> G : processAction(MR)
+G -> S : getPlayerPositionById(1) -> (2,1)
+G -> S : getEntity((3,1)) -> Box(owner 0 != 1)
+G --> T : Failed with non-empty reason
+T -> S : state unchanged
+
+Note over T,G : Move blocked by wall / board edge
+T -> MR : createRight(); setInitiator(0) on player at edge or wall
+G -> S : nextPosition is Wall or out of bounds
+G --> T : Failed with non-empty reason
+
+Note over T,G : Move for missing player
+T -> MR : createRight(); setInitiator(7)
+T -> G : processAction(MR)
+G -> S : getPlayerPositionById(7) -> null
+G --> T : Failed with non-empty reason
+T -> S : state unchanged
+
+Note over T,G : InvalidInput
+T -> INV : createInvalidInput(); setInitiator(-1)
+T -> G : processAction(INV)
+G --> T : Failed with non-empty reason
+T -> S : state unchanged
+
+Note over T,G : Exit action succeeds and stops game
+T -> EX : createExit(); setInitiator(-1)
+T -> G : processAction(EX)
+G --> T : Success
+T -> G : isIsExitSpecified() == true
+T -> G : shouldStop() == true
+T -> S : state unchanged (still not win)
+@enduml

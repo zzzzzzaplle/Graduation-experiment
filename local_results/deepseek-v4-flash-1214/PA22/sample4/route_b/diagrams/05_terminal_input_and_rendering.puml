@@ -1,0 +1,53 @@
+@startuml
+title Scenario 05: Terminal input translation and board rendering
+
+participant "test : Scenario05Test" as T
+participant "input : TerminalInputEngine" as IN
+participant "scanner : Scanner" as SC
+participant "action : Action" as A
+participant "renderer : TerminalRenderingEngine" as RE
+participant "stream : ByteArrayOutputStream" as OUT
+participant "state : GameState" as S
+
+T -> SC : new Scanner(ByteArrayInputStream scripted lines)
+T -> IN : setTerminalScanner(scanner)
+loop for each scripted line
+  T -> IN : fetchAction()
+  IN -> SC : nextLine()
+  SC --> IN : line
+  IN --> T : Action
+  alt w/W
+    note over T : Up initiator 0
+  else a/A
+    note over T : Left initiator 0
+  else s/S
+    note over T : Down initiator 0
+  else d/D
+    note over T : Right initiator 0
+  else r/R
+    note over T : Undo initiator 0
+  else k/K
+    note over T : Up initiator 1
+  else h/H
+    note over T : Left initiator 1
+  else j/J
+    note over T : Down initiator 1
+  else l/L
+    note over T : Right initiator 1
+  else u/U
+    note over T : Undo initiator 1
+  else exit
+    note over T : Exit
+  else other
+    note over T : InvalidInput initiator -1
+  end
+end
+
+T -> RE : setOutputStream(new PrintStream(out))
+T -> RE : render(state)
+RE -> S : getBoardHeight()/getBoardWidth()
+RE -> S : getEntity(Position(x,y)) for each cell
+RE -> S : getDestinations()
+RE --> OUT : height lines of width chars
+note right of RE : Wall '#', Empty '.' or '@' on dest,\nPlayer upper letter, Box lower letter,\nBox/Player overrides destination, null -> ' '
+@enduml

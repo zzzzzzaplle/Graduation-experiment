@@ -1,0 +1,37 @@
+@startuml
+title Scenario 06: End-to-end terminal game loop
+
+participant "test : Scenario06Test" as T
+participant "game : TerminalSokobanGame" as G
+participant "input : TerminalInputEngine" as IN
+participant "renderer : TerminalRenderingEngine" as RE
+participant "state : GameState" as S
+participant "action : Action" as A
+participant "result : ActionResult" as RES
+
+T -> G : setState(state); setInputEngine(input); setRenderingEngine(renderer)
+T -> G : run()
+G -> RE : render(state)
+RE --> T : initial board
+
+loop while !shouldStop()
+  G -> G : shouldStop()
+  G -> IN : fetchAction()
+  IN --> G : action
+  G -> A : getInitiator()
+  G -> G : processAction(action)
+  G --> G : result
+  alt result instanceof Failed
+    G -> RE : message(failed.getReason())
+  else action instanceof Exit
+    G -> RE : message(GAME_EXIT_MESSAGE)
+  else state.isWin()
+    G -> RE : message(WIN_MESSAGE)
+  else success
+    G -> RE : message("Undo Quota: " + quota or Unlimited)
+  end
+  G -> RE : render(state)
+  RE --> T : updated board and feedback
+end
+note right of G : Example scripted run: plain move reports\n"Undo Quota: 2", push to destination reports\n"You win." and stops; another run "exit"\nreports "Game exits."; invalid input reports\nfailure reason.
+@enduml

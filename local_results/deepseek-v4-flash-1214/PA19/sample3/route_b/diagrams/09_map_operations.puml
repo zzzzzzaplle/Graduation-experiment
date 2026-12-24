@@ -1,0 +1,40 @@
+@startuml
+title 09 Map Placement, Undo, Fill, Path and Loss
+
+participant Client
+participant Map
+participant FillableCell
+participant Pipe
+participant Coordinate
+
+Client -> Map : tryPlacePipe(row, col, pipe)
+activate Map
+alt valid empty fillable cell
+    Map -> FillableCell : setPipe(pipe)
+    Map --> Client : true
+else out of bounds, wall, termination or occupied
+    Map --> Client : false
+end
+deactivate Map
+
+Client -> Map : undo(coord)
+activate Map
+Map -> FillableCell : setPipe(null)
+Map --> Client
+deactivate Map
+
+Client -> Map : fillTiles(distance)
+activate Map
+Map -> Map : fillBeginTile()
+Map -> Pipe : setFilled(true)
+Map -> Coordinate : add(offset)
+Map -> Map : getFilledTiles().add(coord)
+Map --> Client
+deactivate Map
+
+Client -> Map : checkPath()
+Map --> Client : connectedPathExists
+
+Client -> Map : hasLost()
+Map --> Client : noNewTilesAfterAdvancing
+@enduml

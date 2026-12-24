@@ -1,0 +1,50 @@
+@startuml
+title Scenario 1: Alive move collecting a Gem and winning
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : controller
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getPlayer()
+GameBoard --> GameBoardController : player
+GameBoardController -> Position : getOwner().getPosition()
+Position --> GameBoardController : origPosition
+
+loop until Wall, boundary, StopCell, or Mine
+  GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+  Position --> GameBoardController : nextPosition
+  alt nextPosition == null or next Cell is Wall
+    GameBoardController -> GameBoardController : stop at current position
+  else next Cell is EntityCell
+    GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+    GameBoard --> GameBoardController : entityCell
+    alt entity is Gem
+      GameBoardController -> GameBoardController : remove Gem, record gem position
+    end
+    GameBoardController -> GameBoardController : advance current position
+  end
+end
+
+GameBoardController -> GameBoardController : place Player at stop position
+GameBoardController --> GameController : Alive(origPosition, newPosition, collectedGems)
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameState --> GameController : moveStack
+GameController -> MoveStack : push(alive)
+GameController --> Client : alive
+
+Client -> GameState : getNumGems()
+GameState --> Client : 0
+Client -> GameState : hasWon()
+GameState --> Client : true
+Client -> GameState : getScore()
+GameState --> Client : boardSize + 10 - 1
+@enduml

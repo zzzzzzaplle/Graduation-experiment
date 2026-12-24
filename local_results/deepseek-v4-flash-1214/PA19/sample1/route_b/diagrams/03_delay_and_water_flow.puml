@@ -1,0 +1,32 @@
+@startuml
+title Scenario 3: Delay countdown then breadth-first water flow
+
+participant Game
+participant DelayBar
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+loop each round
+    Game -> DelayBar : countdown()
+    DelayBar -> DelayBar : currentValue--
+    Game -> DelayBar : distance()
+    alt currentValue >= 0 (delay still active)
+        DelayBar --> Game : 0
+        Note right of Map : water does not flow yet
+    else delay passed, water flowing
+        DelayBar --> Game : positive distance
+        Game -> Map : fillTiles(distance)
+        Map -> Map : fillBeginTile()
+        Map -> TerminationCell : setFilled(true)
+        loop BFS up to distance
+            Map -> FillableCell : getPipe()
+            FillableCell -> Pipe : getConnections()
+            Pipe --> FillableCell : opening directions
+            Map -> Pipe : setFilled(true) when mutually connected
+        end
+        Map -> Map : update filledTiles / prevFilledTiles
+    end
+end
+@enduml

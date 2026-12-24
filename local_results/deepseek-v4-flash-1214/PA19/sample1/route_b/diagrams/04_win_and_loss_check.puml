@@ -1,0 +1,28 @@
+@startuml
+title Scenario 4: Win and loss evaluation
+
+participant Game
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+Game -> Map : checkPath()
+Map -> TerminationCell : sourceCell pointingTo
+Map -> Map : BFS from source through mutually connected pipes
+alt sink reached
+    Map --> Game : true
+    Game --> Game : hasWon() == true
+else gap or blocked
+    Map --> Game : false
+    Game --> Game : hasWon() == false
+end
+
+Map -> Map : hasLost() checks prevFilledDistance and prevFilledTiles
+alt delay ended and water advanced but no new pipe filled
+    Map --> Game : true
+    Game --> Game : hasLost() == true
+else delay still active or pipes filled
+    Map --> Game : false
+end
+@enduml

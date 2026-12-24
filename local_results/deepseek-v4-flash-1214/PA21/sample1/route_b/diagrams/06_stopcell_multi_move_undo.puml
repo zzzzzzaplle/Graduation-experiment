@@ -1,0 +1,58 @@
+@startuml
+title Scenario 6: Multi-step movement stopping on StopCells with full undo chain
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> Position : offsetByOrNull2(...)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : empty StopCell at (1,3)
+GameBoardController -> GameBoardController : stop on StopCell
+GameBoardController --> GameController : Alive(orig=(1,1), new=(1,3))
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : push(alive1)
+GameController --> Client : alive1
+
+Client -> GameController : processMove(LEFT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(LEFT)
+GameBoardController -> Position : offsetByOrNull2(...)
+GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+GameBoard --> GameBoardController : empty StopCell at (1,1)
+GameBoardController -> GameBoardController : stop on StopCell
+GameBoardController --> GameController : Alive(orig=(1,3), new=(1,1))
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : push(alive2)
+GameController --> Client : alive2
+
+loop while undo available
+  Client -> GameController : processUndo()
+  GameController -> GameState : getMoveStack()
+  GameController -> MoveStack : pop()
+  MoveStack --> GameController : alive
+  GameController -> GameState : getGameBoardController()
+  GameController -> GameBoardController : undoMove(alive)
+  GameBoardController -> GameBoard : move Player back to origPosition
+  GameController --> Client : true
+end
+
+Client -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> Client : false
+
+Client -> GameState : getNumMoves()
+GameState --> Client : 2
+Client -> GameState : getScore()
+GameState --> Client : boardSize - 2 - 2*2
+@enduml

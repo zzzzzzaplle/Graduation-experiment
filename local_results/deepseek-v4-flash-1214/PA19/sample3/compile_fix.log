@@ -1,0 +1,429 @@
+[0m
+> build · deepseek-flash
+[0m
+[0m$ [0mmkdir -p .build/classes && find src-gen -name "*.java" | sort > .build/sources.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args 2>&1 | head -100
+src-gen/edu/pa19/Map.java:586: error: cannot find symbol
+      setPrevFilledDistance(Integer.valueOf(distance));
+      ^
+  symbol:   method setPrevFilledDistance(Integer)
+  location: class Map
+src-gen/edu/pa19/Map.java:591: error: cannot find symbol
+    if (isInBounds(start))
+        ^
+  symbol:   method isInBounds(Coordinate)
+  location: class Map
+src-gen/edu/pa19/Map.java:602: error: cannot find symbol
+        if (!isInBounds(coord))
+             ^
+  symbol:   method isInBounds(Coordinate)
+  location: class Map
+src-gen/edu/pa19/Map.java:624: error: cannot find symbol
+          if (!isInBounds(neighborCoord))
+               ^
+  symbol:   method isInBounds(Coordinate)
+  location: class Map
+src-gen/edu/pa19/Map.java:654: error: cannot find symbol
+    setPrevFilledDistance(Integer.valueOf(distance));
+    ^
+  symbol:   method setPrevFilledDistance(Integer)
+  location: class Map
+src-gen/edu/pa19/Map.java:701: error: cannot find symbol
+    if (!isInBounds(start))
+         ^
+  symbol:   method isInBounds(Coordinate)
+  location: class Map
+src-gen/edu/pa19/Map.java:741: error: cannot find symbol
+        if (!isInBounds(neighborCoord))
+             ^
+  symbol:   method isInBounds(Coordinate)
+  location: class Map
+7 errors
+[0m
+[0m$ [0mwc -l src-gen/edu/pa19/Map.java && grep -n "PrevFilledDistance\|isInBounds\|distance\|class Map\|private\|public\|protected" src-gen/edu/pa19/Map.java | head -80
+974 src-gen/edu/pa19/Map.java
+39: *   <li>{@link edu.pa19.Map#getPrevFilledDistance <em>Prev Filled Distance</em>}</li>
+50:public class Map extends MinimalEObjectImpl.Container implements EObject
+60:  protected static final int ROWS_EDEFAULT = 0;
+70:  protected int rows = ROWS_EDEFAULT;
+80:  protected static final int COLS_EDEFAULT = 0;
+90:  protected int cols = COLS_EDEFAULT;
+100:  protected static final int PREV_FILLED_TILES_EDEFAULT = 0;
+110:  protected int prevFilledTiles = PREV_FILLED_TILES_EDEFAULT;
+113:   * The default value of the '{@link #getPrevFilledDistance() <em>Prev Filled Distance</em>}' attribute.
+116:   * @see #getPrevFilledDistance()
+120:  protected static final Integer PREV_FILLED_DISTANCE_EDEFAULT = null;
+123:   * The cached value of the '{@link #getPrevFilledDistance() <em>Prev Filled Distance</em>}' attribute.
+126:   * @see #getPrevFilledDistance()
+130:  protected Integer prevFilledDistance = PREV_FILLED_DISTANCE_EDEFAULT;
+140:  protected TerminationCell sourceCell;
+150:  protected TerminationCell sinkCell;
+160:  protected EList<Coordinate> filledTiles;
+170:  protected static final Cell[][] CELL_EDEFAULT = null;
+180:  protected Cell[][] cell = CELL_EDEFAULT;
+187:  protected Map()
+198:  protected EClass eStaticClass()
+213:  public int getRows()
+226:  public void setRows(int newRows)
+244:  public int getCols()
+257:  public void setCols(int newCols)
+274:  public int getPrevFilledTiles()
+284:   * @see edu.pa19.Pa19Package#getMap_PrevFilledDistance()
+288:  public Integer getPrevFilledDistance()
+303:  public TerminationCell getSourceCell()
+323:  public TerminationCell basicGetSourceCell()
+336:  public void setSourceCell(TerminationCell newSourceCell)
+354:  public TerminationCell getSinkCell()
+374:  public TerminationCell basicGetSinkCell()
+387:  public void setSinkCell(TerminationCell newSinkCell)
+405:  public EList<Coordinate> getFilledTiles()
+424:  public Cell[][] getCell()
+437:  public void setCell(Cell[][] newCell)
+451:  public boolean tryPlacePipe1(final Coordinate coord, final Pipe pipe)
+476:  public boolean tryPlacePipe(final int row, final int col, final Pipe pipe)
+513:  public void undo(final Coordinate coord)
+529:  public void fillBeginTile()
+541:   * Summary: Expands water outward from the source in breadth-first order up to the given fill distance, marking reachable mutually-connected pipes as filled.
+544:   *   if distance <= 0 then return
+546:   *   for step in 1..distance:
+560:   *   prevFilledDistance = distance
+563:   * Input: distance - int, the current water fill distance; non-negative integer. Values <= 0 produce no expansion.
+565:   * Pre-condition: distance is the current fill distance from the delay bar; the source cell is initialized.
+566:   * Post-condition: All reachable pipes within the given distance from the source are marked filled; filledTiles is updated; prevFilledDistance reflects the applied distance.
+571:  public void fillTiles(final int distance)
+575:    if (distance <= 0)
+586:      setPrevFilledDistance(Integer.valueOf(distance));
+591:    if (isInBounds(start))
+596:    for (int step = 1; step <= distance; step++)
+602:        if (!isInBounds(coord))
+624:          if (!isInBounds(neighborCoord))
+654:    setPrevFilledDistance(Integer.valueOf(distance));
+690:  public boolean checkPath()
+701:    if (!isInBounds(start))
+741:        if (!isInBounds(neighborCoord))
+795:  public boolean hasLost()
+797:    if (getPrevFilledDistance() == null || getPrevFilledDistance().intValue() <= 0)
+811:  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+827:  public Object eGet(int featureID, boolean resolve, boolean coreType)
+838:        return getPrevFilledDistance();
+860:  public void eSet(int featureID, Object newValue)
+893:  public void eUnset(int featureID)
+925:  public boolean eIsSet(int featureID)
+955:  public String toString()
+[0m
+[0m$ [0msed -n '270,305p' src-gen/edu/pa19/Map.java; echo ---; grep -rn "setPrevFilledDistance\|isInBounds" src-gen/
+* @see edu.pa19.Pa19Package#getMap_PrevFilledTiles()
+   * @model transient="true" changeable="false"
+   * @generated
+   */
+  public int getPrevFilledTiles()
+  {
+    return prevFilledTiles;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Prev Filled Distance</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Prev Filled Distance</em>' attribute.
+   * @see edu.pa19.Pa19Package#getMap_PrevFilledDistance()
+   * @model transient="true" changeable="false"
+   * @generated
+   */
+  public Integer getPrevFilledDistance()
+  {
+    return prevFilledDistance;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Source Cell</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Source Cell</em>' reference.
+   * @see #setSourceCell(TerminationCell)
+   * @see edu.pa19.Pa19Package#getMap_SourceCell()
+   * @model required="true"
+   * @generated
+   */
+  public TerminationCell getSourceCell()
+  {
+    if (sourceCell != null && sourceCell.eIsProxy())
+---
+src-gen/edu/pa19/Map.java:586:      setPrevFilledDistance(Integer.valueOf(distance));
+src-gen/edu/pa19/Map.java:591:    if (isInBounds(start))
+src-gen/edu/pa19/Map.java:602:        if (!isInBounds(coord))
+src-gen/edu/pa19/Map.java:624:          if (!isInBounds(neighborCoord))
+src-gen/edu/pa19/Map.java:654:    setPrevFilledDistance(Integer.valueOf(distance));
+src-gen/edu/pa19/Map.java:701:    if (!isInBounds(start))
+src-gen/edu/pa19/Map.java:741:        if (!isInBounds(neighborCoord))
+[0m
+[0m$ [0msed -n '565,795p' src-gen/edu/pa19/Map.java; echo ====; grep -n "public .*get\|public .*set" src-gen/edu/pa19/Coordinate.java | head -30
+* Pre-condition: distance is the current fill distance from the delay bar; the source cell is initialized.
+   * Post-condition: All reachable pipes within the given distance from the source are marked filled; filledTiles is updated; prevFilledDistance reflects the applied distance.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void fillTiles(final int distance)
+  {
+    fillBeginTile();
+
+    if (distance <= 0)
+    {
+      return;
+    }
+
+    Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    List<Coordinate> frontier = new LinkedList<Coordinate>();
+
+    TerminationCell source = getSourceCell();
+    if (source == null || source.getCoord() == null || source.getPointingTo() == null)
+    {
+      setPrevFilledDistance(Integer.valueOf(distance));
+      return;
+    }
+
+    Coordinate start = source.getCoord().add(helper.getOffset(source.getPointingTo()));
+    if (isInBounds(start))
+    {
+      frontier.add(start);
+    }
+
+    for (int step = 1; step <= distance; step++)
+    {
+      List<Coordinate> nextFrontier = new LinkedList<Coordinate>();
+
+      for (Coordinate coord : frontier)
+      {
+        if (!isInBounds(coord))
+        {
+          continue;
+        }
+
+        Cell currentCell = getCell()[coord.getRow()][coord.getCol()];
+        if (!(currentCell instanceof FillableCell))
+        {
+          continue;
+        }
+
+        Pipe pipe = ((FillableCell) currentCell).getPipe();
+        if (pipe == null)
+        {
+          continue;
+        }
+
+        pipe.setFilled(true);
+
+        for (Direction dir : pipe.getConnections())
+        {
+          Coordinate neighborCoord = coord.add(helper.getOffset(dir));
+          if (!isInBounds(neighborCoord))
+          {
+            continue;
+          }
+
+          Cell neighbor = getCell()[neighborCoord.getRow()][neighborCoord.getCol()];
+
+          if (neighbor == getSinkCell())
+          {
+            if (neighbor instanceof TerminationCell
+                && ((TerminationCell) neighbor).getPointingTo() == helper.getOpposite(dir))
+            {
+              ((TerminationCell) neighbor).setFilled(true);
+            }
+          }
+          else if (neighbor instanceof FillableCell)
+          {
+            Pipe neighborPipe = ((FillableCell) neighbor).getPipe();
+            if (neighborPipe != null
+                && neighborPipe.getConnections().contains(helper.getOpposite(dir)))
+            {
+              nextFrontier.add(neighborCoord);
+            }
+          }
+        }
+      }
+
+      frontier = nextFrontier;
+    }
+
+    setPrevFilledDistance(Integer.valueOf(distance));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Checks whether there exists a connected path from the source (stepping out in its pointing direction) through pipes to the sink, regardless of whether those pipes are already filled.
+   * Algorithm:
+   *   start = sourceCell.coord.add(getOffset(sourceCell.pointingTo))
+   *   if start is not a fillable cell then return false
+   *   visited = empty set
+   *   queue = [start]
+   *   visited.add(start)
+   *   while queue not empty:
+   *     coord = queue.removeFirst()
+   *     cell = grid[coord]
+   *     if cell is sinkCell then return true
+   *     if cell is not a fillable cell or cell.pipe == null then continue
+   *     for dir in cell.pipe.getConnections():
+   *       neighborCoord = coord.add(getOffset(dir))
+   *       neighbor = grid[neighborCoord]
+   *       if neighbor is sinkCell and neighbor.pointingTo == getOpposite(dir) then return true
+   *       if neighbor is fillable and neighbor.pipe != null and dir == getOpposite(neighbor.pipe connection) and mutual connection:
+   *         if neighborCoord not in visited: visited.add(neighborCoord); queue.add(neighborCoord)
+   *   return false
+   * Related Features: cell, sourceCell, sinkCell, rows, cols
+   * Related Classes: Coordinate, FillableCell, Pipe, TerminationCell, Direction, Pa19Helper
+   * Input: None.
+   * Output: boolean - true if a connected source-to-sink path exists; false otherwise.
+   * Pre-condition: sourceCell and sinkCell are initialized.
+   * Post-condition: No state is modified; the connectivity result is returned.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean checkPath()
+  {
+    TerminationCell source = getSourceCell();
+    if (source == null || source.getCoord() == null || source.getPointingTo() == null)
+    {
+      return false;
+    }
+
+    Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    Coordinate start = source.getCoord().add(helper.getOffset(source.getPointingTo()));
+
+    if (!isInBounds(start))
+    {
+      return false;
+    }
+
+    Cell startCell = getCell()[start.getRow()][start.getCol()];
+    if (!(startCell instanceof FillableCell))
+    {
+      return false;
+    }
+
+    Set<Coordinate> visited = new HashSet<Coordinate>();
+    List<Coordinate> queue = new LinkedList<Coordinate>();
+    queue.add(start);
+    visited.add(start);
+
+    while (!queue.isEmpty())
+    {
+      Coordinate coord = queue.remove(0);
+      Cell currentCell = getCell()[coord.getRow()][coord.getCol()];
+
+      if (currentCell == getSinkCell())
+      {
+        return true;
+      }
+
+      if (!(currentCell instanceof FillableCell))
+      {
+        continue;
+      }
+
+      Pipe pipe = ((FillableCell) currentCell).getPipe();
+      if (pipe == null)
+      {
+        continue;
+      }
+
+      for (Direction dir : pipe.getConnections())
+      {
+        Coordinate neighborCoord = coord.add(helper.getOffset(dir));
+        if (!isInBounds(neighborCoord))
+        {
+          continue;
+        }
+
+        Cell neighbor = getCell()[neighborCoord.getRow()][neighborCoord.getCol()];
+
+        if (neighbor == getSinkCell())
+        {
+          if (neighbor instanceof TerminationCell
+              && ((TerminationCell) neighbor).getPointingTo() == helper.getOpposite(dir))
+          {
+            return true;
+          }
+          continue;
+        }
+
+        if (neighbor instanceof FillableCell)
+        {
+          Pipe neighborPipe = ((FillableCell) neighbor).getPipe();
+          if (neighborPipe != null
+              && neighborPipe.getConnections().contains(helper.getOpposite(dir)))
+          {
+            if (!visited.contains(neighborCoord))
+            {
+              visited.add(neighborCoord);
+              queue.add(neighborCoord);
+            }
+          }
+        }
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Determines whether the loss condition holds: after the initial delay has ended and water has started advancing, a water-flow update filled no new pipes.
+   * Algorithm:
+   *   if prevFilledDistance is null or prevFilledDistance <= 0 then return false
+   *   return filledTiles.size() == prevFilledTiles
+   * Related Features: prevFilledDistance, prevFilledTiles, filledTiles
+   * Related Classes: Coordinate
+   * Input: None.
+   * Output: boolean - true if the loss condition is met; false otherwise.
+   * Pre-condition: None.
+   * Post-condition: No state is modified; the loss status is returned.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean hasLost()
+====
+104:  public int getRow()
+117:  public void setRow(int newRow)
+135:  public int getCol()
+148:  public void setCol(int newCol)
+240:  public void eUnset(int featureID)
+[0m
+[0m← [0mEdit src-gen/edu/pa19/Map.java
+Index: /workspace/JavaBench/PA19/src-gen/edu/pa19/Map.java
+===================================================================
+--- /workspace/JavaBench/PA19/src-gen/edu/pa19/Map.java
++++ /workspace/JavaBench/PA19/src-gen/edu/pa19/Map.java
+@@ -289,8 +289,20 @@
+ {
+   return prevFilledDistance;
+ }
+ 
++public void setPrevFilledDistance(Integer newPrevFilledDistance)
++{
++  prevFilledDistance = newPrevFilledDistance;
++}
++
++private boolean isInBounds(Coordinate coord)
++{
++  return coord != null
++      && coord.getRow() >= 0 && coord.getRow() < rows
++      && coord.getCol() >= 0 && coord.getCol() < cols;
++}
++
+ /**
+  * Returns the value of the '<em><b>Source Cell</b></em>' reference.
+  * <!-- begin-user-doc -->
+  * <!-- end-user-doc -->
+
+[0m
+[0m$ [0mjavac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args 2>&1 | head -100; echo "EXIT:${PIPESTATUS[0]}"
+EXIT:0
+[0m
+Compilation succeeded on round 2 (exit 0). Added missing `setPrevFilledDistance` setter and `isInBounds` helper in `src-gen/edu/pa19/Map.java`.

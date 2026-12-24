@@ -1,0 +1,29 @@
+@startuml
+title Loss Detection After Water Starts Advancing
+
+participant Client
+participant Game
+participant DelayBar
+participant Map
+
+Client -> Game: hasLost()
+alt before any active update
+    Game -> Map: hasLost()
+    Map --> Game: false
+end
+
+Client -> Game: updateState()
+Game -> DelayBar: countdown()
+Game -> DelayBar: distance()
+Game -> Map: fillTiles(distance)
+alt active update filled at least one new pipe
+    Map -> Map: prevFilledTiles = old count
+    Map -> Map: prevFilledDistance = distance
+    Map --> Game: updated
+    Game --> Client: hasLost() == false
+else active update filled no new pipe
+    Map -> Map: filledTiles.size() == prevFilledTiles
+    Map --> Game: lost
+    Game --> Client: hasLost() == true
+end
+@enduml

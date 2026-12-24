@@ -1,0 +1,20 @@
+@startuml
+title Scenario 2: Skip front pipe and refill queue
+
+actor Player
+participant Game
+participant PipeQueue
+participant Pipe
+
+Player -> Game : skipPipe()
+Game -> PipeQueue : peek()
+PipeQueue --> Game : front
+Game -> PipeQueue : consume()
+PipeQueue -> PipeQueue : remove(index 0)
+loop while size < maxGenLength
+    PipeQueue -> PipeQueue : generateNewPipe()
+    PipeQueue -> Pipe : create unfilled random shape
+end
+Game -> Game : numOfSteps++
+Game --> Player : void
+@enduml

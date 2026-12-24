@@ -1,0 +1,57 @@
+@startuml
+title Scenario 07: Low-level GameState transitions, queries and undo
+
+participant "test : Scenario07Test" as T
+participant "helper : PA22Helper" as H
+participant "state : GameState" as S
+participant "transition : GameStateTransition" as TR
+
+T -> H : parseGameMap("-1\n#########\n#A.a.B.b#\n#..@...@#\n#########\n")
+H --> T : map (A(1,1), B(5,1), a(3,1), b(7,1), dests (3,2),(7,2))
+T -> S : initialize entities, destinations, currentTransition, history
+
+T -> S : getAllPlayerPositions()
+S --> T : [(1,1), (5,1)] row-major
+T -> S : getPlayerPositionById(1)
+S --> T : (5,1)
+T -> S : getPlayerPositionById(4)
+S --> T : null
+T -> S : getEntity((0,0))
+S --> T : Wall
+T -> S : getEntity((99,99))
+S --> T : null
+T -> S : isWin()
+S --> T : false
+
+Note over T,S : Low-level moves accumulate in currentTransition
+T -> S : move((1,1), (2,1))
+S -> TR : add((1,1), (2,1))
+T -> S : getEntity((2,1)) instanceof Player
+T -> S : getEntity((1,1)) instanceof Empty
+T -> S : move((2,1), (2,2))
+S -> TR : add((2,1), (2,2)) collapses chain to (1,1)->(2,2)
+T -> S : checkpoint()
+S -> TR : push currentTransition into history
+S --> T : history size 1; currentTransition empty
+T -> S : getEntity((2,2)) instanceof Player
+
+Note over T,S : Second checkpoint and empty checkpoint
+T -> S : move((3,1), (3,2))
+S -> TR : add((3,1), (3,2))
+T -> S : checkpoint()
+S --> T : history size 2; currentTransition empty
+T -> S : checkpoint()
+S --> T : history still size 2 (empty transition ignored)
+T -> S : isWin()
+S --> T : false (only dest (3,2) occupied)
+
+T -> S : undo()
+S --> T : pop box checkpoint; box back at (3,1); history size 1; quota -1
+T -> S : getEntity((3,2)) instanceof Empty
+T -> S : undo()
+S --> T : pop player checkpoint; player back at (1,1); history empty
+T -> S : getPlayerPositionById(0)
+S --> T : (1,1)
+T -> S : getUndoQuota()
+S --> T : -1 (unlimited unchanged)
+@enduml

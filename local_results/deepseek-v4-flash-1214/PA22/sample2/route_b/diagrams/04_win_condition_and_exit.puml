@@ -1,0 +1,49 @@
+@startuml
+title 04 Win Condition and Exit
+
+actor Client
+participant "AbstractSokobanGame" as Game
+participant "GameState" as State
+participant "Action" as Act
+
+note over Client : Setup: map "#Aa@#" with box 'a' next to destination '@'
+
+Client -> State : isWin()
+State -> State : check each destination occupied by Box
+State --> Client : false
+Client -> Game : shouldStop()
+Game -> State : isWin()
+Game --> Client : false
+
+Client -> Act : createRight(), initiator 0
+Client -> Game : processAction(right)
+Game -> State : getPlayerPositionById(0)
+Game -> State : move(boxPos, behindPos)
+Game -> State : move(playerPos, boxPos)
+Game -> State : checkpoint()
+Game --> Client : Success
+
+Client -> State : isWin()
+State -> State : destination now contains Box
+State --> Client : true
+Client -> Game : shouldStop()
+alt isExitSpecified OR state.isWin()
+    Game --> Client : true
+else
+    Game --> Client : false
+end
+
+Client -> Game : processAction(Undo)
+Game -> State : undo()
+Game --> Client : Success
+Client -> Game : shouldStop()
+Game --> Client : false
+
+Client -> Act : createExit()
+Client -> Game : processAction(exit)
+Game -> Game : setIsExitSpecified(true)
+Game --> Client : Success
+Client -> Game : shouldStop()
+Game --> Client : true
+note right : state (entity positions) unchanged by Exit
+@enduml

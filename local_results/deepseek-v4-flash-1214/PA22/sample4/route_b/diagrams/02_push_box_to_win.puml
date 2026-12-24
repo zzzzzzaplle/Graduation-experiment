@@ -1,0 +1,67 @@
+@startuml
+title Scenario 02: Push a box onto a destination and win
+
+participant "test : Scenario02Test" as T
+participant "helper : PA22Helper" as H
+participant "state : GameState" as S
+participant "game : TerminalSokobanGame" as G
+participant "right : Right" as R
+participant "box : Box" as B
+participant "player : Player" as P
+
+T -> H : parseGameMap("2\n#####\n#Aa@#\n#####\n")
+H --> T : map (player A at (1,1), box a at (2,1), dest (3,1))
+T -> S : setUndoQuota(2), setBoardWidth(5), setBoardHeight(3)
+T -> S : getDestinations().addAll(map.getDestinations())
+T -> S : setEntities(map.getMap())
+T -> S : setCurrentTransition(createGameStateTransition())
+T -> S : setHistory(new Stack<>())
+T -> G : setState(state)
+
+T -> S : getPlayerPositionById(0)
+S --> T : (1,1)
+T -> S : getEntity((2,1))
+S --> T : box (playerId=0)
+T -> S : getEntity((3,1))
+S --> T : Empty
+T -> G : shouldStop()
+G -> S : isWin()
+S --> G : false
+G --> T : false
+
+T -> R : createRight(); setInitiator(0)
+T -> G : processAction(right)
+G -> S : getPlayerPositionById(0)
+S --> G : (1,1)
+G -> R : nextPosition((1,1))
+R --> G : (2,1)
+G -> S : getEntity((2,1))
+S --> G : Box(owner 0)
+G -> R : nextPosition((2,1))
+R --> G : (3,1)
+G -> S : getEntity((3,1))
+S --> G : Empty
+G -> S : move((2,1), (3,1))
+G -> S : move((1,1), (2,1))
+G -> S : checkpoint()
+G --> T : Success
+
+T -> S : getEntity((3,1))
+S --> T : Box(owner 0)
+T -> S : getEntity((2,1))
+S --> T : Player(0)
+T -> S : getEntity((1,1))
+S --> T : Empty
+T -> S : getHistory().size()
+S --> T : 1
+T -> S : getCurrentTransition().getMoves()
+S --> T : empty
+T -> S : getUndoQuota()
+S --> T : 2 (unchanged by push)
+T -> S : isWin()
+S --> T : true
+T -> G : shouldStop()
+G -> S : isWin()
+S --> G : true
+G --> T : true
+@enduml

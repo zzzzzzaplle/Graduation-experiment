@@ -1,0 +1,4472 @@
+[0m
+> build · deepseek/deepseek-v4.1-flash-1214
+[0m
+[0m$ [0mls -la; echo ---; cat requirement.txt; echo ---; cat target_operations.md; echo ---; cat class_diagram.puml
+total 36
+drwxr-xr-x 5 root root 4096 Dec 24 09:49 .
+drwxr-xr-x 5 root root 4096 Dec 24 09:49 ..
+-r--r--r-- 1 root root 3962 Dec 24 09:49 class_diagram.puml
+drwxr-xr-x 2 root root 4096 Dec 24 09:49 diagrams
+-rw-r--r-- 1 root root  528 Dec 24 09:49 opencode.json
+-r--r--r-- 1 root root 3234 Dec 24 09:49 requirement.txt
+drwxr-xr-x 3 root root 4096 Dec 24 09:49 skeleton
+-r--r--r-- 1 root root 1941 Dec 24 09:49 target_operations.md
+drwxr-xr-x 2 root root 4096 Dec 24 09:49 test
+---
+1. Overview
+Inertia is a grid-based puzzle game built around inertial sliding: when the player moves in a Direction, the character slides continuously until stopped by a Wall, the board boundary, or a StopCell. The goal is to collect all Gems on the board while avoiding Mines (which cause death and life loss), with support for scoring, life management, and undoing moves.
+
+2. Board, Coordinates, and Sliding
+The system manages 2D grid coordinates and directional deltas through Position and PositionOffset for movement calculations and boundary checks.
+When querying an EntityCell on the board, if the target cell is not an EntityCell (such as a Wall), return null rather than throwing an exception.
+A StopCell is a special cell that can only hold a Player entity.
+
+When a move is initiated in a Direction, the player slides step-by-step from their current position and produces a MoveResult (Invalid, Alive, or Dead):
+- Invalid: the player cannot move even one cell (immediately blocked by a Wall or the board boundary).
+- Alive: the player slides at least one cell and stops cleanly—immediately before a Wall, at the board boundary, or on a StopCell—without hitting a Mine. Any Gem or ExtraLife passed through is collected, removed from the board, and recorded in the Alive result (only Alive results record collected items).
+- Dead: the player hits a Mine during the slide, stopping movement immediately. Any Gem or ExtraLife passed before the Mine is neither collected nor removed.
+For both Dead and Invalid moves, the board remains unchanged and the result records the player's original position.
+
+3. State, Lives, and Scoring
+- Remaining Gems: GameState reports the number of Gems still on the board. The player wins when no Gems remain.
+- Lives: a negative numLives value represents unlimited lives, in which case the custom operation GameState.getnumLives() (distinct from the raw numLives attribute getter) returns Integer.MAX_VALUE, and life increases or decreases do not alter unlimited-lives mode. In finite-lives mode, the player loses when lives reach zero.
+- Scoring: collected Gems equal initialNumOfGems minus remaining Gems, and score is calculated as:
+  Score = InitialBoardSize + (CollectedGems * 10) - (Moves * 1) - (Undoes * 2) - (Deaths * 4).
+
+4. Move Processing and Undo
+- Invalid moves do not change counters and are not pushed to the MoveStack.
+- Alive moves increment numMoves, apply collected ExtraLife gains (in finite-lives mode), and are pushed to the MoveStack.
+- Dead moves increment numMoves and numDeaths, decrease finite lives by one, and are not pushed to the MoveStack.
+- Only Alive moves are undoable. Undoing pops the latest Alive move if available, restores the player's position and any collected Gems and ExtraLives, reverses finite ExtraLife gains, and returns true (returning false if no move is available). Undo does not decrement numMoves; the undo count is tracked by MoveStack.popCount.
+
+5. Pre-implemented Utilities
+- GameStateSerializer: loads and saves game state in text format, mapping characters (W, P, S, G, M, L) to model classes.
+- InertiaTextGame: main console runner handling the STDIN loop and user commands (such as U, D, Undo, and Quit).---
+# Target Operations (`edu.pa21`)
+
+Total target operations (`EECG/generated = true`): **34**
+
+## `Position`
+- `Position::offsetBy1(dRow: int, dCol: int) : Position`
+- `Position::offsetBy2(offset: PositionOffset) : Position`
+- `Position::offsetByOrNull1(dRow: int, dCol: int, numRows: int, numCols: int) : Position`
+- `Position::offsetByOrNull2(offset: PositionOffset, numRows: int, numCols: int) : Position`
+
+## `Entity`
+- `Entity::setowner(owner: EntityCell) : EntityCell`
+
+## `StopCell`
+- `StopCell::setentity(newEntity: Entity) : Entity`
+
+## `EntityCell`
+- `EntityCell::setentity(newEntity: Entity) : Entity`
+
+## `GameBoard`
+- `GameBoard::getRow(row: int) : EList<Cell>`
+- `GameBoard::getCol(col: int) : EList<Cell>`
+- `GameBoard::getEntityCell2(row: int, col: int) : EntityCell`
+- `GameBoard::getCell1(row: int, col: int) : Cell`
+- `GameBoard::getCell2(position: Position) : Cell`
+- `GameBoard::getEntityCell1(position: Position) : EntityCell`
+- `GameBoard::getNumGems() : int`
+
+## `GameState`
+- `GameState::hasWon() : boolean`
+- `GameState::hasLost() : boolean`
+- `GameState::getScore() : int`
+- `GameState::increaseNumLives(delta: int) : int`
+- `GameState::decreaseNumLives(delta: int) : int`
+- `GameState::decrementNumLives() : int`
+- `GameState::incrementNumMoves() : int`
+- `GameState::incrementNumDeaths() : int`
+- `GameState::hasUnlimitedLives() : boolean`
+- `GameState::getnumLives() : int`
+- `GameState::getNumGems() : int`
+- `GameState::getGameBoardView() : GameBoardView`
+
+## `MoveStack`
+- `MoveStack::push(move: MoveResult) : void`
+- `MoveStack::pop() : MoveResult`
+- `MoveStack::peek() : MoveResult`
+- `MoveStack::isEmpty() : boolean`
+
+## `GameController`
+- `GameController::processMove(direction: Direction) : MoveResult`
+- `GameController::processUndo() : boolean`
+
+## `GameBoardController`
+- `GameBoardController::makeMove(direction: Direction) : MoveResult`
+- `GameBoardController::undoMove(prevMove: MoveResult) : void`
+---
+@startuml
+
+title pa21 Model
+
+class Alive {
+    collectedExtraLives : List<Position>
+    collectedGems : List<Position>
+}
+
+interface BoardElement {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+abstract class Cell {
+    position : Position
+}
+
+class Dead {
+    minePosition : Position
+}
+
+abstract class Entity {
+    owner : EntityCell
+    setowner(owner : EntityCell) : EntityCell
+}
+
+class EntityCell {
+    entity : Entity
+    setentity(newEntity : Entity) : Entity
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+class ExtraLife {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+class GameBoard {
+    board : Cell[][]
+    numCols : int
+    numRows : int
+    player : Player
+    getCell1(row : int, col : int) : Cell
+    getCell2(position : Position) : Cell
+    getCol(col : int) : List<Cell>
+    getEntityCell1(position : Position) : EntityCell
+    getEntityCell2(row : int, col : int) : EntityCell
+    getNumGems() : int
+    getRow(row : int) : List<Cell>
+}
+
+class GameBoardController {
+    gameBoard : GameBoard
+    makeMove(direction : Direction) : MoveResult
+    undoMove(prevMove : MoveResult) : void
+}
+
+class GameBoardView {
+    gameBoard : GameBoard
+    output(useUnicodeChars : boolean) : void
+}
+
+class GameController {
+    gameState : GameState
+    processMove(direction : Direction) : MoveResult
+    processUndo() : boolean
+}
+
+class GameState {
+    UNLIMITED_LIVES : int
+    initialNumOfGems : int
+    numDeaths : int
+    numLives : int
+    numMoves : int
+    gameBoard : GameBoard
+    moveStack : MoveStack
+    decreaseNumLives(delta : int) : int
+    decrementNumLives() : int
+    getGameBoardController() : GameBoardController
+    getGameBoardView() : GameBoardView
+    getNumGems() : int
+    getScore() : int
+    getnumLives() : int
+    hasLost() : boolean
+    hasUnlimitedLives() : boolean
+    hasWon() : boolean
+    increaseNumLives(delta : int) : int
+    incrementNumDeaths() : int
+    incrementNumMoves() : int
+}
+
+class Gem {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+class Invalid {
+}
+
+class Mine {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+abstract class MoveResult {
+    newPosition : Position
+}
+
+class MoveStack {
+    popCount : int
+    moves : List<MoveResult>
+    isEmpty() : boolean
+    peek() : MoveResult
+    pop() : MoveResult
+    push(move : MoveResult) : void
+}
+
+class Player {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+class Position {
+    col : int
+    row : int
+    offsetBy1(dRow : int, dCol : int) : Position
+    offsetBy2(offset : PositionOffset) : Position
+    offsetByOrNull1(dRow : int, dCol : int, numRows : int, numCols : int) : Position
+    offsetByOrNull2(offset : PositionOffset, numRows : int, numCols : int) : Position
+}
+
+class PositionOffset {
+    dCol : int
+    dRow : int
+}
+
+class StopCell {
+    setPlayer(newPlayer : Player) : Player
+    setentity(newEntity : Entity) : Entity
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+class Valid {
+    origPosition : Position
+}
+
+class Wall {
+    toASCIIChar() : char
+    toUnicodeChar() : char
+}
+
+enum Direction {
+    UP
+    DOWN
+    LEFT
+    RIGHT
+}
+
+Alive --|> Valid
+Alive --> "*" Position : collectedExtraLives
+Alive --> "*" Position : collectedGems
+Cell --|> BoardElement
+Cell *-- Position : position
+Dead --|> Valid
+Dead --> Position : minePosition
+Entity --|> BoardElement
+Entity --> EntityCell : owner  'opposite: entity
+EntityCell --|> Cell
+EntityCell *-- Entity : entity  'opposite: owner
+ExtraLife --|> Entity
+GameBoard --> Player : player
+GameBoardController --> GameBoard : gameBoard
+GameBoardView --> GameBoard : gameBoard
+GameController --> GameState : gameState
+GameState *-- GameBoard : gameBoard
+GameState *-- MoveStack : moveStack
+Gem --|> Entity
+Invalid --|> MoveResult
+Mine --|> Entity
+MoveResult --> Position : newPosition
+MoveStack *-- "*" MoveResult : moves
+Player --|> Entity
+StopCell --|> EntityCell
+Valid --|> MoveResult
+Valid --> Position : origPosition
+Wall --|> Cell
+@enduml
+[0m
+[0m$ [0mfind skeleton test diagrams -type f | sort; echo ---; cat opencode.json
+skeleton/edu/pa21/Alive.java
+skeleton/edu/pa21/BoardElement.java
+skeleton/edu/pa21/Cell.java
+skeleton/edu/pa21/Dead.java
+skeleton/edu/pa21/Direction.java
+skeleton/edu/pa21/EntityCell.java
+skeleton/edu/pa21/Entity.java
+skeleton/edu/pa21/ExtraLife.java
+skeleton/edu/pa21/GameBoardController.java
+skeleton/edu/pa21/GameBoard.java
+skeleton/edu/pa21/GameBoardView.java
+skeleton/edu/pa21/GameController.java
+skeleton/edu/pa21/GameState.java
+skeleton/edu/pa21/GameStateSerializer.java
+skeleton/edu/pa21/Gem.java
+skeleton/edu/pa21/InertiaTextGame.java
+skeleton/edu/pa21/Invalid.java
+skeleton/edu/pa21/Mine.java
+skeleton/edu/pa21/MoveResult.java
+skeleton/edu/pa21/MoveStack.java
+skeleton/edu/pa21/Pa21Factory.java
+skeleton/edu/pa21/Pa21Package.java
+skeleton/edu/pa21/Player.java
+skeleton/edu/pa21/Position.java
+skeleton/edu/pa21/PositionOffset.java
+skeleton/edu/pa21/StopCell.java
+skeleton/edu/pa21/util/Pa21AdapterFactory.java
+skeleton/edu/pa21/util/Pa21Switch.java
+skeleton/edu/pa21/Valid.java
+skeleton/edu/pa21/Wall.java
+---
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "external_directory": {
+      "/workspace/lib/*": "allow"
+    }
+  },
+  "provider": {
+    "experiment": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Experiment model",
+      "options": {
+        "baseURL": "https://ai-gateway.vercel.sh/v1",
+        "apiKey": "{env:IECOREGEN_API_KEY}"
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "name": "deepseek/deepseek-v4.1-flash-1214"
+        }
+      }
+    }
+  }
+}
+[0m
+[0m$ [0mcd skeleton/edu/pa21; for f in Position PositionOffset GameBoard GameState MoveStack GameController GameBoardController EntityCell StopCell Entity; do echo "=== $f ==="; cat $f.java; done
+...output truncated...
+
+Full output saved to: /tmp/opencode-home/route_b/.local/share/opencode/tool-output/tool_2a774f642001zIeVxi2cVHwXsD
+
+   */
+  public int getnumLives()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Report the number of Gems still remaining on the board.
+   * Related Features: gameBoard.
+   * Related Classes: GameBoard.
+   * Input: None.
+   * Output: int count of remaining Gems, at least 0 and at most the number of board cells.
+   * Pre-condition: gameBoard is initialized.
+   * Post-condition: The returned value equals the number of Gem entities currently on the board; no state is changed.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public int getNumGems()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public GameBoardController getGameBoardController()
+  {
+     GameBoardController controller = Pa21Factory.eINSTANCE.createGameBoardController();
+        controller.setGameBoard(getGameBoard());
+        return controller;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Provide a GameBoardView for the current GameBoard.
+   * Related Features: gameBoard.
+   * Related Classes: GameBoard, GameBoardView.
+   * Input: None.
+   * Output: A non-null GameBoardView referencing this GameState's GameBoard.
+   * Pre-condition: gameBoard is non-null.
+   * Post-condition: The returned view references the same GameBoard; GameState and GameBoard are unchanged.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public GameBoardView getGameBoardView()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_STATE__GAME_BOARD:
+        return basicSetGameBoard(null, msgs);
+      case Pa21Package.GAME_STATE__MOVE_STACK:
+        return basicSetMoveStack(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_STATE__UNLIMITED_LIVES:
+        return getUNLIMITED_LIVES();
+      case Pa21Package.GAME_STATE__NUM_DEATHS:
+        return getNumDeaths();
+      case Pa21Package.GAME_STATE__NUM_MOVES:
+        return getNumMoves();
+      case Pa21Package.GAME_STATE__NUM_LIVES:
+        return getNumLives();
+      case Pa21Package.GAME_STATE__GAME_BOARD:
+        return getGameBoard();
+      case Pa21Package.GAME_STATE__MOVE_STACK:
+        return getMoveStack();
+      case Pa21Package.GAME_STATE__INITIAL_NUM_OF_GEMS:
+        return getInitialNumOfGems();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_STATE__UNLIMITED_LIVES:
+        setUNLIMITED_LIVES((Integer)newValue);
+        return;
+      case Pa21Package.GAME_STATE__NUM_DEATHS:
+        setNumDeaths((Integer)newValue);
+        return;
+      case Pa21Package.GAME_STATE__NUM_MOVES:
+        setNumMoves((Integer)newValue);
+        return;
+      case Pa21Package.GAME_STATE__NUM_LIVES:
+        setNumLives((Integer)newValue);
+        return;
+      case Pa21Package.GAME_STATE__GAME_BOARD:
+        setGameBoard((GameBoard)newValue);
+        return;
+      case Pa21Package.GAME_STATE__MOVE_STACK:
+        setMoveStack((MoveStack)newValue);
+        return;
+      case Pa21Package.GAME_STATE__INITIAL_NUM_OF_GEMS:
+        setInitialNumOfGems((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_STATE__UNLIMITED_LIVES:
+        setUNLIMITED_LIVES(UNLIMITED_LIVES_EDEFAULT);
+        return;
+      case Pa21Package.GAME_STATE__NUM_DEATHS:
+        setNumDeaths(NUM_DEATHS_EDEFAULT);
+        return;
+      case Pa21Package.GAME_STATE__NUM_MOVES:
+        setNumMoves(NUM_MOVES_EDEFAULT);
+        return;
+      case Pa21Package.GAME_STATE__NUM_LIVES:
+        setNumLives(NUM_LIVES_EDEFAULT);
+        return;
+      case Pa21Package.GAME_STATE__GAME_BOARD:
+        setGameBoard((GameBoard)null);
+        return;
+      case Pa21Package.GAME_STATE__MOVE_STACK:
+        setMoveStack((MoveStack)null);
+        return;
+      case Pa21Package.GAME_STATE__INITIAL_NUM_OF_GEMS:
+        setInitialNumOfGems(INITIAL_NUM_OF_GEMS_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_STATE__UNLIMITED_LIVES:
+        return unlimiteD_LIVES != UNLIMITED_LIVES_EDEFAULT;
+      case Pa21Package.GAME_STATE__NUM_DEATHS:
+        return numDeaths != NUM_DEATHS_EDEFAULT;
+      case Pa21Package.GAME_STATE__NUM_MOVES:
+        return numMoves != NUM_MOVES_EDEFAULT;
+      case Pa21Package.GAME_STATE__NUM_LIVES:
+        return numLives != NUM_LIVES_EDEFAULT;
+      case Pa21Package.GAME_STATE__GAME_BOARD:
+        return gameBoard != null;
+      case Pa21Package.GAME_STATE__MOVE_STACK:
+        return moveStack != null;
+      case Pa21Package.GAME_STATE__INITIAL_NUM_OF_GEMS:
+        return initialNumOfGems != INITIAL_NUM_OF_GEMS_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (UNLIMITED_LIVES: ");
+    result.append(unlimiteD_LIVES);
+    result.append(", numDeaths: ");
+    result.append(numDeaths);
+    result.append(", numMoves: ");
+    result.append(numMoves);
+    result.append(", numLives: ");
+    result.append(numLives);
+    result.append(", initialNumOfGems: ");
+    result.append(initialNumOfGems);
+    result.append(')');
+    return result.toString();
+  }
+
+} // GameState
+=== MoveStack ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import java.util.Collection;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+import org.eclipse.emf.ecore.util.EObjectContainmentEList;
+import org.eclipse.emf.ecore.util.InternalEList;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Move Stack</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.MoveStack#getPopCount <em>Pop Count</em>}</li>
+ *   <li>{@link edu.pa21.MoveStack#getMoves <em>Moves</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getMoveStack()
+ * @model kind="class"
+ * @generated
+ */
+public class MoveStack extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getPopCount() <em>Pop Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPopCount()
+   * @generated
+   * @ordered
+   */
+  protected static final int POP_COUNT_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getPopCount() <em>Pop Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPopCount()
+   * @generated
+   * @ordered
+   */
+  protected int popCount = POP_COUNT_EDEFAULT;
+
+  /**
+   * The cached value of the '{@link #getMoves() <em>Moves</em>}' containment reference list.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getMoves()
+   * @generated
+   * @ordered
+   */
+  protected EList<MoveResult> moves;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected MoveStack()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.MOVE_STACK;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Pop Count</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Pop Count</em>' attribute.
+   * @see #setPopCount(int)
+   * @see edu.pa21.Pa21Package#getMoveStack_PopCount()
+   * @model
+   * @generated
+   */
+  public int getPopCount()
+  {
+    return popCount;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.MoveStack#getPopCount <em>Pop Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newPopCount the new value of the '<em>Pop Count</em>' attribute.
+   * @see #getPopCount()
+   * @generated
+   */
+  public void setPopCount(int newPopCount)
+  {
+    int oldPopCount = popCount;
+    popCount = newPopCount;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.MOVE_STACK__POP_COUNT, oldPopCount, popCount));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Moves</b></em>' containment reference list.
+   * The list contents are of type {@link edu.pa21.MoveResult}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Moves</em>' containment reference list.
+   * @see edu.pa21.Pa21Package#getMoveStack_Moves()
+   * @model containment="true"
+   * @generated
+   */
+  public EList<MoveResult> getMoves()
+  {
+    if (moves == null)
+    {
+      moves = new EObjectContainmentEList<MoveResult>(MoveResult.class, this, Pa21Package.MOVE_STACK__MOVES);
+    }
+    return moves;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Add a MoveResult to the top of the move stack.
+   * Related Features: moves.
+   * Related Classes: MoveResult.
+   * Input: move: a non-null MoveResult. GameController supplies only Alive results.
+   * Output: None.
+   * Pre-condition: The MoveStack is initialized and move is non-null.
+   * Post-condition: moves size increases by one; move is the new top element; popCount is unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public void push(final MoveResult move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Remove and return the most recently pushed MoveResult and record an undo pop.
+   * Related Features: moves, popCount.
+   * Related Classes: MoveResult.
+   * Input: None.
+   * Output: The removed top MoveResult, non-null.
+   * Pre-condition: The MoveStack is not empty.
+   * Post-condition: Stack size decreases by one; popCount equals its previous value plus one; the removed MoveResult is returned and is no longer in the stack.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public MoveResult pop()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Return the most recently pushed MoveResult without removing it.
+   * Related Features: moves.
+   * Related Classes: MoveResult.
+   * Input: None.
+   * Output: The top MoveResult, non-null.
+   * Pre-condition: The MoveStack is not empty.
+   * Post-condition: The returned value is the current top element; stack size and popCount are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public MoveResult peek()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Report whether the move stack contains no moves.
+   * Related Features: moves.
+   * Related Classes: None.
+   * Input: None.
+   * Output: boolean: true if the stack is empty, otherwise false.
+   * Pre-condition: The MoveStack is initialized.
+   * Post-condition: The stack contents and popCount are unchanged.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean isEmpty()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_STACK__MOVES:
+        return ((InternalEList<?>)getMoves()).basicRemove(otherEnd, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_STACK__POP_COUNT:
+        return getPopCount();
+      case Pa21Package.MOVE_STACK__MOVES:
+        return getMoves();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @SuppressWarnings("unchecked")
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_STACK__POP_COUNT:
+        setPopCount((Integer)newValue);
+        return;
+      case Pa21Package.MOVE_STACK__MOVES:
+        getMoves().clear();
+        getMoves().addAll((Collection<? extends MoveResult>)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_STACK__POP_COUNT:
+        setPopCount(POP_COUNT_EDEFAULT);
+        return;
+      case Pa21Package.MOVE_STACK__MOVES:
+        getMoves().clear();
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_STACK__POP_COUNT:
+        return popCount != POP_COUNT_EDEFAULT;
+      case Pa21Package.MOVE_STACK__MOVES:
+        return moves != null && !moves.isEmpty();
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (popCount: ");
+    result.append(popCount);
+    result.append(')');
+    return result.toString();
+  }
+
+} // MoveStack
+=== GameController ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Game Controller</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.GameController#getGameState <em>Game State</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getGameController()
+ * @model kind="class"
+ * @generated
+ */
+public class GameController extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getGameState() <em>Game State</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getGameState()
+   * @generated
+   * @ordered
+   */
+  protected GameState gameState;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected GameController()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GAME_CONTROLLER;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Game State</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Game State</em>' reference.
+   * @see #setGameState(GameState)
+   * @see edu.pa21.Pa21Package#getGameController_GameState()
+   * @model
+   * @generated
+   */
+  public GameState getGameState()
+  {
+    if (gameState != null && gameState.eIsProxy())
+    {
+      InternalEObject oldGameState = gameState;
+      gameState = (GameState)eResolveProxy(oldGameState);
+      if (gameState != oldGameState)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.GAME_CONTROLLER__GAME_STATE, oldGameState, gameState));
+      }
+    }
+    return gameState;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public GameState basicGetGameState()
+  {
+    return gameState;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.GameController#getGameState <em>Game State</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newGameState the new value of the '<em>Game State</em>' reference.
+   * @see #getGameState()
+   * @generated
+   */
+  public void setGameState(GameState newGameState)
+  {
+    GameState oldGameState = gameState;
+    gameState = newGameState;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.GAME_CONTROLLER__GAME_STATE, oldGameState, gameState));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Execute a move through the board controller and update game counters, lives, and the MoveStack according to the result type.
+   * Related Features: gameState.
+   * Related Classes: GameState, Direction, MoveResult, Invalid, Alive, Dead, GameBoardController, MoveStack.
+   * Input: direction: non-null Direction enum value.
+   * Output: The MoveResult produced by GameBoardController.makeMove.
+   * Pre-condition: gameState is initialized with a valid GameBoard, GameBoardController, and MoveStack; direction is non-null.
+   * Post-condition: Invalid leaves counters, lives, MoveStack, and board unchanged and returns an Invalid result recording the player's original position. Alive updates the player's position, removes any passed Gems and ExtraLives from the board and records their positions in the Alive result (only Alive results record collected items), increases numMoves by 1, applies one life gain per collected ExtraLife in finite-lives mode, pushes the Alive result onto the MoveStack, and returns it. Dead leaves the board unchanged, including ensuring any Gem or ExtraLife passed before the Mine is neither collected nor removed; increases numMoves and numDeaths by 1; decreases finite lives by one without going below zero; leaves unlimited lives unchanged; does not push to the MoveStack; and returns the Dead result recording the player's original position.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public MoveResult processMove(final Direction direction)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Undo the latest Alive move if one exists, restore the board and reverse finite ExtraLife gains, and report whether an undo occurred.
+   * Related Features: gameState.
+   * Related Classes: GameState, MoveStack, MoveResult, Alive, GameBoardController.
+   * Input: None.
+   * Output: boolean: true if an Alive move was undone; false if no move was available.
+   * Pre-condition: gameState is initialized; MoveStack contains only Alive results because only Alive moves are pushed; when non-empty, the top result corresponds to the current board state.
+   * Post-condition: If false, no state changes. If true, the latest Alive move is removed, popCount has increased by 1, the board is restored to its pre-move state, finite ExtraLife gains are reversed with lives clamped at zero, numMoves and numDeaths are unchanged, and true is returned.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean processUndo()
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_CONTROLLER__GAME_STATE:
+        if (resolve) return getGameState();
+        return basicGetGameState();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_CONTROLLER__GAME_STATE:
+        setGameState((GameState)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_CONTROLLER__GAME_STATE:
+        setGameState((GameState)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_CONTROLLER__GAME_STATE:
+        return gameState != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // GameController
+=== GameBoardController ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Game Board Controller</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.GameBoardController#getGameBoard <em>Game Board</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getGameBoardController()
+ * @model kind="class"
+ * @generated
+ */
+public class GameBoardController extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getGameBoard() <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getGameBoard()
+   * @generated
+   * @ordered
+   */
+  protected GameBoard gameBoard;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected GameBoardController()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GAME_BOARD_CONTROLLER;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Game Board</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Game Board</em>' reference.
+   * @see #setGameBoard(GameBoard)
+   * @see edu.pa21.Pa21Package#getGameBoardController_GameBoard()
+   * @model
+   * @generated
+   */
+  public GameBoard getGameBoard()
+  {
+    if (gameBoard != null && gameBoard.eIsProxy())
+    {
+      InternalEObject oldGameBoard = gameBoard;
+      gameBoard = (GameBoard)eResolveProxy(oldGameBoard);
+      if (gameBoard != oldGameBoard)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD, oldGameBoard, gameBoard));
+      }
+    }
+    return gameBoard;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public GameBoard basicGetGameBoard()
+  {
+    return gameBoard;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.GameBoardController#getGameBoard <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newGameBoard the new value of the '<em>Game Board</em>' reference.
+   * @see #getGameBoard()
+   * @generated
+   */
+  public void setGameBoard(GameBoard newGameBoard)
+  {
+    GameBoard oldGameBoard = gameBoard;
+    gameBoard = newGameBoard;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD, oldGameBoard, gameBoard));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Slide the Player in a Direction until stopped by a Wall, board boundary, StopCell, or Mine, and return an Invalid, Alive, or Dead MoveResult.
+   * Related Features: gameBoard.
+   * Related Classes: GameBoard, Direction, PositionOffset, Position, Cell, EntityCell, Wall, StopCell, Player, Mine, Gem, ExtraLife, Entity, MoveResult, Invalid, Alive, Dead.
+   * Input: direction: non-null Direction enum value.
+   * Output: A MoveResult subtype: Invalid, Alive, or Dead. Invalid and Dead have newPosition equal to the original player position; Alive has newPosition equal to the final stopping position and records collected positions in encounter order.
+   * Pre-condition: gameBoard is initialized; gameBoard.player is non-null and owned by an EntityCell; the board contains exactly one Player; every StopCell contains either null or the Player; direction is non-null.
+   * Post-condition: For Invalid, the board is unchanged and newPosition is the original position. For Dead, the board is unchanged, origPosition and newPosition are the original position, and minePosition is the encountered Mine. For Alive, the Player is at newPosition, all and only collected Gems and ExtraLives have been removed, and their positions are recorded in the result; at least one cell was traversed.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public MoveResult makeMove(final Direction direction)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Restore the board state produced before a specified Alive move.
+   * Related Features: gameBoard.
+   * Related Classes: GameBoard, MoveResult, Alive, Position, EntityCell, Entity, StopCell, Player, Gem, ExtraLife.
+   * Input: prevMove: the latest Alive MoveResult to undo.
+   * Output: None.
+   * Pre-condition: prevMove is an Alive result; the board currently reflects that move, so the Player is owned by the EntityCell at prevMove.newPosition, the EntityCell at prevMove.origPosition is empty, and no recorded collected position contains a Gem or ExtraLife (a recorded collected position may contain the Player only when it equals prevMove.newPosition); prevMove is the latest un-undone Alive move.
+   * Post-condition: The Player is restored to prevMove.origPosition; all recorded Gems and ExtraLives are restored to their recorded positions; all other cells are unchanged; StopCell occupancy constraints are preserved. Lives, counters, and MoveStack are not modified by this operation.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public void undoMove(final MoveResult prevMove)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD:
+        if (resolve) return getGameBoard();
+        return basicGetGameBoard();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD:
+        setGameBoard((GameBoard)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD:
+        setGameBoard((GameBoard)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_CONTROLLER__GAME_BOARD:
+        return gameBoard != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // GameBoardController
+=== EntityCell ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Entity Cell</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.EntityCell#getEntity <em>Entity</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getEntityCell()
+ * @model kind="class"
+ * @generated
+ */
+public class EntityCell extends Cell
+{
+  /**
+   * The cached value of the '{@link #getEntity() <em>Entity</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getEntity()
+   * @generated
+   * @ordered
+   */
+  protected Entity entity;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected EntityCell()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.ENTITY_CELL;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Entity</b></em>' containment reference.
+   * It is bidirectional and its opposite is '{@link edu.pa21.Entity#getOwner <em>Owner</em>}'.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Entity</em>' containment reference.
+   * @see #setEntity(Entity)
+   * @see edu.pa21.Pa21Package#getEntityCell_Entity()
+   * @see edu.pa21.Entity#getOwner
+   * @model opposite="owner" containment="true"
+   * @generated
+   */
+  public Entity getEntity()
+  {
+    return entity;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetEntity(Entity newEntity, NotificationChain msgs)
+  {
+    Entity oldEntity = entity;
+    entity = newEntity;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa21Package.ENTITY_CELL__ENTITY, oldEntity, newEntity);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.EntityCell#getEntity <em>Entity</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newEntity the new value of the '<em>Entity</em>' containment reference.
+   * @see #getEntity()
+   * @generated
+   */
+  public void setEntity(Entity newEntity)
+  {
+    if (newEntity != entity)
+    {
+      NotificationChain msgs = null;
+      if (entity != null)
+        msgs = entity.eInverseRemove(this, Pa21Package.ENTITY__OWNER, Entity.class, msgs);
+      if (newEntity != null)
+        msgs = newEntity.eInverseAdd(this, Pa21Package.ENTITY__OWNER, Entity.class, msgs);
+      msgs = basicSetEntity(newEntity, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.ENTITY_CELL__ENTITY, newEntity, newEntity));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return getEntity() != null ? getEntity().toUnicodeChar() : '.';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return getEntity() != null ? getEntity().toASCIIChar() : '.';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Replace the Entity contained by this cell while maintaining the bidirectional Entity-owner association. If the cell already contains newEntity, ensure its owner is this cell and perform no replacement.
+   * Related Features: entity.
+   * Related Classes: Entity.
+   * Input: newEntity: Entity or null. If non-null, it must be unowned (owner == null) or already owned by this cell (owner == this). If this cell is a StopCell, newEntity must be null or a Player.
+   * Output: The previously contained Entity, or null.
+   * Pre-condition: newEntity is null, newEntity.owner == null, or newEntity.owner == this; if this cell is a StopCell, newEntity must be null or a Player.
+   * Post-condition: this.entity == newEntity; if newEntity is non-null, newEntity.owner == this; if old != newEntity and old is non-null, old.owner != this; the returned value is old. If old == newEntity, no replacement occurs and the existing association is retained with its owner ensured to be this cell.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public Entity setentity(final Entity newEntity)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseAdd(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        if (entity != null)
+          msgs = entity.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa21Package.ENTITY_CELL__ENTITY, null, msgs);
+        return basicSetEntity((Entity)otherEnd, msgs);
+    }
+    return super.eInverseAdd(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        return basicSetEntity(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        return getEntity();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        setEntity((Entity)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        setEntity((Entity)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY_CELL__ENTITY:
+        return entity != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // EntityCell
+=== StopCell ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Stop Cell</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getStopCell()
+ * @model kind="class"
+ * @generated
+ */
+public class StopCell extends EntityCell
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected StopCell()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.STOP_CELL;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public Player setPlayer(final Player newPlayer)
+  {
+     if (newPlayer != null && !(newPlayer instanceof Player))
+        {
+          throw new IllegalArgumentException("StopCell can only contain a Player.");
+        }
+        setEntity(newPlayer);
+        return newPlayer;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return getEntity() != null ? getEntity().toUnicodeChar() : '\u25A1';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return getEntity() != null ? getEntity().toASCIIChar() : '#';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Replace the entity held by this StopCell while preserving the invariant that a StopCell may contain only a Player or be empty.
+   * Related Features: entity.
+   * Related Classes: Player, Entity, EntityCell.
+   * Input: newEntity: Entity or null; it must be null or an instance of Player.
+   * Output: The previously contained Entity, which is either a Player or null.
+   * Pre-condition: newEntity is null or an instance of Player; the StopCell invariant is maintained.
+   * Post-condition: The inherited entity feature contains newEntity. If newEntity is non-null, its owner is this StopCell. If a previous entity distinct from newEntity existed, its owner is cleared. The previous entity is returned. No non-Player entity is stored in the StopCell.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public Entity setentity(final Entity newEntity)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+} // StopCell
+=== Entity ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+import org.eclipse.emf.ecore.util.EcoreUtil;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Entity</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.Entity#getOwner <em>Owner</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getEntity()
+ * @model kind="class" abstract="true"
+ * @generated
+ */
+public abstract class Entity extends MinimalEObjectImpl.Container implements BoardElement
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Entity()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.ENTITY;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Owner</b></em>' container reference.
+   * It is bidirectional and its opposite is '{@link edu.pa21.EntityCell#getEntity <em>Entity</em>}'.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Owner</em>' container reference.
+   * @see #setOwner(EntityCell)
+   * @see edu.pa21.Pa21Package#getEntity_Owner()
+   * @see edu.pa21.EntityCell#getEntity
+   * @model opposite="entity" transient="false"
+   * @generated
+   */
+  public EntityCell getOwner()
+  {
+    if (eContainerFeatureID() != Pa21Package.ENTITY__OWNER) return null;
+    return (EntityCell)eInternalContainer();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetOwner(EntityCell newOwner, NotificationChain msgs)
+  {
+    msgs = eBasicSetContainer(newOwner, Pa21Package.ENTITY__OWNER, msgs);
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.Entity#getOwner <em>Owner</em>}' container reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newOwner the new value of the '<em>Owner</em>' container reference.
+   * @see #getOwner()
+   * @generated
+   */
+  public void setOwner(EntityCell newOwner)
+  {
+    if (newOwner != eInternalContainer() || (eContainerFeatureID() != Pa21Package.ENTITY__OWNER && newOwner != null))
+    {
+      if (EcoreUtil.isAncestor(this, newOwner))
+        throw new IllegalArgumentException("Recursive containment not allowed for " + toString());
+      NotificationChain msgs = null;
+      if (eInternalContainer() != null)
+        msgs = eBasicRemoveFromContainer(msgs);
+      if (newOwner != null)
+        msgs = newOwner.eInverseAdd(this, Pa21Package.ENTITY_CELL__ENTITY, EntityCell.class, msgs);
+      msgs = basicSetOwner(newOwner, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.ENTITY__OWNER, newOwner, newOwner));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Assign the EntityCell that owns this Entity and return the previous owner.
+   * Related Features: owner.
+   * Related Classes: EntityCell.
+   * Input: owner: EntityCell or null. If non-null, owner.entity must be this Entity to preserve association consistency.
+   * Output: The previous owner as EntityCell or null.
+   * Pre-condition: owner is null or owner.entity == this.
+   * Post-condition: this.owner == owner; the returned value equals the previous owner; no other state is changed.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public EntityCell setowner(final EntityCell owner)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseAdd(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        if (eInternalContainer() != null)
+          msgs = eBasicRemoveFromContainer(msgs);
+        return basicSetOwner((EntityCell)otherEnd, msgs);
+    }
+    return super.eInverseAdd(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        return basicSetOwner(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eBasicRemoveFromContainerFeature(NotificationChain msgs)
+  {
+    switch (eContainerFeatureID())
+    {
+      case Pa21Package.ENTITY__OWNER:
+        return eInternalContainer().eInverseRemove(this, Pa21Package.ENTITY_CELL__ENTITY, EntityCell.class, msgs);
+    }
+    return super.eBasicRemoveFromContainerFeature(msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        return getOwner();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        setOwner((EntityCell)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        setOwner((EntityCell)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ENTITY__OWNER:
+        return getOwner() != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Entity
+[0m
+[0m$ [0mcd skeleton/edu/pa21; for f in MoveResult Valid Invalid Alive Dead Player Gem Mine ExtraLife Wall Cell BoardElement GameBoardView; do echo "=== $f ==="; cat $f.java; done
+=== MoveResult ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Move Result</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.MoveResult#getNewPosition <em>New Position</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getMoveResult()
+ * @model kind="class" abstract="true"
+ * @generated
+ */
+public abstract class MoveResult extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getNewPosition() <em>New Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getNewPosition()
+   * @generated
+   * @ordered
+   */
+  protected Position newPosition;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected MoveResult()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.MOVE_RESULT;
+  }
+
+  /**
+   * Returns the value of the '<em><b>New Position</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>New Position</em>' reference.
+   * @see #setNewPosition(Position)
+   * @see edu.pa21.Pa21Package#getMoveResult_NewPosition()
+   * @model
+   * @generated
+   */
+  public Position getNewPosition()
+  {
+    if (newPosition != null && newPosition.eIsProxy())
+    {
+      InternalEObject oldNewPosition = newPosition;
+      newPosition = (Position)eResolveProxy(oldNewPosition);
+      if (newPosition != oldNewPosition)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.MOVE_RESULT__NEW_POSITION, oldNewPosition, newPosition));
+      }
+    }
+    return newPosition;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public Position basicGetNewPosition()
+  {
+    return newPosition;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.MoveResult#getNewPosition <em>New Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newNewPosition the new value of the '<em>New Position</em>' reference.
+   * @see #getNewPosition()
+   * @generated
+   */
+  public void setNewPosition(Position newNewPosition)
+  {
+    Position oldNewPosition = newPosition;
+    newPosition = newNewPosition;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.MOVE_RESULT__NEW_POSITION, oldNewPosition, newPosition));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_RESULT__NEW_POSITION:
+        if (resolve) return getNewPosition();
+        return basicGetNewPosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_RESULT__NEW_POSITION:
+        setNewPosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_RESULT__NEW_POSITION:
+        setNewPosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.MOVE_RESULT__NEW_POSITION:
+        return newPosition != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // MoveResult
+=== Valid ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Valid</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.Valid#getOrigPosition <em>Orig Position</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getValid()
+ * @model kind="class"
+ * @generated
+ */
+public class Valid extends MoveResult
+{
+  /**
+   * The cached value of the '{@link #getOrigPosition() <em>Orig Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getOrigPosition()
+   * @generated
+   * @ordered
+   */
+  protected Position origPosition;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Valid()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.VALID;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Orig Position</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Orig Position</em>' reference.
+   * @see #setOrigPosition(Position)
+   * @see edu.pa21.Pa21Package#getValid_OrigPosition()
+   * @model
+   * @generated
+   */
+  public Position getOrigPosition()
+  {
+    if (origPosition != null && origPosition.eIsProxy())
+    {
+      InternalEObject oldOrigPosition = origPosition;
+      origPosition = (Position)eResolveProxy(oldOrigPosition);
+      if (origPosition != oldOrigPosition)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.VALID__ORIG_POSITION, oldOrigPosition, origPosition));
+      }
+    }
+    return origPosition;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public Position basicGetOrigPosition()
+  {
+    return origPosition;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.Valid#getOrigPosition <em>Orig Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newOrigPosition the new value of the '<em>Orig Position</em>' reference.
+   * @see #getOrigPosition()
+   * @generated
+   */
+  public void setOrigPosition(Position newOrigPosition)
+  {
+    Position oldOrigPosition = origPosition;
+    origPosition = newOrigPosition;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.VALID__ORIG_POSITION, oldOrigPosition, origPosition));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        if (resolve) return getOrigPosition();
+        return basicGetOrigPosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        setOrigPosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        setOrigPosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        return origPosition != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Valid
+=== Invalid ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Invalid</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getInvalid()
+ * @model kind="class"
+ * @generated
+ */
+public class Invalid extends MoveResult
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Invalid()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.INVALID;
+  }
+
+} // Invalid
+=== Alive ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import java.util.Collection;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.util.EObjectResolvingEList;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Alive</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.Alive#getCollectedExtraLives <em>Collected Extra Lives</em>}</li>
+ *   <li>{@link edu.pa21.Alive#getCollectedGems <em>Collected Gems</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getAlive()
+ * @model kind="class"
+ * @generated
+ */
+public class Alive extends Valid
+{
+  /**
+   * The cached value of the '{@link #getCollectedExtraLives() <em>Collected Extra Lives</em>}' reference list.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCollectedExtraLives()
+   * @generated
+   * @ordered
+   */
+  protected EList<Position> collectedExtraLives;
+
+  /**
+   * The cached value of the '{@link #getCollectedGems() <em>Collected Gems</em>}' reference list.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCollectedGems()
+   * @generated
+   * @ordered
+   */
+  protected EList<Position> collectedGems;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Alive()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.ALIVE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Collected Extra Lives</b></em>' reference list.
+   * The list contents are of type {@link edu.pa21.Position}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Collected Extra Lives</em>' reference list.
+   * @see edu.pa21.Pa21Package#getAlive_CollectedExtraLives()
+   * @model
+   * @generated
+   */
+  public EList<Position> getCollectedExtraLives()
+  {
+    if (collectedExtraLives == null)
+    {
+      collectedExtraLives = new EObjectResolvingEList<Position>(Position.class, this, Pa21Package.ALIVE__COLLECTED_EXTRA_LIVES);
+    }
+    return collectedExtraLives;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Collected Gems</b></em>' reference list.
+   * The list contents are of type {@link edu.pa21.Position}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Collected Gems</em>' reference list.
+   * @see edu.pa21.Pa21Package#getAlive_CollectedGems()
+   * @model
+   * @generated
+   */
+  public EList<Position> getCollectedGems()
+  {
+    if (collectedGems == null)
+    {
+      collectedGems = new EObjectResolvingEList<Position>(Position.class, this, Pa21Package.ALIVE__COLLECTED_GEMS);
+    }
+    return collectedGems;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ALIVE__COLLECTED_EXTRA_LIVES:
+        return getCollectedExtraLives();
+      case Pa21Package.ALIVE__COLLECTED_GEMS:
+        return getCollectedGems();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @SuppressWarnings("unchecked")
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ALIVE__COLLECTED_EXTRA_LIVES:
+        getCollectedExtraLives().clear();
+        getCollectedExtraLives().addAll((Collection<? extends Position>)newValue);
+        return;
+      case Pa21Package.ALIVE__COLLECTED_GEMS:
+        getCollectedGems().clear();
+        getCollectedGems().addAll((Collection<? extends Position>)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ALIVE__COLLECTED_EXTRA_LIVES:
+        getCollectedExtraLives().clear();
+        return;
+      case Pa21Package.ALIVE__COLLECTED_GEMS:
+        getCollectedGems().clear();
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.ALIVE__COLLECTED_EXTRA_LIVES:
+        return collectedExtraLives != null && !collectedExtraLives.isEmpty();
+      case Pa21Package.ALIVE__COLLECTED_GEMS:
+        return collectedGems != null && !collectedGems.isEmpty();
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Alive
+=== Dead ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Dead</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.Dead#getMinePosition <em>Mine Position</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getDead()
+ * @model kind="class"
+ * @generated
+ */
+public class Dead extends Valid
+{
+  /**
+   * The cached value of the '{@link #getMinePosition() <em>Mine Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getMinePosition()
+   * @generated
+   * @ordered
+   */
+  protected Position minePosition;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Dead()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.DEAD;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Mine Position</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Mine Position</em>' reference.
+   * @see #setMinePosition(Position)
+   * @see edu.pa21.Pa21Package#getDead_MinePosition()
+   * @model
+   * @generated
+   */
+  public Position getMinePosition()
+  {
+    if (minePosition != null && minePosition.eIsProxy())
+    {
+      InternalEObject oldMinePosition = minePosition;
+      minePosition = (Position)eResolveProxy(oldMinePosition);
+      if (minePosition != oldMinePosition)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.DEAD__MINE_POSITION, oldMinePosition, minePosition));
+      }
+    }
+    return minePosition;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public Position basicGetMinePosition()
+  {
+    return minePosition;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.Dead#getMinePosition <em>Mine Position</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newMinePosition the new value of the '<em>Mine Position</em>' reference.
+   * @see #getMinePosition()
+   * @generated
+   */
+  public void setMinePosition(Position newMinePosition)
+  {
+    Position oldMinePosition = minePosition;
+    minePosition = newMinePosition;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.DEAD__MINE_POSITION, oldMinePosition, minePosition));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        if (resolve) return getMinePosition();
+        return basicGetMinePosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        setMinePosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        setMinePosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        return minePosition != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Dead
+=== Player ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Player</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getPlayer()
+ * @model kind="class"
+ * @generated
+ */
+public class Player extends Entity
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Player()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.PLAYER;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return '\u25EF';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return '@';
+  }
+
+} // Player
+=== Gem ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Gem</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getGem()
+ * @model kind="class"
+ * @generated
+ */
+public class Gem extends Entity
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Gem()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GEM;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+     return '\u25C7';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return '*';
+  }
+
+} // Gem
+=== Mine ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Mine</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getMine()
+ * @model kind="class"
+ * @generated
+ */
+public class Mine extends Entity
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Mine()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.MINE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return '\u26A0';
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return 'X';
+  }
+
+} // Mine
+=== ExtraLife ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Extra Life</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getExtraLife()
+ * @model kind="class"
+ * @generated
+ */
+public class ExtraLife extends Entity
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected ExtraLife()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.EXTRA_LIFE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return '\u2661';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return 'L';
+  }
+
+} // ExtraLife
+=== Wall ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Wall</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getWall()
+ * @model kind="class"
+ * @generated
+ */
+public class Wall extends Cell
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Wall()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.WALL;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    return '\u2588';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    return 'W';
+  }
+
+} // Wall
+=== Cell ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Cell</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.Cell#getPosition <em>Position</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getCell()
+ * @model kind="class" abstract="true"
+ * @generated
+ */
+public abstract class Cell extends MinimalEObjectImpl.Container implements BoardElement
+{
+  /**
+   * The cached value of the '{@link #getPosition() <em>Position</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPosition()
+   * @generated
+   * @ordered
+   */
+  protected Position position;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Cell()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.CELL;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Position</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Position</em>' containment reference.
+   * @see #setPosition(Position)
+   * @see edu.pa21.Pa21Package#getCell_Position()
+   * @model containment="true"
+   * @generated
+   */
+  public Position getPosition()
+  {
+    return position;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetPosition(Position newPosition, NotificationChain msgs)
+  {
+    Position oldPosition = position;
+    position = newPosition;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa21Package.CELL__POSITION, oldPosition, newPosition);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.Cell#getPosition <em>Position</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newPosition the new value of the '<em>Position</em>' containment reference.
+   * @see #getPosition()
+   * @generated
+   */
+  public void setPosition(Position newPosition)
+  {
+    if (newPosition != position)
+    {
+      NotificationChain msgs = null;
+      if (position != null)
+        msgs = position.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa21Package.CELL__POSITION, null, msgs);
+      if (newPosition != null)
+        msgs = newPosition.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa21Package.CELL__POSITION, null, msgs);
+      msgs = basicSetPosition(newPosition, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.CELL__POSITION, newPosition, newPosition));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toUnicodeChar()
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toASCIIChar()
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return basicSetPosition(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return getPosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        setPosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        setPosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return position != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Cell
+=== BoardElement ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.ecore.EObject;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Board Element</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa21.Pa21Package#getBoardElement()
+ * @model kind="class" interface="true" abstract="true"
+ * @generated
+ */
+public interface BoardElement extends EObject
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  char toUnicodeChar();
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  char toASCIIChar();
+
+} // BoardElement
+=== GameBoardView ===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Game Board View</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.GameBoardView#getGameBoard <em>Game Board</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getGameBoardView()
+ * @model kind="class"
+ * @generated
+ */
+public class GameBoardView extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getGameBoard() <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getGameBoard()
+   * @generated
+   * @ordered
+   */
+  protected GameBoard gameBoard;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected GameBoardView()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GAME_BOARD_VIEW;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Game Board</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Game Board</em>' reference.
+   * @see #setGameBoard(GameBoard)
+   * @see edu.pa21.Pa21Package#getGameBoardView_GameBoard()
+   * @model
+   * @generated
+   */
+  public GameBoard getGameBoard()
+  {
+    if (gameBoard != null && gameBoard.eIsProxy())
+    {
+      InternalEObject oldGameBoard = gameBoard;
+      gameBoard = (GameBoard)eResolveProxy(oldGameBoard);
+      if (gameBoard != oldGameBoard)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.GAME_BOARD_VIEW__GAME_BOARD, oldGameBoard, gameBoard));
+      }
+    }
+    return gameBoard;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public GameBoard basicGetGameBoard()
+  {
+    return gameBoard;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.GameBoardView#getGameBoard <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newGameBoard the new value of the '<em>Game Board</em>' reference.
+   * @see #getGameBoard()
+   * @generated
+   */
+  public void setGameBoard(GameBoard newGameBoard)
+  {
+    GameBoard oldGameBoard = gameBoard;
+    gameBoard = newGameBoard;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.GAME_BOARD_VIEW__GAME_BOARD, oldGameBoard, gameBoard));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public void output(final boolean useUnicodeChars)
+  {
+    // Assume gameBoard is an instance of pa21.GameBoard interface
+    for (int r = 0; r < gameBoard.getNumRows(); ++r) {
+        for (int c = 0; c < gameBoard.getNumCols(); ++c) {
+            // Invoke getCell1(EInt, EInt) operation defined in Ecore
+            final Cell cell = gameBoard.getCell1(r, c);
+            
+            // Invoke EOperation modeled in Cell interface
+            // These methods contain concrete logic via method injection
+            final char ch = useUnicodeChars ? cell.toUnicodeChar() : cell.toASCIIChar();
+    
+            System.out.print(ch);
+        }
+        System.out.println();
+    }
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        if (resolve) return getGameBoard();
+        return basicGetGameBoard();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        setGameBoard((GameBoard)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        setGameBoard((GameBoard)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        return gameBoard != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // GameBoardView
+[0m
+[0m$ [0mcd skeleton/edu/pa21; echo "=== Serializer ==="; cat GameStateSerializer.java; echo "=== TextGame ==="; cat InertiaTextGame.java; echo "=== Factory ==="; grep -n "create\|getInstance\|public " Pa21Factory.java | head -120
+=== Serializer ===
+/**
+ * 适配 EMF 的序列化工具逻辑
+ */
+package edu.pa21;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class GameStateSerializer {
+
+    private GameStateSerializer() {
+    }
+public static void writeTo(final GameState gameState, final java.io.BufferedWriter writer) throws java.io.IOException {
+    if (gameState == null || writer == null) return;
+
+    // EMF 访问器调
+    writer.write(Integer.toString(gameState.getGameBoard().getNumRows()));
+    writer.newLine();
+    writer.write(Integer.toString(gameState.getGameBoard().getNumCols()));
+    writer.newLine();
+    
+    if (gameState.hasUnlimitedLives()) {
+        writer.write("");
+    } else {
+        writer.write(Integer.toString(gameState.getNumLives()));
+    }
+    writer.newLine();
+
+    final Cell[][] board = gameState.getGameBoard().getBoard();
+    for (int r = 0; r < gameState.getGameBoard().getNumRows(); ++r) {
+        for (int c = 0; c < gameState.getGameBoard().getNumCols(); ++c) {
+            writer.write(toCellChar(board[r][c]));
+        }
+        writer.newLine();
+    }
+}
+
+public static GameState loadFrom(final java.io.BufferedReader reader) throws java.io.IOException {
+    final int numRows = Integer.parseInt(reader.readLine());
+    final int numCols = Integer.parseInt(reader.readLine());
+    final int numLives;
+    final String line = reader.readLine();
+    numLives = (line == null || line.isBlank()) ? -1 : Integer.parseInt(line);
+
+    // 1. 使用 Factory 创建 GameBoard
+    GameBoard gameBoard = edu.pa21.Pa21Factory.eINSTANCE.createGameBoard();
+    gameBoard.setNumRows(numRows);
+    gameBoard.setNumCols(numCols);
+
+    Cell[][] board = new Cell[numRows][numCols];
+    for (int r = 0; r < numRows; r++) {
+        final String boardLine = reader.readLine();
+        for (int c = 0; c < numCols; ++c) {
+            Position pos = edu.pa21.Pa21Factory.eINSTANCE.createPosition();
+            pos.setRow(r);
+            pos.setCol(c);
+            board[r][c] = fromCellChar(boardLine.charAt(c), pos);
+        }
+    }
+    gameBoard.setBoard(board);
+
+    // 2. 使用 Factory 创建 GameState
+    GameState gameState = edu.pa21.Pa21Factory.eINSTANCE.createGameState();
+    gameState.setGameBoard(gameBoard);
+    // 这里调用你重命名后的 lives 属性或逻辑方法
+    if (numLives >= 0) {
+        gameState.setNumLives(numLives); 
+    } else {
+        gameState.setNumLives(-1);
+    }
+    return gameState;
+}
+
+/**
+ * 便捷重载：从路径打开文件并委托给 loadFrom
+ */
+public static GameState loadFrom(final Path path) throws FileNotFoundException {
+    try {
+        if (!Files.exists(path)) {
+            throw new FileNotFoundException("Cannot find file " + path + " to load");
+        }
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            return loadFrom(reader);
+        }
+    } catch (FileNotFoundException e) {
+        throw e;
+    } catch (IOException e) {
+        throw new RuntimeException("Failed to load game state from " + path, e);
+    }
+}
+
+private static char toCellChar(final Cell cell) {
+    if (cell instanceof Wall) return 'W';
+    if (cell instanceof EntityCell) {
+        EntityCell ec = (EntityCell) cell;
+        Entity e = ec.getEntity();
+        if (e instanceof ExtraLife) return 'L';
+        if (e instanceof Gem) return 'G';
+        if (e instanceof Mine) return 'M';
+        if (e instanceof Player) return 'P';
+        if (cell instanceof StopCell) return 'S';
+    }
+    return '.';
+}
+
+private static Cell fromCellChar(final char c, final Position position) {
+    edu.pa21.Pa21Factory factory = edu.pa21.Pa21Factory.eINSTANCE;
+    switch (c) {
+        case 'W':
+            Wall wall = factory.createWall();
+            wall.setPosition(position);
+            return wall;
+        case 'L':
+            EntityCell ecL = factory.createEntityCell();
+            ecL.setPosition(position);
+            ecL.setEntity(factory.createExtraLife());
+            return ecL;
+        case 'G':
+            EntityCell ecG = factory.createEntityCell();
+            ecG.setPosition(position);
+            ecG.setEntity(factory.createGem());
+            return ecG;
+        case 'M':
+            EntityCell ecM = factory.createEntityCell();
+            ecM.setPosition(position);
+            ecM.setEntity(factory.createMine());
+            return ecM;
+        case 'P':
+            StopCell scP = factory.createStopCell();
+            scP.setPosition(position);
+            scP.setEntity(factory.createPlayer());
+            return scP;
+        case 'S':
+            StopCell sc = factory.createStopCell();
+            sc.setPosition(position);
+            return sc;
+        default:
+            EntityCell ecDef = factory.createEntityCell();
+            ecDef.setPosition(position);
+            return ecDef;
+    }
+}
+}
+=== TextGame ===
+package edu.pa21; // 建议放在一个单独的 engine 或 runner 包下
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.util.Objects;
+import java.util.Locale;
+/**
+ * 适配 EMF 版本的 Inertia 游戏引擎
+ * 该类不属于 Ecore 模型，仅作为手写代码驱动模型运行
+ */
+public class InertiaTextGame {
+
+    private static final BufferedReader STDIN_READER = new BufferedReader(new InputStreamReader(System.in));
+
+    private final GameController controller;
+    private final GameBoardView view; // 注意：根据你的 Ecore 模型，这里使用 GameBoardView
+    private final boolean useUnicodeChars;
+
+    /**
+     * 适配 EMF 的构造函数
+     * @param gameState 初始游戏状态（由 Serializer 解析生成）
+     * @param useUnicodeChars 是否使用 Unicode 字符
+     */
+    public InertiaTextGame(final GameState gameState, final boolean useUnicodeChars) {
+        Objects.requireNonNull(gameState);
+
+        // 核心适配：使用 Factory 创建实例
+        this.controller = Pa21Factory.eINSTANCE.createGameController();
+        this.controller.setGameState(gameState);
+
+        // 使用你模型中定义的 GameBoardView
+        this.view = Pa21Factory.eINSTANCE.createGameBoardView();
+        this.view.setGameBoard(gameState.getGameBoard());
+
+        this.useUnicodeChars = useUnicodeChars;
+    }
+
+    /**
+     * 运行游戏主循环
+     */
+    public void run() {
+        // 注意：如果你在 Ecore 中为 GameBoardView 添加了 hasWon/hasLost，可以直接调用
+        // 否则，通常从 GameState 层面判断
+        GameState state = controller.getGameState();
+
+        while (!state.hasWon()) {
+            // 假设 GameBoardView 有 output(boolean) 方法
+            view.output(useUnicodeChars);
+
+            final String userInput = waitUserInput("Enter Your Move (UP/DOWN/LEFT/RIGHT/UNDO/QUIT): ", false);
+            if (userInput == null || "quit".startsWith(userInput.toLowerCase(Locale.ENGLISH))) {
+                break;
+            }
+
+            final Direction direction = parseDirection(userInput);
+            if (direction == null) {
+                if ("undo".startsWith(userInput.toLowerCase(Locale.ENGLISH))) {
+                    final boolean result = controller.processUndo();
+                    if (!result) {
+                        System.out.println("No more steps to undo!");
+                    }
+                    continue;
+                }
+
+                System.out.println("Invalid choice!");
+                waitUserInput("Press [ENTER] to continue...", true);
+                continue;
+            }
+
+            final MoveResult moveResult = controller.processMove(direction);
+            
+            // 核心适配：利用 EMF 建立的继承体系进行判断
+            if (moveResult instanceof Invalid) {
+                System.out.println("Invalid move!");
+                waitUserInput("Press [ENTER] to continue...", true);
+            } else if (moveResult instanceof Dead) {
+                System.out.println("You died!");
+
+                if (state.hasLost()) {
+                    break;
+                }
+                waitUserInput("Press [ENTER] to continue...", true);
+            }
+        }
+
+        if (state.hasWon()) {
+            System.out.println("You win!");
+        } else if (state.hasLost()) {
+            System.out.println("You lost!");
+        }
+    }
+
+    /**
+     * 解析输入方向（逻辑保持不变）
+     */
+    private static Direction parseDirection(final String input) {
+        Objects.requireNonNull(input);
+        if (input.isBlank()) return null;
+
+        final String inputUpperCase = input.toUpperCase(Locale.ENGLISH);
+        for (final Direction dir : Direction.VALUES) { // 适配 EMF Enum 的 VALUES 列表
+            if (dir.toString().startsWith(inputUpperCase)) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    private static String waitUserInput(final String prompt, boolean newLine) {
+        if (newLine) {
+            System.out.println(prompt);
+        } else {
+            System.out.print(prompt);
+        }
+        try {
+            return STDIN_READER.readLine();
+        } catch (final IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}=== Factory ===
+18: * It provides a create method for each non-abstract class of the model.
+23:public class Pa21Factory extends EFactoryImpl
+31:  public static final Pa21Factory eINSTANCE = init();
+39:  public static Pa21Factory init()
+62:  public Pa21Factory()
+73:  public EObject create(EClass eClass)
+77:      case Pa21Package.POSITION: return createPosition();
+78:      case Pa21Package.POSITION_OFFSET: return createPositionOffset();
+79:      case Pa21Package.PLAYER: return createPlayer();
+80:      case Pa21Package.GEM: return createGem();
+81:      case Pa21Package.MINE: return createMine();
+82:      case Pa21Package.EXTRA_LIFE: return createExtraLife();
+83:      case Pa21Package.WALL: return createWall();
+84:      case Pa21Package.STOP_CELL: return createStopCell();
+85:      case Pa21Package.ENTITY_CELL: return createEntityCell();
+86:      case Pa21Package.GAME_BOARD: return createGameBoard();
+87:      case Pa21Package.GAME_STATE: return createGameState();
+88:      case Pa21Package.MOVE_STACK: return createMoveStack();
+89:      case Pa21Package.VALID: return createValid();
+90:      case Pa21Package.ALIVE: return createAlive();
+91:      case Pa21Package.DEAD: return createDead();
+92:      case Pa21Package.INVALID: return createInvalid();
+93:      case Pa21Package.GAME_CONTROLLER: return createGameController();
+94:      case Pa21Package.GAME_BOARD_CONTROLLER: return createGameBoardController();
+95:      case Pa21Package.GAME_BOARD_VIEW: return createGameBoardView();
+107:  public Object createFromString(EDataType eDataType, String initialValue)
+112:        return createDirectionFromString(eDataType, initialValue);
+114:        return createCellArray2DFromString(eDataType, initialValue);
+126:  public String convertToString(EDataType eDataType, Object instanceValue)
+144:  public Position createPosition()
+155:  public PositionOffset createPositionOffset()
+166:  public Player createPlayer()
+177:  public Gem createGem()
+188:  public Mine createMine()
+199:  public ExtraLife createExtraLife()
+210:  public Wall createWall()
+221:  public StopCell createStopCell()
+232:  public EntityCell createEntityCell()
+243:  public GameBoard createGameBoard()
+254:  public GameState createGameState()
+265:  public MoveStack createMoveStack()
+276:  public Valid createValid()
+287:  public Alive createAlive()
+298:  public Dead createDead()
+309:  public Invalid createInvalid()
+320:  public GameController createGameController()
+331:  public GameBoardController createGameBoardController()
+342:  public GameBoardView createGameBoardView()
+353:  public Direction createDirectionFromString(EDataType eDataType, String initialValue)
+365:  public String convertDirectionToString(EDataType eDataType, Object instanceValue)
+375:  public Cell[][] createCellArray2DFromString(EDataType eDataType, String initialValue)
+377:    return (Cell[][])super.createFromString(initialValue);
+385:  public String convertCellArray2DToString(EDataType eDataType, Object instanceValue)
+395:  public Pa21Package getPa21Package()
+407:  public static Pa21Package getPackage()
+[0m
+[0m$ [0mcd skeleton/edu/pa21; for f in Position PositionOffset GameBoard GameState; do echo "=== $f ==="; grep -n -A14 "begin-model-doc" $f.java; echo "--- fields/accessors ---"; grep -n "public .*(\|protected .* [a-zA-Z]*\s*=\|private \|protected [A-Za-z\[\]<>, ]* [a-zA-Z]*;" $f.java | grep -v "eGet\|eSet\|eUnset\|eIsSet\|toString\|eStatic\|eInverse\|basicSet" | head -60; done
+=== Position ===
+159:   * <!-- begin-model-doc -->
+160-   * Summary: Create a new Position displaced by row and column deltas without performing boundary checks.
+161-   * Related Features: row, col.
+162-   * Related Classes: Position.
+163-   * Input: dRow and dCol: int deltas in row and column coordinates.
+164-   * Output: A new Position whose coordinates are the component-wise sums; the result may be outside any board.
+165-   * Pre-condition: The Position is valid and the integer sums are representable.
+166-   * Post-condition: The original Position is unchanged; the returned Position has the computed row and col.
+167-   * <!-- end-model-doc -->
+168-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+169-   * @generated
+170-   */
+171-  public Position offsetBy1(final int dRow, final int dCol)
+172-  {
+173-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+183:   * <!-- begin-model-doc -->
+184-   * Summary: Create a new Position displaced by a PositionOffset without performing boundary checks.
+185-   * Related Features: row, col.
+186-   * Related Classes: PositionOffset, Position.
+187-   * Input: offset: non-null PositionOffset containing dRow and dCol deltas.
+188-   * Output: A new Position whose coordinates are the component-wise sums; the result may be outside any board.
+189-   * Pre-condition: The Position and offset are valid and the integer sums are representable.
+190-   * Post-condition: The original Position and offset are unchanged; the returned Position has the computed row and col.
+191-   * <!-- end-model-doc -->
+192-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+193-   * @generated
+194-   */
+195-  public Position offsetBy2(final PositionOffset offset)
+196-  {
+197-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+207:   * <!-- begin-model-doc -->
+208-   * Summary: Create a displaced Position if it lies within specified board dimensions, otherwise return null.
+209-   * Related Features: row, col.
+210-   * Related Classes: Position.
+211-   * Input: dRow and dCol: int deltas; numRows and numCols: positive int board dimensions.
+212-   * Output: A new in-bounds Position, or null when the displacement leaves the board.
+213-   * Pre-condition: The Position is valid, numRows > 0, numCols > 0, and integer sums are representable.
+214-   * Post-condition: The original Position is unchanged; the result is null or has 0 <= row < numRows and 0 <= col < numCols.
+215-   * <!-- end-model-doc -->
+216-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+217-   * @generated
+218-   */
+219-  public Position offsetByOrNull1(final int dRow, final int dCol, final int numRows, final int numCols)
+220-  {
+221-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+231:   * <!-- begin-model-doc -->
+232-   * Summary: Create a Position displaced by a PositionOffset if it lies within specified board dimensions, otherwise return null.
+233-   * Related Features: row, col.
+234-   * Related Classes: PositionOffset, Position.
+235-   * Input: offset: non-null PositionOffset; numRows and numCols: positive int board dimensions.
+236-   * Output: A new in-bounds Position, or null when the displacement leaves the board.
+237-   * Pre-condition: The Position and offset are valid, numRows > 0, numCols > 0, and integer sums are representable.
+238-   * Post-condition: The original Position and offset are unchanged; the result is null or has 0 <= row < numRows and 0 <= col < numCols.
+239-   * <!-- end-model-doc -->
+240-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+241-   * @generated
+242-   */
+243-  public Position offsetByOrNull2(final PositionOffset offset, final int numRows, final int numCols)
+244-  {
+245-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--- fields/accessors ---
+41:  protected static final int COL_EDEFAULT = 0;
+51:  protected int col = COL_EDEFAULT;
+61:  protected static final int ROW_EDEFAULT = 0;
+71:  protected int row = ROW_EDEFAULT;
+104:  public int getCol()
+117:  public void setCol(int newCol)
+135:  public int getRow()
+148:  public void setRow(int newRow)
+171:  public Position offsetBy1(final int dRow, final int dCol)
+195:  public Position offsetBy2(final PositionOffset offset)
+219:  public Position offsetByOrNull1(final int dRow, final int dCol, final int numRows, final int numCols)
+243:  public Position offsetByOrNull2(final PositionOffset offset, final int numRows, final int numCols)
+=== PositionOffset ===
+--- fields/accessors ---
+41:  protected static final int DCOL_EDEFAULT = 0;
+51:  protected int dCol = DCOL_EDEFAULT;
+61:  protected static final int DROW_EDEFAULT = 0;
+71:  protected int dRow = DROW_EDEFAULT;
+104:  public int getDCol()
+117:  public void setDCol(int newDCol)
+135:  public int getDRow()
+148:  public void setDRow(int newDRow)
+=== GameBoard ===
+276:   * <!-- begin-model-doc -->
+277-   * Summary: Return all Cells in a specified row, ordered from left to right.
+278-   * Related Features: board, numCols.
+279-   * Related Classes: Cell.
+280-   * Input: row: int, with 0 <= row < numRows.
+281-   * Output: List<Cell> of length numCols, where element i is the Cell at row and column i.
+282-   * Pre-condition: The board is initialized and row is within bounds.
+283-   * Post-condition: The returned list contains the requested row in column order; the board is unchanged.
+284-   * <!-- end-model-doc -->
+285-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+286-   * @generated
+287-   */
+288-  public EList<Cell> getRow(final int row)
+289-  {
+290-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+300:   * <!-- begin-model-doc -->
+301-   * Summary: Return all Cells in a specified column, ordered from top to bottom.
+302-   * Related Features: board, numRows.
+303-   * Related Classes: Cell.
+304-   * Input: col: int, with 0 <= col < numCols.
+305-   * Output: List<Cell> of length numRows, where element i is the Cell at row i and column col.
+306-   * Pre-condition: The board is initialized and col is within bounds.
+307-   * Post-condition: The returned list contains the requested column in row order; the board is unchanged.
+308-   * <!-- end-model-doc -->
+309-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+310-   * @generated
+311-   */
+312-  public EList<Cell> getCol(final int col)
+313-  {
+314-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+324:   * <!-- begin-model-doc -->
+325-   * Summary: Return the EntityCell at a row and column, or null when the target Cell is not an EntityCell.
+326-   * Related Features: board, getCell1.
+327-   * Related Classes: Cell, EntityCell.
+328-   * Input: row and col: int, with 0 <= row < numRows and 0 <= col < numCols.
+329-   * Output: The EntityCell at (row, col), or null if the cell is not an EntityCell.
+330-   * Pre-condition: The board is initialized and the coordinates are within bounds.
+331-   * Post-condition: The board is unchanged; non-EntityCell targets yield null.
+332-   * <!-- end-model-doc -->
+333-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+334-   * @generated
+335-   */
+336-  public EntityCell getEntityCell2(final int row, final int col)
+337-  {
+338-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+348:   * <!-- begin-model-doc -->
+349-   * Summary: Return the Cell at a specified row and column.
+350-   * Related Features: board.
+351-   * Related Classes: Cell.
+352-   * Input: row and col: int, with 0 <= row < numRows and 0 <= col < numCols.
+353-   * Output: The non-null Cell at the specified coordinate.
+354-   * Pre-condition: The board is initialized and the coordinates are within bounds.
+355-   * Post-condition: The returned Cell is the cell stored at (row, col); the board is unchanged.
+356-   * <!-- end-model-doc -->
+357-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+358-   * @generated
+359-   */
+360-  public Cell getCell1(final int row, final int col)
+361-  {
+362-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+372:   * <!-- begin-model-doc -->
+373-   * Summary: Return the Cell at a specified Position.
+374-   * Related Features: board.
+375-   * Related Classes: Position, Cell.
+376-   * Input: position: non-null Position whose row and column are within board bounds.
+377-   * Output: The non-null Cell at position.
+378-   * Pre-condition: The board is initialized and position is within bounds.
+379-   * Post-condition: The returned Cell is the cell stored at position; the board is unchanged.
+380-   * <!-- end-model-doc -->
+381-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+382-   * @generated
+383-   */
+384-  public Cell getCell2(final Position position)
+385-  {
+386-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+396:   * <!-- begin-model-doc -->
+397-   * Summary: Return the EntityCell at a Position, or null when the target Cell is not an EntityCell.
+398-   * Related Features: board, getCell2.
+399-   * Related Classes: Position, Cell, EntityCell.
+400-   * Input: position: non-null Position within the board bounds.
+401-   * Output: The EntityCell at position, or null if the cell is not an EntityCell.
+402-   * Pre-condition: The board is initialized and position is within bounds.
+403-   * Post-condition: The board is unchanged; no exception is raised merely because the target is a Wall or another non-EntityCell.
+404-   * <!-- end-model-doc -->
+405-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+406-   * @generated
+407-   */
+408-  public EntityCell getEntityCell1(final Position position)
+409-  {
+410-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+420:   * <!-- begin-model-doc -->
+421-   * Summary: Count the Gems currently remaining on the board.
+422-   * Related Features: board, numRows, numCols, getCell1.
+423-   * Related Classes: Cell, EntityCell, Gem.
+424-   * Input: None.
+425-   * Output: int count, with 0 <= count <= numRows * numCols.
+426-   * Pre-condition: The board is initialized.
+427-   * Post-condition: The returned count equals the number of Gem entities currently contained in EntityCells; the board is unchanged.
+428-   * <!-- end-model-doc -->
+429-   * @model kind="operation"
+430-   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+431-   * @generated
+432-   */
+433-  public int getNumGems()
+434-  {
+--- fields/accessors ---
+46:  protected static final int NUM_COLS_EDEFAULT = 0;
+56:  protected int numCols = NUM_COLS_EDEFAULT;
+66:  protected static final int NUM_ROWS_EDEFAULT = 0;
+76:  protected int numRows = NUM_ROWS_EDEFAULT;
+96:  protected static final Cell[][] BOARD_EDEFAULT = null;
+106:  protected Cell[][] board = BOARD_EDEFAULT;
+139:  public int getNumCols()
+152:  public void setNumCols(int newNumCols)
+170:  public int getNumRows()
+183:  public void setNumRows(int newNumRows)
+201:  public Player getPlayer()
+221:  public Player basicGetPlayer()
+234:  public void setPlayer(Player newPlayer)
+252:  public Cell[][] getBoard()
+265:  public void setBoard(Cell[][] newBoard)
+288:  public EList<Cell> getRow(final int row)
+312:  public EList<Cell> getCol(final int col)
+336:  public EntityCell getEntityCell2(final int row, final int col)
+360:  public Cell getCell1(final int row, final int col)
+384:  public Cell getCell2(final Position position)
+408:  public EntityCell getEntityCell1(final Position position)
+433:  public int getNumGems()
+=== GameState ===
+454:   * <!-- begin-model-doc -->
+455-   * Summary: Determine whether all Gems have been collected.
+456-   * Related Features: getNumGems.
+457-   * Related Classes: None.
+458-   * Input: None.
+459-   * Output: boolean: true when no Gems remain on the board, otherwise false.
+460-   * Pre-condition: gameBoard is initialized.
+461-   * Post-condition: The returned value is true exactly when the remaining Gem count is zero; no state is changed.
+462-   * <!-- end-model-doc -->
+463-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+464-   * @generated
+465-   */
+466-  public boolean hasWon()
+467-  {
+468-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+478:   * <!-- begin-model-doc -->
+479-   * Summary: Determine whether the player has lost because finite lives have reached zero.
+480-   * Related Features: numLives, hasUnlimitedLives.
+481-   * Related Classes: None.
+482-   * Input: None.
+483-   * Output: boolean indicating whether the player has lost.
+484-   * Pre-condition: GameState is initialized.
+485-   * Post-condition: Unlimited-lives mode always returns false; finite mode returns true exactly when numLives is zero; no state is changed.
+486-   * <!-- end-model-doc -->
+487-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+488-   * @generated
+489-   */
+490-  public boolean hasLost()
+491-  {
+492-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+502:   * <!-- begin-model-doc -->
+503-   * Summary: Calculate the current score from board size, collected Gems, moves, undos, and deaths.
+504-   * Related Features: initialNumOfGems, numMoves, numDeaths, gameBoard, moveStack, getNumGems.
+505-   * Related Classes: GameBoard, MoveStack.
+506-   * Input: None.
+507-   * Output: int score. The value is not clamped and may be negative if penalties exceed the base and Gem bonus.
+508-   * Pre-condition: GameState, gameBoard, and moveStack are initialized; remaining Gem count does not exceed initialNumOfGems.
+509-   * Post-condition: The returned score satisfies the specified formula; no state is modified.
+510-   * <!-- end-model-doc -->
+511-   * @model kind="operation"
+512-   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+513-   * @generated
+514-   */
+515-  public int getScore()
+516-  {
+--
+527:   * <!-- begin-model-doc -->
+528-   * Summary: Increase finite lives by a specified non-negative amount while preserving unlimited-lives mode.
+529-   * Related Features: numLives, hasUnlimitedLives.
+530-   * Related Classes: None.
+531-   * Input: delta: int, delta >= 0, representing the number of lives to add.
+532-   * Output: The updated raw numLives value. In unlimited mode it remains negative and unchanged.
+533-   * Pre-condition: GameState is initialized and delta >= 0.
+534-   * Post-condition: Finite lives increase by delta; unlimited-lives mode is unchanged; no other state is modified.
+535-   * <!-- end-model-doc -->
+536-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+537-   * @generated
+538-   */
+539-  public int increaseNumLives(final int delta)
+540-  {
+541-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+551:   * <!-- begin-model-doc -->
+552-   * Summary: Decrease finite lives by a specified non-negative amount while preserving unlimited-lives mode.
+553-   * Related Features: numLives, hasUnlimitedLives.
+554-   * Related Classes: None.
+555-   * Input: delta: int, delta >= 0, representing the number of lives to remove.
+556-   * Output: The updated raw numLives value. In finite mode it is at least 0; in unlimited mode it remains the original negative value.
+557-   * Pre-condition: GameState is initialized and delta >= 0.
+558-   * Post-condition: In finite-lives mode lives are reduced by delta but never below zero; in unlimited-lives mode numLives is unchanged; no other state is modified.
+559-   * <!-- end-model-doc -->
+560-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+561-   * @generated
+562-   */
+563-  public int decreaseNumLives(final int delta)
+564-  {
+565-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+575:   * <!-- begin-model-doc -->
+576-   * Summary: Decrease finite lives by exactly one.
+577-   * Related Features: decreaseNumLives.
+578-   * Related Classes: None.
+579-   * Input: None.
+580-   * Output: The updated raw numLives value.
+581-   * Pre-condition: GameState is initialized.
+582-   * Post-condition: Finite lives decrease by one but not below zero; unlimited-lives mode is unchanged; no other state is modified.
+583-   * <!-- end-model-doc -->
+584-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+585-   * @generated
+586-   */
+587-  public int decrementNumLives()
+588-  {
+589-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+599:   * <!-- begin-model-doc -->
+600-   * Summary: Increment the move counter by one.
+601-   * Related Features: numMoves.
+602-   * Related Classes: None.
+603-   * Input: None.
+604-   * Output: The updated non-negative numMoves value.
+605-   * Pre-condition: GameState is initialized.
+606-   * Post-condition: numMoves equals its previous value plus one; no other state is changed.
+607-   * <!-- end-model-doc -->
+608-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+609-   * @generated
+610-   */
+611-  public int incrementNumMoves()
+612-  {
+613-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+623:   * <!-- begin-model-doc -->
+624-   * Summary: Increment the death counter by one.
+625-   * Related Features: numDeaths.
+626-   * Related Classes: None.
+627-   * Input: None.
+628-   * Output: The updated non-negative numDeaths value.
+629-   * Pre-condition: GameState is initialized.
+630-   * Post-condition: numDeaths equals its previous value plus one; no other state is changed.
+631-   * <!-- end-model-doc -->
+632-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+633-   * @generated
+634-   */
+635-  public int incrementNumDeaths()
+636-  {
+637-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+647:   * <!-- begin-model-doc -->
+648-   * Summary: Determine whether the game is in unlimited-lives mode.
+649-   * Related Features: numLives.
+650-   * Related Classes: None.
+651-   * Input: None.
+652-   * Output: boolean: true if numLives is negative, otherwise false.
+653-   * Pre-condition: GameState is initialized.
+654-   * Post-condition: The returned value reflects the current sign of numLives; no state is changed.
+655-   * <!-- end-model-doc -->
+656-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+657-   * @generated
+658-   */
+659-  public boolean hasUnlimitedLives()
+660-  {
+661-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+671:   * <!-- begin-model-doc -->
+672-   * Summary: Return the effective number of lives, exposing Integer.MAX_VALUE for unlimited-lives mode.
+673-   * Related Features: numLives.
+674-   * Related Classes: None.
+675-   * Input: None.
+676-   * Output: int effective lives, in the range 0..Integer.MAX_VALUE.
+677-   * Pre-condition: GameState is initialized.
+678-   * Post-condition: Unlimited-lives mode is reported as Integer.MAX_VALUE; finite mode reports the raw non-negative numLives; no state is changed.
+679-   * <!-- end-model-doc -->
+680-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+681-   * @generated
+682-   */
+683-  public int getnumLives()
+684-  {
+685-    // TODO: Please generate a body of this unimplemented method based on the docstring
+--
+695:   * <!-- begin-model-doc -->
+696-   * Summary: Report the number of Gems still remaining on the board.
+697-   * Related Features: gameBoard.
+698-   * Related Classes: GameBoard.
+699-   * Input: None.
+700-   * Output: int count of remaining Gems, at least 0 and at most the number of board cells.
+701-   * Pre-condition: gameBoard is initialized.
+702-   * Post-condition: The returned value equals the number of Gem entities currently on the board; no state is changed.
+703-   * <!-- end-model-doc -->
+704-   * @model kind="operation"
+705-   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+706-   * @generated
+707-   */
+708-  public int getNumGems()
+709-  {
+--
+734:   * <!-- begin-model-doc -->
+735-   * Summary: Provide a GameBoardView for the current GameBoard.
+736-   * Related Features: gameBoard.
+737-   * Related Classes: GameBoard, GameBoardView.
+738-   * Input: None.
+739-   * Output: A non-null GameBoardView referencing this GameState's GameBoard.
+740-   * Pre-condition: gameBoard is non-null.
+741-   * Post-condition: The returned view references the same GameBoard; GameState and GameBoard are unchanged.
+742-   * <!-- end-model-doc -->
+743-   * @model kind="operation"
+744-   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+745-   * @generated
+746-   */
+747-  public GameBoardView getGameBoardView()
+748-  {
+--- fields/accessors ---
+48:  protected static final int UNLIMITED_LIVES_EDEFAULT = -1;
+58:  protected int unlimiteD_LIVES = UNLIMITED_LIVES_EDEFAULT;
+68:  protected static final int NUM_DEATHS_EDEFAULT = 0;
+78:  protected int numDeaths = NUM_DEATHS_EDEFAULT;
+88:  protected static final int NUM_MOVES_EDEFAULT = 0;
+98:  protected int numMoves = NUM_MOVES_EDEFAULT;
+108:  protected static final int NUM_LIVES_EDEFAULT = 0;
+118:  protected int numLives = NUM_LIVES_EDEFAULT;
+148:  protected static final int INITIAL_NUM_OF_GEMS_EDEFAULT = 0;
+158:  protected int initialNumOfGems = INITIAL_NUM_OF_GEMS_EDEFAULT;
+192:  public int getUNLIMITED_LIVES()
+205:  public void setUNLIMITED_LIVES(int newUNLIMITED_LIVES)
+224:  public int getNumDeaths()
+237:  public void setNumDeaths(int newNumDeaths)
+256:  public int getNumMoves()
+269:  public void setNumMoves(int newNumMoves)
+287:  public int getNumLives()
+300:  public void setNumLives(int newNumLives)
+318:  public GameBoard getGameBoard()
+348:  public void setGameBoard(GameBoard newGameBoard)
+374:  public MoveStack getMoveStack()
+404:  public void setMoveStack(MoveStack newMoveStack)
+430:  public int getInitialNumOfGems()
+443:  public void setInitialNumOfGems(int newInitialNumOfGems)
+466:  public boolean hasWon()
+490:  public boolean hasLost()
+515:  public int getScore()
+539:  public int increaseNumLives(final int delta)
+563:  public int decreaseNumLives(final int delta)
+587:  public int decrementNumLives()
+611:  public int incrementNumMoves()
+635:  public int incrementNumDeaths()
+659:  public boolean hasUnlimitedLives()
+683:  public int getnumLives()
+708:  public int getNumGems()
+724:  public GameBoardController getGameBoardController()
+747:  public GameBoardView getGameBoardView()
+[0m
+Now I'll create the diagrams and scenario tests.
+[0m← [0mWrite diagrams/01_alive_move_collect_gem.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/02_invalid_move_branch.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/03_dead_move_mine.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/04_alive_move_and_undo.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/05_unlimited_lives_death.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/06_stopcell_multi_move_undo.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/07_board_queries_and_move.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite diagrams/08_entity_ownership.puml
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/AliveMoveGemScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/InvalidMoveScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/DeadMoveMineScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/AliveMoveUndoScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/UnlimitedLivesScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/StopCellMultiMoveUndoScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/BoardQueryAndMoveScenarioTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/EntityOwnershipScenarioTest.java
+Wrote file successfully.
+[0m
+[0m$ [0mmkdir -p .build/skeleton .build/test && find skeleton -name "*.java" | sort > .build/skeleton.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/skeleton @.build/skeleton.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/skeleton:/workspace/lib/*" -d .build/test @.build/test.args && echo COMPILED
+COMPILED
+[0m
+Created 8 PlantUML sequence diagrams in `diagrams/` and 8 corresponding JUnit 5 scenario test classes in `test/edu/pa21/`. All skeleton and test sources compiled cleanly on the first round.

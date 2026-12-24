@@ -1,0 +1,5 @@
+# Repair Diagnosis
+
+- ProtectionPhaseScenarioTest#testGetWinnerSuppressedDuringProtectionAndEnabledAfter: CODE_BUG — requirement.txt allows initial pieces to be placed on the central square (win condition depends on a Knight leaving it after protection); Configuration.addInitialPiece wrongly rejected central-square placement.
+- ProtectionPhaseScenarioTest#testProtectionBlocksCapturesAndWinConditions: CODE_BUG — requirement.txt forbids captures while numMoves < numMovesProtection from Configuration; Archer/Knight move generation instantiated FirstNMovesProtectionRule with default 0 protected moves instead of using the configuration's protection length.
+- CenterAndEliminationWinScenarioTest#testKnightLeavingCentralSquareWinsAfterProtection: CODE_BUG — Configuration.addInitialPiece wrongly rejected central-square placement, and getWinner compared Place objects by identity rather than coordinates; requirement.txt defines the win by source being the central square and destination not being it.

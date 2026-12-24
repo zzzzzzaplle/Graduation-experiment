@@ -1,0 +1,34 @@
+@startuml
+title Player Move Aggregation and Move Selection
+
+participant "game : JesonMor" as G
+participant "board : Piece[][]" as B
+participant "piece : Piece" as Pc
+participant "player : Player" as P
+participant "console : ConsolePlayer" as C
+participant "random : RandomPlayer" as R
+
+G -> B : scan every square (x, y)
+loop each occupied square
+  B -> Pc : getPlayer()
+  alt piece.getPlayer().equals(player)
+    Pc -> G : piece.getAvailableMoves(game, place)
+    G -> G : append returned moves
+  end
+end
+G --> P : aggregated EList<Move>
+
+alt player is ConsolePlayer
+  loop until valid move supplied
+    C -> C : read "source->destination" from System.in
+    alt malformed / out-of-bounds / not in availableMoves
+      C -> C : print error and prompt again
+    else matches an element of availableMoves
+      C --> P : return matching Move
+    end
+  end
+else player is RandomPlayer
+  R -> R : pick uniformly from availableMoves
+  R --> P : return selected Move
+end
+@enduml

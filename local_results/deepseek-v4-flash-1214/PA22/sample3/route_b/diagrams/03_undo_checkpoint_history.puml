@@ -1,0 +1,65 @@
+@startuml
+title Scenario 03: Checkpoint history, undo of push/plain moves, and quota rules
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "GameState" as State
+participant "GameStateTransition" as Transition
+
+== Direct GameState move/checkpoint/undo ==
+Caller -> State : move(p1, p2)
+activate State
+State -> Transition : add(p1, p2)
+State --> Caller
+deactivate State
+
+Caller -> State : move(boxFrom, boxTo)
+Caller -> State : move(p2, boxFrom)
+Caller -> State : checkpoint()
+activate State
+alt currentTransition non-empty
+  State -> State : history.push(currentTransition)
+  State -> State : currentTransition = new empty transition
+else currentTransition empty
+  State -> State : no changes
+end
+State --> Caller
+deactivate State
+
+Caller -> State : undo()
+activate State
+State -> State : revert currentTransition (pending moves)
+alt history non-empty
+  State -> State : popped = history.pop()
+  State -> Transition : popped.reverse()
+  State -> State : apply reversed moves to entities
+  State -> State : if undoQuota > 0 then undoQuota--
+else history empty
+  State -> State : undoQuota unchanged
+end
+State -> State : currentTransition = new empty transition
+State --> Caller
+deactivate State
+
+== Undo via processAction ==
+Caller -> Game : processAction(undoAction)
+activate Game
+alt undoQuota == 0
+  Game --> Caller : Failed(reason = UNDO_QUOTA_RUN_OUT)
+else undoQuota != 0
+  Game -> State : undo()
+  activate State
+  State --> Game
+  deactivate State
+  Game --> Caller : Success(undoAction)
+end
+deactivate Game
+
+note over State
+  Plain step before a push is part of the same
+  currentTransition, so one Undo after the push
+  rewinds both the push and the preceding step.
+  Undo with no checkpoint still succeeds and
+  does not decrement a finite quota.
+end note
+@enduml

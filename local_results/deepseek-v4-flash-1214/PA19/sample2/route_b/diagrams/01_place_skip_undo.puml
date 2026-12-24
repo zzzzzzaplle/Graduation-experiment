@@ -1,0 +1,80 @@
+@startuml
+title Scenario 01: Place, skip and undo a pipe
+
+actor Player
+participant "game : Game" as Game
+participant "pipeQueue : PipeQueue" as Queue
+participant "map : Map" as Map
+participant "cellStack : CellStack" as Stack
+participant "pipe : Pipe" as Pipe
+
+Player -> Game : placePipe(1, 'A')
+activate Game
+Game -> Queue : peek()
+activate Queue
+Queue --> Game : pipe
+deactivate Queue
+Game -> Map : tryPlacePipe(1, 1, pipe)
+activate Map
+Map --> Game : true
+deactivate Map
+Game -> Queue : consume()
+activate Queue
+Queue -> Queue : generateNewPipe() [refill to maxGenLength]
+deactivate Queue
+Game -> Stack : push(fillableCell)
+activate Stack
+deactivate Stack
+Game -> Game : numOfSteps = numOfSteps + 1
+Game --> Player : true
+deactivate Game
+
+alt invalid placement (occupied / wall / source / out of bounds)
+    Player -> Game : placePipe(1, 'A')
+    activate Game
+    Game -> Map : tryPlacePipe(1, 1, pipe)
+    activate Map
+    Map --> Game : false
+    deactivate Map
+    Game --> Player : false
+    note right of Game : queue, stack and numOfSteps unchanged
+    deactivate Game
+end
+
+Player -> Game : skipPipe()
+activate Game
+Game -> Queue : consume()
+activate Queue
+Queue -> Queue : generateNewPipe() [refill to maxGenLength]
+deactivate Queue
+Game -> Game : numOfSteps = numOfSteps + 1
+deactivate Game
+
+alt history non-empty
+    Player -> Game : undoStep()
+    activate Game
+    Game -> Stack : pop()
+    activate Stack
+    Stack --> Game : cell
+    deactivate Stack
+    Game -> Map : undo(cell.getCoord())
+    activate Map
+    deactivate Map
+    Game -> Queue : undo(cell.getPipe())
+    activate Queue
+    deactivate Queue
+    Game -> Game : numOfSteps = numOfSteps + 1
+    Game --> Player : true
+    deactivate Game
+else history empty
+    Player -> Game : undoStep()
+    activate Game
+    Game -> Stack : pop()
+    activate Stack
+    Stack --> Game : null
+    deactivate Stack
+    Game --> Player : false
+    note right of Game : state unchanged
+    deactivate Game
+end
+@enduml

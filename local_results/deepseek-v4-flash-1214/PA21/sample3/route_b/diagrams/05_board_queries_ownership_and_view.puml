@@ -1,0 +1,68 @@
+@startuml
+title Scenario 5: Board queries, entity ownership rules, Position offsets, and view rendering
+
+actor Scenario
+participant "GameBoard" as GB
+participant "Cell / EntityCell / StopCell" as CELL
+participant "Entity / Player / Gem" as ENT
+participant "Position" as POS
+participant "GameState" as GS
+participant "GameBoardView" as VIEW
+
+== Board queries ==
+Scenario -> GB : getRow(1)
+GB --> Scenario : EList<Cell> ordered by column
+Scenario -> GB : getCol(2)
+GB --> Scenario : EList<Cell> ordered by row
+Scenario -> GB : getCell1(1,2)
+GB --> Scenario : Cell
+Scenario -> GB : getCell2(position(1,2))
+GB --> Scenario : same Cell
+Scenario -> GB : getEntityCell2(1,0)
+GB --> Scenario : null for Wall
+Scenario -> GB : getEntityCell1(position(1,2))
+GB --> Scenario : EntityCell
+Scenario -> GB : getNumGems()
+GB --> Scenario : count of Gem entities
+Scenario -> GS : getNumGems()
+GS -> GB : getNumGems()
+GS --> Scenario : same count
+
+== EntityCell <-> Entity ownership ==
+Scenario -> CELL : setentity(gem)
+CELL -> ENT : setowner(cell)
+CELL --> Scenario : previous entity or null
+Scenario -> CELL : setentity(null)
+CELL -> ENT : setowner(null)
+CELL --> Scenario : detached Gem
+Scenario -> ENT : setowner(otherCell)
+ENT -> CELL : detach from old cell / attach to otherCell
+ENT --> Scenario : previous owning EntityCell
+
+== StopCell restriction ==
+Scenario -> CELL : stopCell.setentity(player)
+alt newEntity is Player or null
+  CELL -> ENT : update owner association
+  CELL --> Scenario : previous entity
+else newEntity is another Entity (e.g. Gem)
+  CELL --> Scenario : IllegalArgumentException, StopCell unchanged
+end
+
+== Position offsets ==
+Scenario -> POS : offsetBy1(dRow, dCol)
+POS --> Scenario : new Position (no bounds check)
+Scenario -> POS : offsetBy2(offset)
+POS --> Scenario : new Position (no bounds check)
+Scenario -> POS : offsetByOrNull1(dRow, dCol, numRows, numCols)
+POS --> Scenario : in-bounds Position or null
+Scenario -> POS : offsetByOrNull2(offset, numRows, numCols)
+POS --> Scenario : in-bounds Position or null
+
+== Board view ==
+Scenario -> GS : getGameBoardView()
+GS --> Scenario : GameBoardView bound to gameBoard
+Scenario -> VIEW : output(false)
+VIEW -> GB : getCell1(r,c)
+VIEW -> CELL : toASCIIChar()
+VIEW --> Scenario : printed board characters
+@enduml

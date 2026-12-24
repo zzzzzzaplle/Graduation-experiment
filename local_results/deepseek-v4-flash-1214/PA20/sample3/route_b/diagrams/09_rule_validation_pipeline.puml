@@ -1,0 +1,30 @@
+@startuml
+title Scenario 09: Rule.validate pipeline used for candidate move filtering
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "rule : Rule" as Rule
+participant "move : Move" as Move
+
+Tester -> Game : setBoard(...); setNumMoves(...)
+Tester -> Rule : validate(game, move)
+
+alt NilMoveRule
+    Rule --> Tester : false iff source equals destination
+else OutOfBoundaryRule
+    Rule --> Tester : false iff source or destination outside [0,size)
+else VacantRule
+    Rule --> Tester : checks source piece presence / vacancy
+else OccupiedRule
+    Rule --> Tester : false iff destination holds friendly piece
+else FirstNMovesProtectionRule
+    Rule --> Tester : false iff numMoves < numProtectedMoves and destination occupied
+else KnightMoveRule
+    Rule --> Tester : true iff move is L-shape
+else KnightBlockRule
+    Rule --> Tester : false iff orthogonal adjacent square on 2-axis is occupied
+else ArcherMoveRule
+    Rule --> Tester : true iff orthogonal and screen count matches capture/non-capture
+end
+note over Tester : all rules must return true for a candidate move to be legal
+@enduml

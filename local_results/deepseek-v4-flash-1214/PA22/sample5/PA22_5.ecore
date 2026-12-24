@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="utf8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="pa22" nsURI="http://www.example.org/pa22" nsPrefix="pa22">
+  <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+    <details key="requirement" value="1. Overview&#xA;This project implements a multi-player variant of the grid-based puzzle game Sokoban. Up to 26 players move on a closed-boundary grid to push their own boxes onto designated destinations, with support for customizable undo quotas, action validation, and a terminal text user interface (TUI).&#xA;&#xA;2. Board, Coordinates, and Map Format&#xA;Coordinates (x, y) are zero-based from the top-left corner, with x increasing rightward and y increasing downward.&#xA;A text map begins with an undo limit on the first line (-1 for unlimited, 0 for disallowed, or a positive integer), followed by the grid lines using:&#xA;- '#' for walls, '.' for empty spaces, '@' for destinations (whose underlying cell starts as Empty),&#xA;- uppercase letters ('A'–'Z') for Players (IDs 0–25),&#xA;- lowercase letters ('a'–'z') for Boxes owned by the matching player ID ('a' ↔ 'A', 'b' ↔ 'B', etc.).&#xA;Map parsing and validation (undo limit >= -1, at least one unique player, equal box and destination counts, and matching player/box ID sets) are handled by PA22Helper.&#xA;&#xA;3. Actions, Movement, and Win Condition&#xA;Each game action produces an ActionResult (Success, or Failed with a reason):&#xA;- InvalidInput: fails with a reason.&#xA;- Move (Up, Down, Left, Right): the initiating player (who must exist on the board) attempts to move one cell in that direction. A player may step into an Empty space or push an adjacent Box belonging to that same player if the space behind the box is Empty; movement is blocked by walls, other players, or unpushable boxes. A plain step applies one move through GameState without calling checkpoint; pushing a box applies two moves through GameState (the box and the player) and then calls GameState.checkpoint() once; a failed move calls neither.&#xA;- Undo: fails if undoQuota is 0; otherwise delegates to GameState to undo and succeeds.&#xA;- Exit: succeeds and marks the game to stop.&#xA;The game should stop when an Exit action has been processed or when the game is won. A game is won when every destination position is currently occupied by a Box.&#xA;&#xA;4. State Transitions and Undo History&#xA;GameState tracks entities, destinations, accumulated move transitions, and a checkpoint history stack. Checkpoints are recorded on history when triggered by box-pushing actions.&#xA;When GameState performs an undo, it reverts using the transition and checkpoint history atomically so all affected entities end up in the correct positions. A finite undoQuota is decremented only when a checkpoint actually exists in history to undo.&#xA;&#xA;5. Terminal UI (Input, Rendering, and Loop)&#xA;The terminal interface supports up to two players (Player 0 and Player 1) with case-insensitive input commands:&#xA;- Player 0: W (up), A (left), S (down), D (right), and R for Undo (initiator 0).&#xA;- Player 1: K (up), H (left), J (down), L (right), and U for Undo (initiator 1).&#xA;- Exit: &quot;exit&quot;.&#xA;- Any other input produces an InvalidInput action with initiator -1.&#xA;&#xA;Rendering writes the board to the output stream as exactly boardHeight lines of boardWidth characters (with no column separators or extra header/footer lines), using the map symbols ('#', '.', '@', uppercase player letters, lowercase box letters) and a space ' ' for any absent (null) grid position. Printing a message outputs the given string followed by a newline.&#xA;&#xA;The terminal game loop renders the initial board, then repeatedly fetches an action, processes it, prints status or error messages (including exit or win feedback), and updates the rendered board until the game stops.&#xA;&#xA;6. Pre-implemented Utilities&#xA;PA22Helper (map parsing and construction), Sokoban, SokobanGameFactory, StringResources (shared display message constants such as WIN_MESSAGE, INVALID_INPUT_MESSAGE, and UNDO_QUOTA_TEMPLATE), NotImplementedException, and ShouldNotReachException are already provided in the edu.pa22 package."/>
+  </eAnnotations>
+  <eClassifiers xsi:type="ecore:EClass" name="Action" abstract="true">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initiator">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionResult">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="action" eType="//Action"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Success" eSuperTypes="//ActionResult"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Failed" eSuperTypes="//ActionResult">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="reason">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Exit" eSuperTypes="//Action"/>
+  <eClassifiers xsi:type="ecore:EClass" name="InvalidInput" eSuperTypes="//Action">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="message">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Undo" eSuperTypes="//Action"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Entity" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Box" eSuperTypes="//Entity">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="playerId">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Empty" eSuperTypes="//Entity"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Player" eSuperTypes="//Entity">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="id">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Wall" eSuperTypes="//Entity"/>
+  <eClassifiers xsi:type="ecore:EClass" name="AbstractSokobanGame" abstract="true" eSuperTypes="//SokobanGame">
+    <eOperations name="shouldStop">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Determines whether the game loop must stop.&#xA;2. Algorithm: Return isExitSpecified || state.isWin().&#xA;3. Related Features: isExitSpecified, state.&#xA;4. Related Classes: GameState.&#xA;5. Input: None.&#xA;6. Output: boolean; true if an Exit action has been processed or the current state is winning, otherwise false.&#xA;7. Pre-condition: state is initialized and non-null.&#xA;8. Post-condition: No state is modified; the result reflects the current exit flag and win condition."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="processAction" eType="//ActionResult">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Processes one game action and returns its result, updating the game state and exit flag as required.&#xA;2. Algorithm:&#xA;   - If action is InvalidInput: return Failed(action, action.message).&#xA;   - If action is Exit: set isExitSpecified = true; return Success(action).&#xA;   - If action is Undo:&#xA;       - If state.undoQuota == 0: return Failed(action, a non-empty quota-exhausted reason).&#xA;       - Otherwise call state.undo() and return Success(action). GameState.undo decrements a finite undoQuota only when a checkpoint actually exists in history; unlimited (-1) quota is not decremented.&#xA;   - If action is a Move:&#xA;       - Locate the initiating player by action.initiator using state.getPlayerPositionById(). If no such player exists, return Failed(action, &quot;Player does not exist&quot;).&#xA;       - Compute target = action.nextPosition(playerPosition).&#xA;       - If target is outside the board bounds, return Failed(action, &quot;Move blocked&quot;) without calling GameState.move() or checkpoint().&#xA;       - Let targetEntity = state.getEntity(target).&#xA;       - If targetEntity is Empty: call state.move(playerPosition, target); do not call checkpoint(); return Success(action).&#xA;       - If targetEntity is a Box with box.playerId == action.initiator:&#xA;           - Compute behind = action.nextPosition(target).&#xA;           - If behind is outside the board or state.getEntity(behind) is not Empty: return Failed(action, &quot;Move blocked&quot;).&#xA;           - Otherwise call state.move(target, behind) for the box, then state.move(playerPosition, target) for the player, then call state.checkpoint() once; return Success(action).&#xA;       - Otherwise (Wall, Player, other player's Box, null, or otherwise unpushable): return Failed(action, &quot;Move blocked&quot;).&#xA;   - Any unsupported action returns Failed(action, a non-empty reason).&#xA;   - Failed moves must not call GameState.move() or checkpoint().&#xA;3. Related Features: isExitSpecified, state.&#xA;4. Related Classes: Action, ActionResult, Success, Failed, InvalidInput, Exit, Undo, Move, Box, Empty, Player, Wall, Entity, Position, GameState.&#xA;5. Input: action: Action, non-null. For Move, action.initiator is the player ID (0–25; an absent ID causes failure); for InvalidInput, action.message is the failure reason and is non-empty (the terminal input engine uses initiator -1).&#xA;6. Output: ActionResult. Success carries the processed action; Failed carries the processed action and a non-empty reason string.&#xA;7. Pre-condition: state is initialized and non-null; action is non-null; if action is InvalidInput, action.message is non-null and non-empty.&#xA;8. Post-condition: The returned ActionResult.action is the input action. Exit sets isExitSpecified to true; no other action changes isExitSpecified. Successful plain moves call GameState.move() once without checkpointing. Successful pushes call GameState.move() twice (box then player) and add one checkpoint. Failed actions leave entities, currentTransition, history, undoQuota, and isExitSpecified unchanged. Successful Undo may change state and history according to GameState.undo and decrements a finite undoQuota only when a checkpoint exists; unlimited quota remains -1."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="action" eType="//Action"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="isExitSpecified" defaultValueLiteral="false">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="state" eType="//GameState"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Position">
+    <eOperations name="equals">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (this == o) return true;&#xA;        // Use instanceof to check whether the object implements this EMF interface&#xA;        if (!(o instanceof Position)) return false;&#xA;       Position position = (Position) o;&#xA;        // Call EMF auto-generated getter methods&#xA;        return this.getX() == position.getX() &amp;&amp; this.getY() == position.getY();"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="o">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EJavaObject"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="hashCode">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return java.util.Objects.hash(this.getX(), this.getY());"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="x">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="y">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameMap">
+    <eOperations name="getPlayerIds" upperBound="-1">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the distinct player IDs present in the map.&#xA;2. Algorithm: Scan all positions within 0 &lt;= x &lt; maxWidth and 0 &lt;= y &lt; maxHeight (or equivalent map entries), collect Player.id for every entity that is a Player, remove duplicates, and return them in ascending order.&#xA;3. Related Features: map, maxWidth, maxHeight.&#xA;4. Related Classes: Player, Position, Entity.&#xA;5. Input: None.&#xA;6. Output: List&lt;Integer> of distinct player IDs in the range 0..25, sorted ascending. The list may be empty only for an unvalidated/malformed map; valid maps contain at least one player ID.&#xA;7. Pre-condition: The GameMap and its map storage are initialized.&#xA;8. Post-condition: The map is not modified; each present player ID appears exactly once in the returned list."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EIntegerObject"/>
+    </eOperations>
+    <eOperations name="putEntity">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Places or clears an entity at a specified map position.&#xA;2. Algorithm: Validate that position is inside the map bounds; then store entity at position in map (a null entity clears/removes the entry).&#xA;3. Related Features: map, maxWidth, maxHeight.&#xA;4. Related Classes: Position, Entity.&#xA;5. Input: position: Position, non-null and within 0 &lt;= x &lt; maxWidth, 0 &lt;= y &lt; maxHeight. entity: Entity or null; null denotes an absent grid position.&#xA;6. Output: None.&#xA;7. Pre-condition: position is non-null and within map bounds; the map storage is initialized.&#xA;8. Post-condition: The entity at position equals the supplied entity; all other map positions are unchanged. If entity is null, the position becomes absent and renders as a space."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="position" eType="//Position"/>
+      <eParameters name="entity" eType="//Entity"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="maxWidth">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="maxHeight">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="undoLimit">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="destinations" upperBound="-1" eType="//Position"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="map" transient="true">
+      <eGenericType eClassifier="//EntityMap">
+        <eTypeArguments eClassifier="//Position"/>
+        <eTypeArguments eClassifier="//Entity"/>
+      </eGenericType>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameState">
+    <eOperations name="move">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Moves one movable entity from one board position to an orthogonally adjacent empty position and records the transition.&#xA;2. Algorithm: Let entity = getEntity(from). Place entity at to, replace from with a new Empty entity, and call currentTransition.add(from, to). Do not call checkpoint().&#xA;3. Related Features: entities, currentTransition.&#xA;4. Related Classes: Position, Entity, Empty, GameStateTransition.&#xA;5. Input: from: Position containing a movable entity (Player or Box); to: an orthogonally adjacent Position containing an Empty entity. Both positions must be within the board.&#xA;6. Output: None.&#xA;7. Pre-condition: from and to are non-null, within bounds, and orthogonally adjacent (Manhattan distance 1); getEntity(from) is a Player or Box; getEntity(to) is Empty.&#xA;8. Post-condition: The entity formerly at from is now at to; from contains an Empty entity; the ordered move (from -> to) is appended to currentTransition. Destinations, history, and undoQuota are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="from" eType="//Position"/>
+      <eParameters name="to" eType="//Position"/>
+    </eOperations>
+    <eOperations name="checkpoint">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Records the currently accumulated transition as a checkpoint in history.&#xA;2. Algorithm: If currentTransition contains at least one move, push currentTransition onto history and replace currentTransition with a new empty GameStateTransition. If currentTransition is empty, do nothing.&#xA;3. Related Features: currentTransition, history.&#xA;4. Related Classes: GameStateTransition.&#xA;5. Input: None.&#xA;6. Output: None.&#xA;7. Pre-condition: GameState is initialized; currentTransition and history are non-null.&#xA;8. Post-condition: If currentTransition was non-empty, history size increases by one, its top is the former currentTransition, and currentTransition becomes empty. If empty, state is unchanged. Entities, destinations, and undoQuota are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="undo">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Atomically undoes the accumulated uncheckpointed moves and, when a checkpoint exists in history, also undoes the most recent checkpoint. A positive finite undoQuota is decremented only when a checkpoint is actually undone.&#xA;2. Algorithm:&#xA;   - If history is non-empty:&#xA;     a. Pop the top checkpoint from history.&#xA;     b. Apply the inverse of currentTransition first, then the inverse of the popped checkpoint, processing recorded moves in reverse chronological order. Each inverse move relocates the entity from the recorded destination back to the recorded source and restores an Empty entity at the destination.&#xA;     c. Reset currentTransition to a new empty GameStateTransition.&#xA;     d. If undoQuota > 0, decrement undoQuota by 1; if undoQuota == -1, leave it unchanged.&#xA;   - If history is empty but currentTransition is non-empty:&#xA;     a. Apply the inverse of currentTransition in reverse chronological order.&#xA;     b. Reset currentTransition to a new empty GameStateTransition.&#xA;     c. Do not change undoQuota.&#xA;   - If both history and currentTransition are empty, do nothing.&#xA;   - The inverse application must be atomic: all affected entities end in the correct positions, with no partially applied undo.&#xA;3. Related Features: history, currentTransition, entities, undoQuota.&#xA;4. Related Classes: GameStateTransition, Position, Entity, Empty.&#xA;5. Input: None.&#xA;6. Output: None.&#xA;7. Pre-condition: GameState is initialized; currentTransition and history are non-null; whenever history is non-empty, undoQuota is -1 (unlimited) or greater than 0.&#xA;8. Post-condition: If both history and currentTransition were empty, no state changes and undoQuota is unchanged. If history was empty and currentTransition was non-empty, all its recorded moves are reverted, currentTransition becomes empty, history remains empty, and undoQuota is unchanged. If history was non-empty, currentTransition and the popped checkpoint are reverted, currentTransition becomes empty, history loses its top checkpoint, a positive finite undoQuota is decremented by exactly 1, and an unlimited quota remains -1. Destinations are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="isWin">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Determines whether every destination is currently occupied by a Box.&#xA;2. Algorithm: For each position in destinations, obtain getEntity(position). If any entity is not a Box, return false. If all destinations contain Box entities, return true. An empty destinations list is vacuously winning.&#xA;3. Related Features: destinations, entities.&#xA;4. Related Classes: Box, Position.&#xA;5. Input: None.&#xA;6. Output: boolean; true iff every destination position currently contains a Box, regardless of box owner.&#xA;7. Pre-condition: GameState and its destinations list are initialized.&#xA;8. Post-condition: No state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="getPlayerPositionById" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the board position of the Player with the specified ID.&#xA;2. Algorithm: Scan board positions in row-major order; return the first Position whose entity is a Player with Player.id == id. If none exists, return null.&#xA;3. Related Features: entities, boardWidth, boardHeight.&#xA;4. Related Classes: Player, Position.&#xA;5. Input: id: int; normally 0..25, but any integer is accepted and yields null when no matching player exists.&#xA;6. Output: Position of the matching Player, or null if no such player exists.&#xA;7. Pre-condition: GameState is initialized.&#xA;8. Post-condition: No state is modified. For a valid map with unique player IDs, the returned position is unique."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="id">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getAllPlayerPositions" upperBound="-1" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the positions of all Player entities currently on the board.&#xA;2. Algorithm: Scan the board in row-major order (y ascending, then x ascending); whenever the entity at a position is a Player, append that Position to the result.&#xA;3. Related Features: entities, boardWidth, boardHeight.&#xA;4. Related Classes: Player, Position.&#xA;5. Input: None.&#xA;6. Output: List&lt;Position> containing one Position for each Player entity, in row-major order; may be empty only if no player exists.&#xA;7. Pre-condition: GameState and its entity storage are initialized.&#xA;8. Post-condition: No state is modified; the returned list contains no duplicate Position objects."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getEntity" eType="//Entity">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the entity occupying a given board position.&#xA;2. Algorithm: If position is outside 0 &lt;= x &lt; boardWidth and 0 &lt;= y &lt; boardHeight, return null. Otherwise return entities.get(position), which may be null for an absent position.&#xA;3. Related Features: entities, boardWidth, boardHeight.&#xA;4. Related Classes: Position, Entity.&#xA;5. Input: position: Position, non-null.&#xA;6. Output: The Entity at position, including an Empty entity when the cell contains an Empty entity; null only when no entity is stored at that position (an absent/null grid position) or when position is outside the board.&#xA;7. Pre-condition: position is non-null; GameState is initialized.&#xA;8. Post-condition: No state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="position" eType="//Position"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="undoQuota">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="boardWidth">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="boardHeight">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="destinations" upperBound="-1" eType="//Position"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="currentTransition" eType="//GameStateTransition" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="history" eType="//TransitionStack" transient="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="entities" transient="true">
+      <eGenericType eClassifier="//EntityMap">
+        <eTypeArguments eClassifier="//Position"/>
+        <eTypeArguments eClassifier="//Entity"/>
+      </eGenericType>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameStateTransition">
+    <eOperations name="add">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="java.util.Map&lt;edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();&#xA;        if (movesMap == null) {&#xA;            movesMap = new java.util.HashMap&lt;>();&#xA;            this.setMoves(movesMap);&#xA;        }&#xA;&#xA;        final edu.pa22.Position key = movesMap.entrySet().stream()&#xA;                .filter(e -> e.getValue().equals(from))&#xA;                .map(java.util.Map.Entry::getKey)&#xA;                .findFirst().orElse(from);&#xA;        &#xA;        movesMap.put(key, to);"/>
+      </eAnnotations>
+      <eParameters name="from" eType="//Position"/>
+      <eParameters name="to" eType="//Position"/>
+    </eOperations>
+    <eOperations name="reverse" eType="//GameStateTransition">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="java.util.Map&lt;edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();&#xA;        if (movesMap == null) {&#xA;            movesMap = new java.util.HashMap&lt;>();&#xA;        }&#xA;&#xA;        final java.util.Map&lt;edu.pa22.Position, edu.pa22.Position> reversedMoves = movesMap.entrySet().stream()&#xA;                .collect(java.util.stream.Collectors.toMap(&#xA;                        java.util.Map.Entry::getValue, &#xA;                        java.util.Map.Entry::getKey&#xA;                ));&#xA;&#xA;        edu.pa22.GameStateTransition reversedTransition = edu.pa22.Pa22Factory.eINSTANCE.createGameStateTransition();&#xA;        reversedTransition.setMoves(reversedMoves);&#xA;        &#xA;        return reversedTransition;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="toString">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return &quot;GameStateTransition(moves=&quot; + moves + &quot;)&quot;;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="moves" transient="true">
+      <eGenericType eClassifier="//PositionMap">
+        <eTypeArguments eClassifier="//Position"/>
+        <eTypeArguments eClassifier="//Position"/>
+      </eGenericType>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="RenderingEngine" abstract="true">
+    <eOperations name="render">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="state" eType="//GameState"/>
+    </eOperations>
+    <eOperations name="message">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="content">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="TerminalSokobanGame" eSuperTypes="//AbstractSokobanGame">
+    <eOperations name="run">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Runs the terminal game loop until an Exit action is processed or the game is won.&#xA;2. Algorithm:&#xA;   - Render the initial board with renderingEngine.render(state).&#xA;   - While !shouldStop():&#xA;       - action = inputEngine.fetchAction().&#xA;       - result = processAction(action).&#xA;       - If result is Failed: renderingEngine.message(result.reason).&#xA;       - Else if action is Exit: renderingEngine.message(exit feedback message).&#xA;       - Else if state.isWin(): renderingEngine.message(StringResources.WIN_MESSAGE).&#xA;       - Else if action is Undo and state.undoQuota >= 0: renderingEngine.message(String.format(StringResources.UNDO_QUOTA_TEMPLATE, state.undoQuota)).&#xA;       - Render the updated board with renderingEngine.render(state).&#xA;   - Terminate when the loop condition becomes false. If shouldStop() was already true, the loop body is not entered.&#xA;3. Related Features: inputEngine, renderingEngine, state, isExitSpecified.&#xA;4. Related Classes: InputEngine, RenderingEngine, Action, ActionResult, Failed, Success, Exit, Undo, GameState.&#xA;5. Input: Terminal commands supplied through inputEngine; game state initialized before run().&#xA;6. Output: None; prints messages and board renderings to the rendering engine's output stream.&#xA;7. Pre-condition: inputEngine, renderingEngine, and state are initialized and non-null.&#xA;8. Post-condition: The loop terminates when shouldStop() is true. The initial board is rendered; if shouldStop() is already true, no action is fetched and no loop-body feedback is printed. Each processed action produces the required error/status/win/exit feedback, and the board is rendered after each iteration; no further actions are fetched after stopping."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="inputEngine" eType="//InputEngine"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="renderingEngine" eType="//RenderingEngine"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="TerminalInputEngine" eSuperTypes="//InputEngine">
+    <eOperations name="fetchAction" eType="//Action">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Reads the next terminal command and converts it into a game Action.&#xA;2. Algorithm:&#xA;   - Read the next whitespace-delimited token from terminalScanner and normalize it to lower case.&#xA;   - If token equals &quot;exit&quot;: return Exit with initiator -1.&#xA;   - Map single-character commands:&#xA;       'w' -> Up(0), 'a' -> Left(0), 's' -> Down(0), 'd' -> Right(0), 'r' -> Undo(0);&#xA;       'k' -> Up(1), 'h' -> Left(1), 'j' -> Down(1), 'l' -> Right(1), 'u' -> Undo(1).&#xA;   - For any other token: return InvalidInput with initiator -1 and message StringResources.INVALID_INPUT_MESSAGE.&#xA;3. Related Features: terminalScanner.&#xA;4. Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput.&#xA;5. Input: Terminal input token from terminalScanner; commands are case-insensitive. Valid commands are W/A/S/D/R for player 0, K/H/J/L/U for player 1, and &quot;exit&quot;.&#xA;6. Output: Action object. Move/Undo initiators are 0 or 1; Exit and InvalidInput initiators are -1. InvalidInput.message is a non-empty invalid-input message.&#xA;7. Pre-condition: terminalScanner is initialized and has an available token.&#xA;8. Post-condition: One token is consumed from terminalScanner; no game state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="terminalScanner" eType="//Scanner"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="TerminalRenderingEngine" eSuperTypes="//RenderingEngine">
+    <eOperations name="message">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="outputStream.println(content);&#xA;"/>
+      </eAnnotations>
+      <eParameters name="content">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="render">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Renders the complete board to the output stream using the required map symbols.&#xA;2. Algorithm:&#xA;   - For y = 0 to state.boardHeight - 1:&#xA;       - Build a row of exactly state.boardWidth characters.&#xA;       - For x = 0 to state.boardWidth - 1:&#xA;           - position = new Position(x, y); entity = state.getEntity(position).&#xA;           - If entity is null: character = ' '.&#xA;           - Else if entity is Wall: character = '#'.&#xA;           - Else if entity is Empty: character = '@' if position is in state.destinations, otherwise '.'.&#xA;           - Else if entity is Player: character = uppercase letter ('A' + player.id).&#xA;           - Else if entity is Box: character = lowercase letter ('a' + box.playerId).&#xA;           - Otherwise throw ShouldNotReachException.&#xA;       - Write the row to outputStream followed by a line separator.&#xA;   - Do not write headers, footers, separators, or extra blank lines.&#xA;3. Related Features: outputStream.&#xA;4. Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box.&#xA;5. Input: state: GameState, non-null, with initialized boardWidth, boardHeight, entities, and destinations.&#xA;6. Output: None; writes exactly boardHeight lines of boardWidth characters to outputStream.&#xA;7. Pre-condition: outputStream and state are non-null; boardWidth and boardHeight are non-negative.&#xA;8. Post-condition: The output contains exactly boardHeight board lines of boardWidth characters; state is not modified. Null grid positions render as spaces, and destination cells render '@' only when their entity is Empty."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="state" eType="//GameState"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="outputStream" eType="//PrintStream"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="PrintStream" instanceClassName="java.io.PrintStream"/>
+  <eClassifiers xsi:type="ecore:EDataType" name="Scanner" instanceClassName="java.util.Scanner"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Move" abstract="true" eSuperTypes="//Action">
+    <eOperations name="nextPosition" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eParameters name="currentPosition" eType="//Position"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Up" eSuperTypes="//Move">
+    <eOperations name="nextPosition" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the position immediately above the given position.&#xA;2. Algorithm: Return new Position(currentPosition.x, currentPosition.y - 1).&#xA;3. Related Features: None.&#xA;4. Related Classes: Position.&#xA;5. Input: currentPosition: Position, non-null; x and y are integer grid coordinates.&#xA;6. Output: Position with the same x and y decreased by 1.&#xA;7. Pre-condition: currentPosition is non-null.&#xA;8. Post-condition: A new Position is returned; currentPosition is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="currentPosition" eType="//Position"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Down" eSuperTypes="//Move">
+    <eOperations name="nextPosition" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the position immediately below the given position.&#xA;2. Algorithm: Return new Position(currentPosition.x, currentPosition.y + 1).&#xA;3. Related Features: None.&#xA;4. Related Classes: Position.&#xA;5. Input: currentPosition: Position, non-null; x and y are integer grid coordinates.&#xA;6. Output: Position with the same x and y increased by 1.&#xA;7. Pre-condition: currentPosition is non-null.&#xA;8. Post-condition: A new Position is returned; currentPosition is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="currentPosition" eType="//Position"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Left" eSuperTypes="//Move">
+    <eOperations name="nextPosition" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the position immediately to the left of the given position.&#xA;2. Algorithm: Return new Position(currentPosition.x - 1, currentPosition.y).&#xA;3. Related Features: None.&#xA;4. Related Classes: Position.&#xA;5. Input: currentPosition: Position, non-null; x and y are integer grid coordinates.&#xA;6. Output: Position with x decreased by 1 and the same y.&#xA;7. Pre-condition: currentPosition is non-null.&#xA;8. Post-condition: A new Position is returned; currentPosition is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="currentPosition" eType="//Position"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Right" eSuperTypes="//Move">
+    <eOperations name="nextPosition" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="1. Summary: Returns the position immediately to the right of the given position.&#xA;2. Algorithm: Return new Position(currentPosition.x + 1, currentPosition.y).&#xA;3. Related Features: None.&#xA;4. Related Classes: Position.&#xA;5. Input: currentPosition: Position, non-null; x and y are integer grid coordinates.&#xA;6. Output: Position with x increased by 1 and the same y.&#xA;7. Pre-condition: currentPosition is non-null.&#xA;8. Post-condition: A new Position is returned; currentPosition is not modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="currentPosition" eType="//Position"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="EntityMap" instanceClassName="java.util.Map" serializable="false">
+    <eTypeParameters name="key">
+      <eBounds eClassifier="//Position"/>
+    </eTypeParameters>
+    <eTypeParameters name="value">
+      <eBounds eClassifier="//Entity"/>
+    </eTypeParameters>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="TransitionStack" instanceTypeName="java.util.Stack&lt;edu.pa22.GameStateTransition>" serializable="false"/>
+  <eClassifiers xsi:type="ecore:EDataType" name="PositionMap" instanceClassName="java.util.Map" serializable="false">
+    <eTypeParameters name="key">
+      <eBounds eClassifier="//Position"/>
+    </eTypeParameters>
+    <eTypeParameters name="value">
+      <eBounds eClassifier="//Position"/>
+    </eTypeParameters>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="PA22Helper">
+    <eOperations name="parseGameMap" eType="//GameMap">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (mapText == null)&#xA;{&#xA;  throw new IllegalArgumentException(&quot;Invalid map file.&quot;);&#xA;}&#xA;final java.util.List&lt;String> lines  = java.util.Arrays.asList(mapText.split(&quot;\\R&quot;));&#xA;if (lines.isEmpty() || lines.get(0).trim().isEmpty())&#xA;{&#xA;  throw new IllegalArgumentException(&quot;Invalid map file.&quot;);&#xA;}&#xA;&#xA;final int undoLimit;&#xA;try&#xA;{&#xA;  undoLimit = Integer.parseInt(lines.get(0).trim());&#xA;}&#xA;catch (NumberFormatException e)&#xA;{&#xA;  throw new IllegalArgumentException(&quot;Failed to parse undo limit.&quot;, e);&#xA;}&#xA;&#xA;if (undoLimit &lt; -1)&#xA;{&#xA;  throw new IllegalArgumentException(&quot;invalid undo limit&quot;);&#xA;}&#xA;&#xA;final java.util.List&lt;String> mapLines= lines.subList(1, lines.size());&#xA;if (mapLines.isEmpty())&#xA;{&#xA;  throw new IllegalArgumentException(&quot;Invalid map file.&quot;);&#xA;}&#xA;&#xA;int maxHeight = mapLines.size();&#xA;int maxWidth = 0;&#xA;for (String line : mapLines)&#xA;{&#xA;  if (line.length() > maxWidth)&#xA;  {&#xA;    maxWidth = line.length();&#xA;  }&#xA;}&#xA;&#xA;final java.util.Map&lt;Position, Entity> entityMap = new java.util.HashMap&lt;Position, Entity>();&#xA;final EList&lt;Position> destinations = new org.eclipse.emf.common.util.BasicEList&lt;Position>();&#xA;&#xA;final java.util.Set&lt;Integer> players = new java.util.HashSet&lt;>();&#xA;final java.util.Set&lt;Integer> referencedPlayers = new java.util.HashSet&lt;>();&#xA;int boxCount = 0;&#xA;&#xA;for (int y = 0; y &lt; mapLines.size(); y++)&#xA;{&#xA;  String line = mapLines.get(y);&#xA;  for (int x = 0; x &lt; line.length(); x++)&#xA;  {&#xA;    char ch = line.charAt(x);&#xA;&#xA;    Position position = Pa22Factory.eINSTANCE.createPosition();&#xA;    position.setX(x);&#xA;    position.setY(y);&#xA;&#xA;    switch (ch)&#xA;    {&#xA;      case '#':&#xA;        entityMap.put(position, Pa22Factory.eINSTANCE.createWall());&#xA;        break;&#xA;      case '.':&#xA;        entityMap.put(position, Pa22Factory.eINSTANCE.createEmpty());&#xA;        break;&#xA;      case '@':&#xA;        destinations.add(position);&#xA;        entityMap.put(position, Pa22Factory.eINSTANCE.createEmpty());&#xA;        break;&#xA;      default:&#xA;        if (ch >= 'A' &amp;&amp; ch &lt;= 'Z')&#xA;        {&#xA;          int playerId = ch - 'A';&#xA;          if (!players.add(playerId))&#xA;          {&#xA;            throw new IllegalArgumentException(&quot;duplicate players detected in the map&quot;);&#xA;          }&#xA;&#xA;          Player player = Pa22Factory.eINSTANCE.createPlayer();&#xA;          player.setId(playerId);&#xA;          entityMap.put(position, player);&#xA;        }&#xA;        else if (ch >= 'a' &amp;&amp; ch &lt;= 'z')&#xA;        {&#xA;          int playerId = Character.toUpperCase(ch) - 'A';&#xA;          referencedPlayers.add(playerId);&#xA;          boxCount++;&#xA;&#xA;          Box box = Pa22Factory.eINSTANCE.createBox();&#xA;          box.setPlayerId(playerId);&#xA;          entityMap.put(position, box);&#xA;        }&#xA;        break;&#xA;    }&#xA;  }&#xA;}&#xA;&#xA;if (players.isEmpty())&#xA;{&#xA;  throw new IllegalArgumentException(&quot;no player&quot;);&#xA;}&#xA;&#xA;if (destinations.size() != boxCount)&#xA;{&#xA;  throw new IllegalArgumentException(&quot;mismatch destinations&quot;);&#xA;}&#xA;&#xA;if (!referencedPlayers.equals(players))&#xA;{&#xA;  throw new IllegalArgumentException(&quot;unmatched players&quot;);&#xA;}&#xA;&#xA;GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();&#xA;gameMap.setMaxWidth(maxWidth);&#xA;gameMap.setMaxHeight(maxHeight);&#xA;gameMap.setUndoLimit(undoLimit);&#xA;gameMap.getDestinations().addAll(destinations);&#xA;gameMap.setMap(entityMap);&#xA;return gameMap;"/>
+      </eAnnotations>
+      <eParameters name="mapText">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="createGameMap1" eType="//GameMap">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();&#xA;gameMap.setMaxWidth(maxWidth);&#xA;gameMap.setMaxHeight(maxHeight);&#xA;gameMap.setUndoLimit(undoLimit);&#xA;&#xA;if (destinations != null) {&#xA;    gameMap.getDestinations().addAll(destinations);&#xA;}&#xA;&#xA;// Initialize transient property map&#xA;gameMap.setMap(new java.util.HashMap&lt;>());&#xA;&#xA;return gameMap;"/>
+      </eAnnotations>
+      <eParameters name="maxWidth">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="maxHeight">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="destinations" upperBound="-1" eType="//Position"/>
+      <eParameters name="undoLimit">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="createGameMap2" eType="//GameMap">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();&#xA;&#xA;// EMF interface access must use getX() and getY()&#xA;int maxWidth = map.keySet().stream().mapToInt(Position::getX).max().orElse(0) + 1;&#xA;int maxHeight = map.keySet().stream().mapToInt(Position::getY).max().orElse(0) + 1;&#xA;&#xA;gameMap.setMaxWidth(maxWidth);&#xA;gameMap.setMaxHeight(maxHeight);&#xA;gameMap.setUndoLimit(undoLimit);&#xA;&#xA;if (destinations != null) {&#xA;    gameMap.getDestinations().addAll(destinations);&#xA;}&#xA;&#xA;// Set unmodifiable map&#xA;gameMap.setMap(java.util.Collections.unmodifiableMap(map));&#xA;&#xA;return gameMap;"/>
+      </eAnnotations>
+      <eParameters name="destinations" upperBound="-1" eType="//Position"/>
+      <eParameters name="undoLimit">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="map">
+        <eGenericType eClassifier="//EntityMap">
+          <eTypeArguments eClassifier="//Position"/>
+          <eTypeArguments eClassifier="//Entity"/>
+        </eGenericType>
+      </eParameters>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="InputEngine" abstract="true">
+    <eOperations name="fetchAction" eType="//Action">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="SokobanGame" abstract="true" interface="true">
+    <eOperations name="run">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+    </eOperations>
+  </eClassifiers>
+</ecore:EPackage>

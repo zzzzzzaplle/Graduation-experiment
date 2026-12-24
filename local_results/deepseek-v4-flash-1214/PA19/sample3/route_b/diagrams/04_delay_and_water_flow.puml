@@ -1,0 +1,40 @@
+@startuml
+title 04 Delay Bar and Water Flow
+
+participant Game
+participant DelayBar
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+Game -> DelayBar : countdown()
+note right of DelayBar : currentValue = currentValue - 1
+Game -> DelayBar : distance()
+alt currentValue > 0
+    DelayBar --> Game : 0
+else currentValue <= 0
+    DelayBar --> Game : -currentValue
+end
+
+alt distance > 0
+    Game -> Map : fillTiles(distance)
+    activate Map
+    Map -> Map : fillBeginTile()
+    Map -> TerminationCell : setFilled(true)
+    loop BFS up to distance
+        Map -> FillableCell : getPipe()
+        FillableCell --> Map : pipe
+        Map -> Pipe : getConnections()
+        Pipe --> Map : openings
+        alt pipes mutually connect
+            Map -> Pipe : setFilled(true)
+            Map -> Map : getFilledTiles().add(coord)
+        end
+    end
+    Map -> Map : update prevFilledDistance/prevFilledTiles
+    deactivate Map
+else distance == 0
+    note over Game : no water flow while delay remains
+end
+@enduml

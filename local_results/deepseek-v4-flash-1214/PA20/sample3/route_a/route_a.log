@@ -1,0 +1,3997 @@
+[0m
+> build · deepseek-flash
+[0m
+[0m$ [0mls -la && echo "---" && cat requirement.txt && echo "---" && cat target_operations.md
+total 32
+drwxr-xr-x 4 root root 4096 Dec 24 05:58 .
+drwxr-xr-x 5 root root 4096 Dec 24 05:58 ..
+-r--r--r-- 1 root root 3739 Dec 24 05:58 class_diagram.puml
+-rw-r--r-- 1 root root  486 Dec 24 05:58 opencode.json
+-r--r--r-- 1 root root 3621 Dec 24 05:58 requirement.txt
+drwxr-xr-x 3 root root 4096 Dec 24 05:58 skeleton
+-r--r--r-- 1 root root 1558 Dec 24 05:58 target_operations.md
+drwxr-xr-x 2 root root 4096 Dec 24 05:58 test
+---
+Overview
+JesonMor is a two-player, turn-based board game played on an odd-sized square grid (for example, 9x9) with a central square at (size / 2, size / 2). Each player controls Knights and Archers, earning points equal to the Manhattan distance of each move. A configurable protection phase prohibits captures during the opening moves.
+
+Board and Coordinates
+The board uses zero-based coordinates (x, y) starting from the bottom-left corner, where x is the column ('a' = 0, 'b' = 1, ...) and y is the row ('1' = 0, '2' = 1, ...), stored in a 2D array indexed as board[x][y].
+A game starts from a Configuration providing the odd board size, two players, initial piece placements, central square, and protection length (numMovesProtection).
+When displayed, empty squares render as '.', except an empty central square which renders as 'x', and pieces render with their player's color and label ('K' for Knight, 'A' for Archer).
+
+Piece Movement and Legality
+A move is legal only if the source square contains a piece, source and destination differ, both lie within the board, the destination does not hold a friendly piece, the move does not capture a piece during the protection phase, and the move obeys the moving piece's rules:
+- Knight ('K'): moves in an L-shape (two squares along one axis and one along the other), and is blocked if any piece occupies the orthogonally adjacent square along the two-square axis (like the Horse in Chinese chess).
+- Archer ('A'): moves any distance orthogonally. A non-capturing move requires a completely clear path between source and destination. A capturing move requires exactly one piece (of either player) between source and destination as a screen (like the Cannon in Chinese chess).
+Each piece's available moves are validated internally against all global rules and only its own piece-specific rules; a player's available moves are aggregated from all pieces belonging to that player without additional filtering.
+
+Turn Flow, Scoring, and Win Conditions
+Players alternate turns starting with the first player. On each turn:
+1. Obtain the current player's available legal moves. If none exist (deadlock), the game ends immediately—even during the protection phase—and the player with the higher score wins (if tied, the current player wins).
+2. Prompt the current player to choose a move, execute it on the board (moving the piece from source to destination and clearing the source square), increment the total move count, update the player's score by adding the Manhattan distance between source and destination, and refresh the display.
+3. Evaluate post-move win conditions:
+   - Protection is active strictly while numMoves < numMovesProtection (from Configuration). During protection, captures are disallowed and post-move win conditions cannot trigger.
+   - Once numMoves >= numMovesProtection, a player wins if either (a) a Knight moves off the central square (source is central square, destination is not), or (b) the opponent has no pieces remaining on the board.
+
+Players
+- ConsolePlayer reads moves from standard input in "source->destination" format (for example, "a1->b2", mapping column letters 'a', 'b', ... to 0, 1, ... and 1-based row numbers '1', '2', ... to 0, 1, ...). If an input is malformed, out of bounds, or not among the available legal moves, it prints an error message and prompts again until a valid move is given.
+- RandomPlayer selects a move randomly from the available legal moves.
+
+Pre-implemented Utilities
+InvalidConfigurationError (thrown for invalid configuration parameters) and MoveRecord are already provided in the edu.pa20 package.---
+# Target Operations (`edu.pa20`)
+
+Total target operations (`EECG/generated = true`): **19**
+
+## `Piece`
+- `Piece::getLabel() : char`
+- `Piece::getAvailableMoves(game: Game, source: Place) : EList<Move>`
+
+## `JesonMor`
+- `JesonMor::start() : Player`
+- `JesonMor::getWinner(lastPlayer: Player, lastPiece: Piece, lastMove: Move) : Player`
+- `JesonMor::updateScore(player: Player, piece: Piece, move: Move) : void`
+- `JesonMor::movePiece(move: Move) : void`
+- `JesonMor::getAvailableMoves(player: Player) : EList<Move>`
+
+## `ConsolePlayer`
+- `ConsolePlayer::nextMove(game: Game, availableMoves: EList<Move>) : Move`
+
+## `RandomPlayer`
+- `RandomPlayer::nextMove(game: Game, availableMoves: EList<Move>) : Move`
+
+## `Knight`
+- `Knight::getAvailableMoves(game: Game, source: Place) : EList<Move>`
+
+## `Archer`
+- `Archer::getAvailableMoves(game: Game, source: Place) : EList<Move>`
+
+## `VacantRule`
+- `VacantRule::validate(game: Game, move: Move) : boolean`
+
+## `OutOfBoundaryRule`
+- `OutOfBoundaryRule::validate(game: Game, move: Move) : boolean`
+
+## `OccupiedRule`
+- `OccupiedRule::validate(game: Game, move: Move) : boolean`
+
+## `NilMoveRule`
+- `NilMoveRule::validate(game: Game, move: Move) : boolean`
+
+## `KnightMoveRule`
+- `KnightMoveRule::validate(game: Game, move: Move) : boolean`
+
+## `KnightBlockRule`
+- `KnightBlockRule::validate(game: Game, move: Move) : boolean`
+
+## `FirstNMovesProtectionRule`
+- `FirstNMovesProtectionRule::validate(game: Game, move: Move) : boolean`
+
+## `ArcherMoveRule`
+- `ArcherMoveRule::validate(game: Game, move: Move) : boolean`
+[0m
+[0m$ [0mfind skeleton -type f | sort && echo "---" && cat class_diagram.puml
+skeleton/edu/pa20/Archer.java
+skeleton/edu/pa20/ArcherMoveRule.java
+skeleton/edu/pa20/Color.java
+skeleton/edu/pa20/Configuration.java
+skeleton/edu/pa20/ConsolePlayer.java
+skeleton/edu/pa20/FirstNMovesProtectionRule.java
+skeleton/edu/pa20/Game.java
+skeleton/edu/pa20/InvalidConfigurationError.java
+skeleton/edu/pa20/JesonMor.java
+skeleton/edu/pa20/KnightBlockRule.java
+skeleton/edu/pa20/Knight.java
+skeleton/edu/pa20/KnightMoveRule.java
+skeleton/edu/pa20/Move.java
+skeleton/edu/pa20/MoveRecord.java
+skeleton/edu/pa20/NilMoveRule.java
+skeleton/edu/pa20/OccupiedRule.java
+skeleton/edu/pa20/OutOfBoundaryRule.java
+skeleton/edu/pa20/Pa20Factory.java
+skeleton/edu/pa20/Pa20Package.java
+skeleton/edu/pa20/Piece.java
+skeleton/edu/pa20/Place.java
+skeleton/edu/pa20/Player.java
+skeleton/edu/pa20/RandomPlayer.java
+skeleton/edu/pa20/Rule.java
+skeleton/edu/pa20/util/Pa20AdapterFactory.java
+skeleton/edu/pa20/util/Pa20Switch.java
+skeleton/edu/pa20/VacantRule.java
+---
+@startuml
+
+title pa20 Model
+
+class Archer {
+    getAvailableMoves(game : Game, source : Place) : List<Move>
+    getLabel() : char
+}
+
+class ArcherMoveRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class Configuration {
+    initialBoard : Piece[][]
+    numMovesProtection : int
+    size : int
+    centralPlace : Place
+    players : List<Player>
+    InitConfiguration(size : int, players : List<Player>, numMovesProtection : int) : void
+    addInitialPiece(piece : Piece, place : Place) : void
+    addInitialPiece(piece : Piece, x : int, y : int) : void
+    clone() : Configuration
+}
+
+class ConsolePlayer {
+    nextMove(game : Game, availableMoves : List<Move>) : Move
+}
+
+class FirstNMovesProtectionRule {
+    numProtectedMoves : int
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+abstract class Game {
+    board : Piece[][]
+    numMoves : int
+    configuration : Configuration
+    currentPlayer : Player
+    clone() : Game
+    getAvailableMoves(player : Player) : List<Move>
+    getCentralPlace() : Place
+    getPiece(place : Place) : Piece
+    getPiece(x : int, y : int) : Piece
+    getPlayer() : List<Player>
+    getWinner(lastPlayer : Player, lastPiece : Piece, lastMove : Move) : Player
+    movePiece(move : Move) : void
+    refreshOutput() : void
+    start() : Player
+    updateScore(player : Player, piece : Piece, move : Move) : void
+}
+
+class JesonMor {
+    getAvailableMoves(player : Player) : List<Move>
+    getWinner(lastPlayer : Player, lastPiece : Piece, lastMove : Move) : Player
+    movePiece(move : Move) : void
+    start() : Player
+    updateScore(player : Player, piece : Piece, move : Move) : void
+}
+
+class Knight {
+    getAvailableMoves(game : Game, source : Place) : List<Move>
+    getLabel() : char
+}
+
+class KnightBlockRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class KnightMoveRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class Move {
+    destination : Place
+    source : Place
+    clone() : Move
+    equal(o : Object) : boolean
+}
+
+class NilMoveRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class OccupiedRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class OutOfBoundaryRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+abstract class Piece {
+    player : Player
+    getAvailableMoves(game : Game, source : Place) : List<Move>
+    getLabel() : char
+}
+
+class Place {
+    x : int
+    y : int
+}
+
+abstract class Player {
+    color : Color
+    name : String
+    score : int
+    clone() : Player
+    equal(o : Object) : boolean
+    nextMove(game : Game, availableMoves : List<Move>) : Move
+}
+
+class RandomPlayer {
+    nextMove(game : Game, availableMoves : List<Move>) : Move
+}
+
+interface Rule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+class VacantRule {
+    getDescription() : String
+    validate(game : Game, move : Move) : boolean
+}
+
+enum Color {
+    DEFAULT
+    BLACK
+    RED
+    GREEN
+    YELLOW
+    BLUE
+    PURPLE
+    CYAN
+    WHITE
+}
+
+Archer --|> Piece
+ArcherMoveRule --|> Rule
+Configuration *-- Place : centralPlace
+Configuration --> "*" Player : players
+ConsolePlayer --|> Player
+FirstNMovesProtectionRule --|> Rule
+Game --> Configuration : configuration
+Game --> Player : currentPlayer
+JesonMor --|> Game
+Knight --|> Piece
+KnightBlockRule --|> Rule
+KnightMoveRule --|> Rule
+Move --> Place : destination
+Move --> Place : source
+NilMoveRule --|> Rule
+OccupiedRule --|> Rule
+OutOfBoundaryRule --|> Rule
+Piece --> Player : player
+RandomPlayer --|> Player
+VacantRule --|> Rule
+@enduml
+[0m
+[0m$ [0mfor f in skeleton/edu/pa20/*.java; do echo "===== $f ====="; cat "$f"; done > /tmp/allskel.txt; wc -l /tmp/allskel.txt
+7173 /tmp/allskel.txt
+[0m
+[0m$ [0mwc -l skeleton/edu/pa20/*.java skeleton/edu/pa20/util/*.java
+79 skeleton/edu/pa20/Archer.java
+    79 skeleton/edu/pa20/ArcherMoveRule.java
+   386 skeleton/edu/pa20/Color.java
+   587 skeleton/edu/pa20/Configuration.java
+    68 skeleton/edu/pa20/ConsolePlayer.java
+   222 skeleton/edu/pa20/FirstNMovesProtectionRule.java
+   678 skeleton/edu/pa20/Game.java
+     7 skeleton/edu/pa20/InvalidConfigurationError.java
+   164 skeleton/edu/pa20/JesonMor.java
+    79 skeleton/edu/pa20/KnightBlockRule.java
+    79 skeleton/edu/pa20/Knight.java
+    79 skeleton/edu/pa20/KnightMoveRule.java
+   295 skeleton/edu/pa20/Move.java
+    58 skeleton/edu/pa20/MoveRecord.java
+    79 skeleton/edu/pa20/NilMoveRule.java
+    79 skeleton/edu/pa20/OccupiedRule.java
+    79 skeleton/edu/pa20/OutOfBoundaryRule.java
+   376 skeleton/edu/pa20/Pa20Factory.java
+  2627 skeleton/edu/pa20/Pa20Package.java
+   233 skeleton/edu/pa20/Piece.java
+   251 skeleton/edu/pa20/Place.java
+   380 skeleton/edu/pa20/Player.java
+    68 skeleton/edu/pa20/RandomPlayer.java
+    37 skeleton/edu/pa20/Rule.java
+    79 skeleton/edu/pa20/VacantRule.java
+   513 skeleton/edu/pa20/util/Pa20AdapterFactory.java
+   570 skeleton/edu/pa20/util/Pa20Switch.java
+  8231 total
+[0m
+[0m→ [0mRead skeleton/edu/pa20/Archer.java
+[0m→ [0mRead skeleton/edu/pa20/ConsolePlayer.java
+[0m→ [0mRead skeleton/edu/pa20/JesonMor.java
+[0m→ [0mRead skeleton/edu/pa20/Piece.java
+[0m→ [0mRead skeleton/edu/pa20/Configuration.java
+[0m→ [0mRead skeleton/edu/pa20/Game.java
+[0m
+[0m$ [0mfor f in ArcherMoveRule FirstNMovesProtectionRule KnightBlockRule KnightMoveRule NilMoveRule OccupiedRule OutOfBoundaryRule VacantRule Rule Knight RandomPlayer; do echo "===== $f ====="; cat skeleton/edu/pa20/$f.java; done
+===== ArcherMoveRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Archer Move Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getArcherMoveRule()
+ * @model kind="class"
+ * @generated
+ */
+public class ArcherMoveRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected ArcherMoveRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.ARCHER_MOVE_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that a given move obeys the Archer's movement rules (orthogonal sliding with screen-based capture).
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game - current Game (non-null); move - the Move to validate (non-null, source and destination non-null).
+   * Output: boolean - true if the move obeys Archer movement rules, false otherwise.
+   * Pre-condition: game and move are non-null; source and destination are within board bounds (checked by other rules).
+   * Post-condition: Returns true iff the path is orthogonal and the screen count matches the capture/non-capture requirement.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "archer move rule is violated";
+  }
+
+} // ArcherMoveRule
+===== FirstNMovesProtectionRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>First NMoves Protection Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa20.FirstNMovesProtectionRule#getNumProtectedMoves <em>Num Protected Moves</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa20.Pa20Package#getFirstNMovesProtectionRule()
+ * @model kind="class"
+ * @generated
+ */
+public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * The default value of the '{@link #getNumProtectedMoves() <em>Num Protected Moves</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getNumProtectedMoves()
+   * @generated
+   * @ordered
+   */
+  protected static final int NUM_PROTECTED_MOVES_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getNumProtectedMoves() <em>Num Protected Moves</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getNumProtectedMoves()
+   * @generated
+   * @ordered
+   */
+  protected int numProtectedMoves = NUM_PROTECTED_MOVES_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected FirstNMovesProtectionRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.FIRST_NMOVES_PROTECTION_RULE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Num Protected Moves</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Num Protected Moves</em>' attribute.
+   * @see #setNumProtectedMoves(int)
+   * @see edu.pa20.Pa20Package#getFirstNMovesProtectionRule_NumProtectedMoves()
+   * @model
+   * @generated
+   */
+  public int getNumProtectedMoves()
+  {
+    return numProtectedMoves;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.FirstNMovesProtectionRule#getNumProtectedMoves <em>Num Protected Moves</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newNumProtectedMoves the new value of the '<em>Num Protected Moves</em>' attribute.
+   * @see #getNumProtectedMoves()
+   * @generated
+   */
+  public void setNumProtectedMoves(int newNumProtectedMoves)
+  {
+    int oldNumProtectedMoves = numProtectedMoves;
+    numProtectedMoves = newNumProtectedMoves;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.FIRST_NMOVES_PROTECTION_RULE__NUM_PROTECTED_MOVES, oldNumProtectedMoves, numProtectedMoves));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that no capture occurs while the protection phase is active.
+   * Related Features: numProtectedMoves
+   * Related Classes: Game, Move, Piece, Place
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if the move is allowed under protection rules, false if it is a capture during protection.
+   * Pre-condition: game and move are non-null; numProtectedMoves >= 0.
+   * Post-condition: Returns false iff protection is active (numMoves < numProtectedMoves) and destination holds a piece.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "Capturing piece in the first " + this.numProtectedMoves + " moves are not allowed";
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.FIRST_NMOVES_PROTECTION_RULE__NUM_PROTECTED_MOVES:
+        return getNumProtectedMoves();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.FIRST_NMOVES_PROTECTION_RULE__NUM_PROTECTED_MOVES:
+        setNumProtectedMoves((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.FIRST_NMOVES_PROTECTION_RULE__NUM_PROTECTED_MOVES:
+        setNumProtectedMoves(NUM_PROTECTED_MOVES_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.FIRST_NMOVES_PROTECTION_RULE__NUM_PROTECTED_MOVES:
+        return numProtectedMoves != NUM_PROTECTED_MOVES_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (numProtectedMoves: ");
+    result.append(numProtectedMoves);
+    result.append(')');
+    return result.toString();
+  }
+
+} // FirstNMovesProtectionRule
+===== KnightBlockRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Knight Block Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getKnightBlockRule()
+ * @model kind="class"
+ * @generated
+ */
+public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected KnightBlockRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.KNIGHT_BLOCK_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that the Knight's move is not blocked by a piece on the orthogonally adjacent square along the two-square axis.
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if the blocking square is empty, false if occupied.
+   * Pre-condition: game and move are non-null; source and destination within bounds.
+   * Post-condition: Returns false iff a piece occupies the orthogonally adjacent square along the two-square axis.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "knight is blocked by another piece";
+  }
+
+} // KnightBlockRule
+===== KnightMoveRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Knight Move Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getKnightMoveRule()
+ * @model kind="class"
+ * @generated
+ */
+public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected KnightMoveRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.KNIGHT_MOVE_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that a given move obeys the Knight's L-shape movement rule.
+   * Related Features: None
+   * Related Classes: Move, Place
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if the move is an L-shape, false otherwise.
+   * Pre-condition: game and move are non-null.
+   * Post-condition: Returns true iff the move is an L-shape (2+1 or 1+2).
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "knight move rule is violated";
+  }
+
+} // KnightMoveRule
+===== NilMoveRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Nil Move Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getNilMoveRule()
+ * @model kind="class"
+ * @generated
+ */
+public class NilMoveRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected NilMoveRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.NIL_MOVE_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that source and destination of the move are different squares.
+   * Related Features: None
+   * Related Classes: Move, Place
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if source and destination differ, false if they are the same square.
+   * Pre-condition: game and move are non-null.
+   * Post-condition: Returns true iff the move is not a nil move.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "the source and destination of move should be different places";
+  }
+
+} // NilMoveRule
+===== OccupiedRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Occupied Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getOccupiedRule()
+ * @model kind="class"
+ * @generated
+ */
+public class OccupiedRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected OccupiedRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.OCCUPIED_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that the destination square of the move does not hold a friendly piece (i.e., is either empty or occupied by an opponent's piece).
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece, Player
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if destination is empty or holds an opponent's piece, false if it holds a friendly piece.
+   * Pre-condition: game and move are non-null; source and destination within bounds.
+   * Post-condition: Returns true iff board[destination] is null or belongs to a different player than the piece at board[source].
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+     return "piece cannot be captured by another piece belonging to the same player";
+  }
+
+} // OccupiedRule
+===== OutOfBoundaryRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Out Of Boundary Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getOutOfBoundaryRule()
+ * @model kind="class"
+ * @generated
+ */
+public class OutOfBoundaryRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected OutOfBoundaryRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.OUT_OF_BOUNDARY_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that both source and destination squares lie within the board boundaries.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Move, Place
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if both source and destination are within bounds, false otherwise.
+   * Pre-condition: game and move are non-null.
+   * Post-condition: Returns true iff both squares are within [0, size) in both coordinates.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "place is out of boundary of gameboard";
+  }
+
+} // OutOfBoundaryRule
+===== VacantRule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Vacant Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getVacantRule()
+ * @model kind="class"
+ * @generated
+ */
+public class VacantRule extends MinimalEObjectImpl.Container implements Rule
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected VacantRule()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.VACANT_RULE;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Validates that the destination square is vacant (empty).
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game - current Game (non-null); move - the Move to validate (non-null).
+   * Output: boolean - true if the destination square is empty, false otherwise.
+   * Pre-condition: game and move are non-null; source contains a piece; destination within bounds.
+   * Post-condition: Returns true iff the destination square holds no piece.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public boolean validate(final Game game, final Move move)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public String getDescription()
+  {
+    return "the source of move should have a piece";
+  }
+
+} // VacantRule
+===== Rule =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.ecore.EObject;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Rule</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getRule()
+ * @model kind="class" interface="true" abstract="true"
+ * @generated
+ */
+public interface Rule extends EObject
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  boolean validate(Game game, Move move);
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  String getDescription();
+
+} // Rule
+===== Knight =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Knight</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getKnight()
+ * @model kind="class"
+ * @generated
+ */
+public class Knight extends Piece
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Knight()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.KNIGHT;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char getLabel()
+  {
+    return 'K';
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Computes all legal moves for this Knight piece from the given source square.
+   * Related Features: Piece.player, Knight.getLabel()
+   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, OutOfBoundaryRule, OccupiedRule, VacantRule, NilMoveRule, FirstNMovesProtectionRule
+   * Input: game - current Game (non-null); source - the Place from which the Knight moves (non-null, within bounds, contains this Knight).
+   * Output: List<Move> - all legal moves for this Knight; may be empty.
+   * Pre-condition: source is within board bounds and board[source.x][source.y] is this Knight; game is non-null.
+   * Post-condition: Every returned Move satisfies all global rules, KnightMoveRule, and KnightBlockRule; list is non-null.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public EList<Move> getAvailableMoves(final Game game, final Place source)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+} // Knight
+===== RandomPlayer =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Random Player</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ *
+ * @see edu.pa20.Pa20Package#getRandomPlayer()
+ * @model kind="class"
+ * @generated
+ */
+public class RandomPlayer extends Player
+{
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected RandomPlayer()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.RANDOM_PLAYER;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Selects a move randomly from the available legal moves.
+   * Related Features: Player.name, Player.color
+   * Related Classes: Game, Move
+   * Input: game - current Game (non-null); availableMoves - list of legal moves (non-null, non-empty).
+   * Output: Move - a randomly chosen element of availableMoves.
+   * Pre-condition: availableMoves is non-null and non-empty.
+   * Post-condition: The returned Move is an element of availableMoves.
+   * <!-- end-model-doc -->
+   * @model availableMovesMany="true"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated
+   */
+  public Move nextMove(final Game game, final EList<Move> availableMoves)
+  {
+    // TODO: Please generate a body of this unimplemented method based on the docstring
+    // TODO: Replace the current body with the generated body 
+    // TODO: Ensure that you mark it @generated NOT after code completion
+    throw new UnsupportedOperationException();
+    
+  }
+
+} // RandomPlayer
+[0m
+[0m$ [0mfor f in Player Place Move Color MoveRecord InvalidConfigurationError; do echo "===== $f ====="; cat skeleton/edu/pa20/$f.java; done
+===== Player =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Player</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa20.Player#getName <em>Name</em>}</li>
+ *   <li>{@link edu.pa20.Player#getScore <em>Score</em>}</li>
+ *   <li>{@link edu.pa20.Player#getColor <em>Color</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa20.Pa20Package#getPlayer()
+ * @model kind="class" abstract="true"
+ * @generated
+ */
+public abstract class Player extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getName() <em>Name</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getName()
+   * @generated
+   * @ordered
+   */
+  protected static final String NAME_EDEFAULT = null;
+
+  /**
+   * The cached value of the '{@link #getName() <em>Name</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getName()
+   * @generated
+   * @ordered
+   */
+  protected String name = NAME_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getScore() <em>Score</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getScore()
+   * @generated
+   * @ordered
+   */
+  protected static final int SCORE_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getScore() <em>Score</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getScore()
+   * @generated
+   * @ordered
+   */
+  protected int score = SCORE_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getColor() <em>Color</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getColor()
+   * @generated
+   * @ordered
+   */
+  protected static final Color COLOR_EDEFAULT = Color.DEFAULT;
+
+  /**
+   * The cached value of the '{@link #getColor() <em>Color</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getColor()
+   * @generated
+   * @ordered
+   */
+  protected Color color = COLOR_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Player()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.PLAYER;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Name</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Name</em>' attribute.
+   * @see #setName(String)
+   * @see edu.pa20.Pa20Package#getPlayer_Name()
+   * @model id="true"
+   * @generated
+   */
+  public String getName()
+  {
+    return name;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Player#getName <em>Name</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newName the new value of the '<em>Name</em>' attribute.
+   * @see #getName()
+   * @generated
+   */
+  public void setName(String newName)
+  {
+    String oldName = name;
+    name = newName;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.PLAYER__NAME, oldName, name));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Score</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Score</em>' attribute.
+   * @see #setScore(int)
+   * @see edu.pa20.Pa20Package#getPlayer_Score()
+   * @model unique="false"
+   * @generated
+   */
+  public int getScore()
+  {
+    return score;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Player#getScore <em>Score</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newScore the new value of the '<em>Score</em>' attribute.
+   * @see #getScore()
+   * @generated
+   */
+  public void setScore(int newScore)
+  {
+    int oldScore = score;
+    score = newScore;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.PLAYER__SCORE, oldScore, score));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Color</b></em>' attribute.
+   * The literals are from the enumeration {@link edu.pa20.Color}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Color</em>' attribute.
+   * @see edu.pa20.Color
+   * @see #setColor(Color)
+   * @see edu.pa20.Pa20Package#getPlayer_Color()
+   * @model unique="false"
+   * @generated
+   */
+  public Color getColor()
+  {
+    return color;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Player#getColor <em>Color</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newColor the new value of the '<em>Color</em>' attribute.
+   * @see edu.pa20.Color
+   * @see #getColor()
+   * @generated
+   */
+  public void setColor(Color newColor)
+  {
+    Color oldColor = color;
+    color = newColor == null ? COLOR_EDEFAULT : newColor;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.PLAYER__COLOR, oldColor, color));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model availableMovesMany="true"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public Move nextMove(Game game, EList<Move> availableMoves)
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public boolean equal(final Object o)
+  {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Player player = (Player) o;
+    
+    // Use getter to retrieve name property and compare
+    if (this.getName() == null) {
+        return player.getName() == null;
+    }
+    return this.getName().equals(player.getName());
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public Player clone()
+  {
+     Player cloned;
+        try {
+          cloned = (Player) org.eclipse.emf.ecore.util.EcoreUtil.copy(this);
+        } catch (Exception e) {
+          try {
+            java.lang.reflect.Constructor<? extends Player> ctor =
+                this.getClass().getDeclaredConstructor();
+            ctor.setAccessible(true);
+            cloned = ctor.newInstance();
+          } catch (Exception ex) {
+            throw new RuntimeException("Failed to clone Player of type " + this.getClass().getName(), ex);
+          }
+        }
+        cloned.setName(this.getName());
+        cloned.setScore(this.getScore());
+        cloned.setColor(this.getColor());
+        return cloned;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLAYER__NAME:
+        return getName();
+      case Pa20Package.PLAYER__SCORE:
+        return getScore();
+      case Pa20Package.PLAYER__COLOR:
+        return getColor();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLAYER__NAME:
+        setName((String)newValue);
+        return;
+      case Pa20Package.PLAYER__SCORE:
+        setScore((Integer)newValue);
+        return;
+      case Pa20Package.PLAYER__COLOR:
+        setColor((Color)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLAYER__NAME:
+        setName(NAME_EDEFAULT);
+        return;
+      case Pa20Package.PLAYER__SCORE:
+        setScore(SCORE_EDEFAULT);
+        return;
+      case Pa20Package.PLAYER__COLOR:
+        setColor(COLOR_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLAYER__NAME:
+        return NAME_EDEFAULT == null ? name != null : !NAME_EDEFAULT.equals(name);
+      case Pa20Package.PLAYER__SCORE:
+        return score != SCORE_EDEFAULT;
+      case Pa20Package.PLAYER__COLOR:
+        return color != COLOR_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (name: ");
+    result.append(name);
+    result.append(", score: ");
+    result.append(score);
+    result.append(", color: ");
+    result.append(color);
+    result.append(')');
+    return result.toString();
+  }
+
+} // Player
+===== Place =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Place</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa20.Place#getX <em>X</em>}</li>
+ *   <li>{@link edu.pa20.Place#getY <em>Y</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa20.Pa20Package#getPlace()
+ * @model kind="class"
+ * @generated
+ */
+public class Place extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getX() <em>X</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getX()
+   * @generated
+   * @ordered
+   */
+  protected static final int X_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getX() <em>X</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getX()
+   * @generated
+   * @ordered
+   */
+  protected int x = X_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getY() <em>Y</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getY()
+   * @generated
+   * @ordered
+   */
+  protected static final int Y_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getY() <em>Y</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getY()
+   * @generated
+   * @ordered
+   */
+  protected int y = Y_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Place()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.PLACE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>X</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>X</em>' attribute.
+   * @see #setX(int)
+   * @see edu.pa20.Pa20Package#getPlace_X()
+   * @model
+   * @generated
+   */
+  public int getX()
+  {
+    return x;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Place#getX <em>X</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newX the new value of the '<em>X</em>' attribute.
+   * @see #getX()
+   * @generated
+   */
+  public void setX(int newX)
+  {
+    int oldX = x;
+    x = newX;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.PLACE__X, oldX, x));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Y</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Y</em>' attribute.
+   * @see #setY(int)
+   * @see edu.pa20.Pa20Package#getPlace_Y()
+   * @model
+   * @generated
+   */
+  public int getY()
+  {
+    return y;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Place#getY <em>Y</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newY the new value of the '<em>Y</em>' attribute.
+   * @see #getY()
+   * @generated
+   */
+  public void setY(int newY)
+  {
+    int oldY = y;
+    y = newY;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.PLACE__Y, oldY, y));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLACE__X:
+        return getX();
+      case Pa20Package.PLACE__Y:
+        return getY();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLACE__X:
+        setX((Integer)newValue);
+        return;
+      case Pa20Package.PLACE__Y:
+        setY((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLACE__X:
+        setX(X_EDEFAULT);
+        return;
+      case Pa20Package.PLACE__Y:
+        setY(Y_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.PLACE__X:
+        return x != X_EDEFAULT;
+      case Pa20Package.PLACE__Y:
+        return y != Y_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (x: ");
+    result.append(x);
+    result.append(", y: ");
+    result.append(y);
+    result.append(')');
+    return result.toString();
+  }
+
+} // Place
+===== Move =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Move</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa20.Move#getSource <em>Source</em>}</li>
+ *   <li>{@link edu.pa20.Move#getDestination <em>Destination</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa20.Pa20Package#getMove()
+ * @model kind="class"
+ * @generated
+ */
+public class Move extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getSource() <em>Source</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getSource()
+   * @generated
+   * @ordered
+   */
+  protected Place source;
+
+  /**
+   * The cached value of the '{@link #getDestination() <em>Destination</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getDestination()
+   * @generated
+   * @ordered
+   */
+  protected Place destination;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Move()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa20Package.Literals.MOVE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Source</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Source</em>' reference.
+   * @see #setSource(Place)
+   * @see edu.pa20.Pa20Package#getMove_Source()
+   * @model required="true"
+   * @generated
+   */
+  public Place getSource()
+  {
+    if (source != null && source.eIsProxy())
+    {
+      InternalEObject oldSource = source;
+      source = (Place)eResolveProxy(oldSource);
+      if (source != oldSource)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa20Package.MOVE__SOURCE, oldSource, source));
+      }
+    }
+    return source;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public Place basicGetSource()
+  {
+    return source;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Move#getSource <em>Source</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newSource the new value of the '<em>Source</em>' reference.
+   * @see #getSource()
+   * @generated
+   */
+  public void setSource(Place newSource)
+  {
+    Place oldSource = source;
+    source = newSource;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.MOVE__SOURCE, oldSource, source));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Destination</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Destination</em>' reference.
+   * @see #setDestination(Place)
+   * @see edu.pa20.Pa20Package#getMove_Destination()
+   * @model required="true"
+   * @generated
+   */
+  public Place getDestination()
+  {
+    if (destination != null && destination.eIsProxy())
+    {
+      InternalEObject oldDestination = destination;
+      destination = (Place)eResolveProxy(oldDestination);
+      if (destination != oldDestination)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa20Package.MOVE__DESTINATION, oldDestination, destination));
+      }
+    }
+    return destination;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public Place basicGetDestination()
+  {
+    return destination;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa20.Move#getDestination <em>Destination</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newDestination the new value of the '<em>Destination</em>' reference.
+   * @see #getDestination()
+   * @generated
+   */
+  public void setDestination(Place newDestination)
+  {
+    Place oldDestination = destination;
+    destination = newDestination;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa20Package.MOVE__DESTINATION, oldDestination, destination));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public Move clone()
+  {
+    // TODO: implement this method
+    // Ensure that you remove @generated or mark it @generated NOT
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public boolean equal(final Object o)
+  {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Move move = (Move) o;
+    
+    // 1. Manually compare Source coordinates (null-safe)
+    Place s1 = this.getSource();
+    Place s2 = move.getSource();
+    boolean sourceEq = (s1 == s2) || 
+                       (s1 != null && s2 != null && s1.getX() == s2.getX() && s1.getY() == s2.getY());
+    
+    // 2. Manually compare Destination coordinates (null-safe)
+    Place d1 = this.getDestination();
+    Place d2 = move.getDestination();
+    boolean destEq = (d1 == d2) || 
+                     (d1 != null && d2 != null && d1.getX() == d2.getX() && d1.getY() == d2.getY());
+    
+    return sourceEq && destEq;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.MOVE__SOURCE:
+        if (resolve) return getSource();
+        return basicGetSource();
+      case Pa20Package.MOVE__DESTINATION:
+        if (resolve) return getDestination();
+        return basicGetDestination();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.MOVE__SOURCE:
+        setSource((Place)newValue);
+        return;
+      case Pa20Package.MOVE__DESTINATION:
+        setDestination((Place)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.MOVE__SOURCE:
+        setSource((Place)null);
+        return;
+      case Pa20Package.MOVE__DESTINATION:
+        setDestination((Place)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa20Package.MOVE__SOURCE:
+        return source != null;
+      case Pa20Package.MOVE__DESTINATION:
+        return destination != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Move
+===== Color =====
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa20;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import org.eclipse.emf.common.util.Enumerator;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the literals of the enumeration '<em><b>Color</b></em>',
+ * and utility methods for working with them.
+ * <!-- end-user-doc -->
+ * @see edu.pa20.Pa20Package#getColor()
+ * @model
+ * @generated
+ */
+public enum Color implements Enumerator
+{
+  /**
+   * The '<em><b>DEFAULT</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #DEFAULT_VALUE
+   * @generated
+   * @ordered
+   */
+  DEFAULT(0, "DEFAULT", "DEFAULT"),
+
+  /**
+   * The '<em><b>BLACK</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #BLACK_VALUE
+   * @generated
+   * @ordered
+   */
+  BLACK(1, "BLACK", "BLACK"),
+
+  /**
+   * The '<em><b>RED</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #RED_VALUE
+   * @generated
+   * @ordered
+   */
+  RED(2, "RED", "RED"),
+
+  /**
+   * The '<em><b>GREEN</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #GREEN_VALUE
+   * @generated
+   * @ordered
+   */
+  GREEN(3, "GREEN", "GREEN"),
+
+  /**
+   * The '<em><b>YELLOW</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #YELLOW_VALUE
+   * @generated
+   * @ordered
+   */
+  YELLOW(4, "YELLOW", "YELLOW"),
+
+  /**
+   * The '<em><b>BLUE</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #BLUE_VALUE
+   * @generated
+   * @ordered
+   */
+  BLUE(5, "BLUE", "BLUE"),
+
+  /**
+   * The '<em><b>PURPLE</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #PURPLE_VALUE
+   * @generated
+   * @ordered
+   */
+  PURPLE(6, "PURPLE", "PURPLE"),
+
+  /**
+   * The '<em><b>CYAN</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #CYAN_VALUE
+   * @generated
+   * @ordered
+   */
+  CYAN(7, "CYAN", "CYAN"),
+
+  /**
+   * The '<em><b>WHITE</b></em>' literal object.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #WHITE_VALUE
+   * @generated
+   * @ordered
+   */
+  WHITE(8, "WHITE", "WHITE");
+
+  /**
+   * The '<em><b>DEFAULT</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #DEFAULT
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int DEFAULT_VALUE = 0;
+
+  /**
+   * The '<em><b>BLACK</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #BLACK
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int BLACK_VALUE = 1;
+
+  /**
+   * The '<em><b>RED</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #RED
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int RED_VALUE = 2;
+
+  /**
+   * The '<em><b>GREEN</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #GREEN
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int GREEN_VALUE = 3;
+
+  /**
+   * The '<em><b>YELLOW</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #YELLOW
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int YELLOW_VALUE = 4;
+
+  /**
+   * The '<em><b>BLUE</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #BLUE
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int BLUE_VALUE = 5;
+
+  /**
+   * The '<em><b>PURPLE</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #PURPLE
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int PURPLE_VALUE = 6;
+
+  /**
+   * The '<em><b>CYAN</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #CYAN
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int CYAN_VALUE = 7;
+
+  /**
+   * The '<em><b>WHITE</b></em>' literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #WHITE
+   * @model
+   * @generated
+   * @ordered
+   */
+  public static final int WHITE_VALUE = 8;
+
+  /**
+   * An array of all the '<em><b>Color</b></em>' enumerators.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  private static final Color[] VALUES_ARRAY =
+    new Color[]
+    {
+      DEFAULT,
+      BLACK,
+      RED,
+      GREEN,
+      YELLOW,
+      BLUE,
+      PURPLE,
+      CYAN,
+      WHITE,
+    };
+
+  /**
+   * A public read-only list of all the '<em><b>Color</b></em>' enumerators.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public static final List<Color> VALUES = Collections.unmodifiableList(Arrays.asList(VALUES_ARRAY));
+
+  /**
+   * Returns the '<em><b>Color</b></em>' literal with the specified literal value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param literal the literal.
+   * @return the matching enumerator or <code>null</code>.
+   * @generated
+   */
+  public static Color get(String literal)
+  {
+    for (int i = 0; i < VALUES_ARRAY.length; ++i)
+    {
+      Color result = VALUES_ARRAY[i];
+      if (result.toString().equals(literal))
+      {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Returns the '<em><b>Color</b></em>' literal with the specified name.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param name the name.
+   * @return the matching enumerator or <code>null</code>.
+   * @generated
+   */
+  public static Color getByName(String name)
+  {
+    for (int i = 0; i < VALUES_ARRAY.length; ++i)
+    {
+      Color result = VALUES_ARRAY[i];
+      if (result.getName().equals(name))
+      {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Returns the '<em><b>Color</b></em>' literal with the specified integer value.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param value the integer value.
+   * @return the matching enumerator or <code>null</code>.
+   * @generated
+   */
+  public static Color get(int value)
+  {
+    switch (value)
+    {
+      case DEFAULT_VALUE: return DEFAULT;
+      case BLACK_VALUE: return BLACK;
+      case RED_VALUE: return RED;
+      case GREEN_VALUE: return GREEN;
+      case YELLOW_VALUE: return YELLOW;
+      case BLUE_VALUE: return BLUE;
+      case PURPLE_VALUE: return PURPLE;
+      case CYAN_VALUE: return CYAN;
+      case WHITE_VALUE: return WHITE;
+    }
+    return null;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  private final int value;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  private final String name;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  private final String literal;
+
+  /**
+   * Only this class can construct instances.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  private Color(int value, String name, String literal)
+  {
+    this.value = value;
+    this.name = name;
+    this.literal = literal;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public int getValue()
+  {
+    return value;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String getName()
+  {
+    return name;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String getLiteral()
+  {
+    return literal;
+  }
+
+  /**
+   * Returns the literal value of the enumerator, which is its string representation.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    return literal;
+  }
+  
+} //Color
+===== MoveRecord =====
+package edu.pa20;
+
+import java.util.StringJoiner;
+
+/**
+ * 适配 EMF 体系的 MoveRecord 数据载体类
+ */
+public class MoveRecord implements Cloneable {
+    private Player player;
+    private Move move;
+
+    public MoveRecord(Player player, Move move) {
+        this.player = player;
+        this.move = move;
+    }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    public Move getMove() {
+        return move;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        MoveRecord that = (MoveRecord) o;
+        
+        // 安全调用 EMF 对象的 equals（我们在 Ecore 中已经为其注入了穿透校验的逻辑）
+        boolean playerEq = (player == null ? that.player == null : player.equals(that.player));
+        boolean moveEq = (move == null ? that.move == null : move.equals(that.move));
+        
+        return playerEq && moveEq;
+    }
+
+    @Override
+    public MoveRecord clone() throws CloneNotSupportedException {
+        MoveRecord cloned = (MoveRecord) super.clone();
+        
+        // 安全调用 EMF 对象的 clone（我们在 Ecore 中已经使用 EcoreUtil.copy 进行了底层替换）
+        if (this.player != null) {
+            cloned.player = this.player.clone();
+        }
+        if (this.move != null) {
+            cloned.move = this.move.clone();
+        }
+        return cloned;
+    }
+
+    @Override
+    public String toString() {
+        return new StringJoiner(", ", MoveRecord.class.getSimpleName() + "[", "]")
+                .add("player=" + (player != null ? player.getName() : "null")) // 适配 EMF Getter
+                .add("move=" + (move != null ? move.toString() : "null"))
+                .toString();
+    }
+}===== InvalidConfigurationError =====
+package edu.pa20;
+
+public class InvalidConfigurationError extends Error {
+    public InvalidConfigurationError(String message) {
+        super(message);
+    }
+}
+[0m
+[0m$ [0mgrep -n "public .* create\|getInstance\|eINSTANCE" skeleton/edu/pa20/Pa20Factory.java | head -80
+31:  public static final Pa20Factory eINSTANCE = init();
+73:  public EObject create(EClass eClass)
+104:  public Object createFromString(EDataType eDataType, String initialValue)
+141:  public Place createPlace()
+152:  public Move createMove()
+163:  public Configuration createConfiguration()
+174:  public JesonMor createJesonMor()
+185:  public ConsolePlayer createConsolePlayer()
+196:  public RandomPlayer createRandomPlayer()
+207:  public Knight createKnight()
+218:  public Archer createArcher()
+229:  public VacantRule createVacantRule()
+240:  public OutOfBoundaryRule createOutOfBoundaryRule()
+251:  public OccupiedRule createOccupiedRule()
+262:  public NilMoveRule createNilMoveRule()
+273:  public KnightMoveRule createKnightMoveRule()
+284:  public KnightBlockRule createKnightBlockRule()
+295:  public FirstNMovesProtectionRule createFirstNMovesProtectionRule()
+306:  public ArcherMoveRule createArcherMoveRule()
+317:  public Color createColorFromString(EDataType eDataType, String initialValue)
+339:  public Piece[][] createPieceArray2DFromString(EDataType eDataType, String initialValue)
+373:    return Pa20Package.eINSTANCE;
+[0m
+[0m$ [0mls -la test; echo "--- lib ---"; ls /workspace/lib | head -50
+total 8
+drwxr-xr-x 2 root root 4096 Dec 24 05:58 .
+drwxr-xr-x 4 root root 4096 Dec 24 05:58 ..
+--- lib ---
+byte-buddy-1.12.13.jar
+byte-buddy-agent-1.12.13.jar
+hamcrest-core-1.3.jar
+junit-4.13.2.jar
+junit-platform-console-standalone-1.13.3.jar
+mockito-core-4.11.0.jar
+objenesis-2.6.jar
+org.eclipse.emf.common_2.44.0.v20251025-0946.jar
+org.eclipse.emf.ecore_2.41.0.v20251025-0946.jar
+org.eclipse.emf.ecore.xmi_2.39.0.v20250910-1205.jar
+[0m
+[0m$ [0mmkdir -p test/edu/pa20
+cat > test/edu/pa20/TestFixtures.java <<'EOF'
+package edu.pa20;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+
+public final class TestFixtures {
+
+    public static final Pa20Factory F = Pa20Factory.eINSTANCE;
+
+    private TestFixtures() {
+    }
+
+    public static Player player(String name, Color color) {
+        ConsolePlayer p = F.createConsolePlayer();
+        p.setName(name);
+        p.setColor(color);
+        return p;
+    }
+
+    public static Configuration configuration(int size, int protection, Player p1, Player p2) {
+        Configuration c = F.createConfiguration();
+        EList<Player> players = new BasicEList<Player>();
+        players.add(p1);
+        players.add(p2);
+        c.InitConfiguration(size, players, protection);
+        return c;
+    }
+
+    public static JesonMor game(int size, int protection, Player p1, Player p2) {
+        JesonMor g = F.createJesonMor();
+        g.setConfiguration(configuration(size, protection, p1, p2));
+        g.setBoard(new Piece[size][size]);
+        g.setCurrentPlayer(p1);
+        return g;
+    }
+
+    public static Piece[][] copyBoard(Piece[][] src, int size) {
+        Piece[][] dst = new Piece[size][size];
+        if (src != null) {
+            for (int x = 0; x < size; x++) {
+                for (int y = 0; y < size; y++) {
+                    dst[x][y] = src[x][y];
+                }
+            }
+        }
+        return dst;
+    }
+
+    public static JesonMor gameFromConfiguration(Configuration c) {
+        JesonMor g = F.createJesonMor();
+        g.setConfiguration(c);
+        g.setBoard(copyBoard(c.getInitialBoard(), c.getSize()));
+        if (c.getPlayers() != null && !c.getPlayers().isEmpty()) {
+            g.setCurrentPlayer(c.getPlayers().get(0));
+        }
+        return g;
+    }
+
+    public static Place place(int x, int y) {
+        Place p = F.createPlace();
+        p.setX(x);
+        p.setY(y);
+        return p;
+    }
+
+    public static Move move(int sx, int sy, int dx, int dy) {
+        Move m = F.createMove();
+        m.setSource(place(sx, sy));
+        m.setDestination(place(dx, dy));
+        return m;
+    }
+
+    public static <T extends Piece> T owned(T piece, Player owner) {
+        piece.setPlayer(owner);
+        return piece;
+    }
+
+    public static <T extends Piece> T put(Piece[][] board, T piece, int x, int y) {
+        board[x][y] = piece;
+        return piece;
+    }
+
+    public static boolean containsMove(EList<Move> moves, int sx, int sy, int dx, int dy) {
+        if (moves == null) {
+            return false;
+        }
+        for (Move m : moves) {
+            if (sameMove(m, sx, sy, dx, dy)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean sameMove(Move m, int sx, int sy, int dx, int dy) {
+        if (m == null || m.getSource() == null || m.getDestination() == null) {
+            return false;
+        }
+        return m.getSource().getX() == sx
+                && m.getSource().getY() == sy
+                && m.getDestination().getX() == dx
+                && m.getDestination().getY() == dy;
+    }
+
+    public static boolean hasMoveEqualTo(Move expected, Move actual) {
+        if (expected == null || actual == null) {
+            return false;
+        }
+        return sameMove(actual,
+                expected.getSource().getX(), expected.getSource().getY(),
+                expected.getDestination().getX(), expected.getDestination().getY());
+    }
+}
+EOF
+
+cat > test/edu/pa20/PieceTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class PieceTest {
+
+    @Test
+    void knightLabelIsK() {
+        Piece piece = TestFixtures.F.createKnight();
+        assertEquals('K', piece.getLabel());
+    }
+
+    @Test
+    void archerLabelIsA() {
+        Piece piece = TestFixtures.F.createArcher();
+        assertEquals('A', piece.getLabel());
+    }
+
+    @Test
+    void getAvailableMovesDispatchesToConcreteKnight() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+
+        Piece piece = knight;
+        EList<Move> moves = piece.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertEquals(8, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 1));
+    }
+
+    @Test
+    void getAvailableMovesDispatchesToConcreteArcher() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), archer, 2, 2);
+
+        Piece piece = archer;
+        EList<Move> moves = piece.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertEquals(8, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 4));
+    }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcat > test/edu/pa20/KnightTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class KnightTest {
+
+    @Test
+    void knightAtCenterOnEmptyBoardHasEightMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertEquals(8, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 3));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 0));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 3, 0));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 3, 4));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 3));
+    }
+
+    @Test
+    void knightAtCornerHasTwoMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 0, 0);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(0, 0));
+
+        assertNotNull(moves);
+        assertEquals(2, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 0, 0, 1, 2));
+        assertTrue(TestFixtures.containsMove(moves, 0, 0, 2, 1));
+    }
+
+    @Test
+    void blockingPieceRemovesBlockedKnightMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer blocker = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+        TestFixtures.put(game.getBoard(), blocker, 2, 3);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertEquals(6, moves.size());
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 3, 4));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 3));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 0));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 3, 0));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 3));
+    }
+
+    @Test
+    void friendlyDestinationIsExcludedFromKnightMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer friendly = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+        TestFixtures.put(game.getBoard(), friendly, 1, 4);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertEquals(7, moves.size());
+    }
+
+    @Test
+    void enemyDestinationIsAllowedWhenProtectionOver() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+        TestFixtures.put(game.getBoard(), enemy, 1, 4);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertEquals(8, moves.size());
+    }
+
+    @Test
+    void enemyDestinationIsExcludedDuringProtection() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 2, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 2, 2);
+        TestFixtures.put(game.getBoard(), enemy, 1, 4);
+
+        EList<Move> moves = knight.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 1, 4));
+        assertEquals(7, moves.size());
+    }
+}
+EOF
+
+cat > test/edu/pa20/ArcherTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class ArcherTest {
+
+    @Test
+    void archerAtCenterOnEmptyBoardHasOrthogonalMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), archer, 2, 2);
+
+        EList<Move> moves = archer.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertEquals(8, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 3, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 4, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 0));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 3));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 4));
+    }
+
+    @Test
+    void archerCannotCaptureWithoutScreenOrCaptureFriendly() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Knight friendly = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), archer, 2, 2);
+        TestFixtures.put(game.getBoard(), enemy, 0, 2);
+        TestFixtures.put(game.getBoard(), friendly, 4, 2);
+
+        EList<Move> moves = archer.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 4, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 1, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 3, 2));
+        assertEquals(6, moves.size());
+    }
+
+    @Test
+    void archerCanCaptureEnemyWithExactlyOneScreen() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Knight screen = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), archer, 2, 2);
+        TestFixtures.put(game.getBoard(), screen, 1, 2);
+        TestFixtures.put(game.getBoard(), enemy, 0, 2);
+
+        EList<Move> moves = archer.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 1, 2));
+    }
+
+    @Test
+    void archerCannotCaptureWithTwoScreens() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight screen1 = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight screen2 = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 0, 0);
+        TestFixtures.put(game.getBoard(), screen1, 1, 0);
+        TestFixtures.put(game.getBoard(), screen2, 2, 0);
+        TestFixtures.put(game.getBoard(), enemy, 3, 0);
+
+        EList<Move> moves = archer.getAvailableMoves(game, TestFixtures.place(0, 0));
+
+        assertNotNull(moves);
+        assertFalse(TestFixtures.containsMove(moves, 0, 0, 3, 0));
+    }
+
+    @Test
+    void archerCaptureIsExcludedDuringProtection() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 2, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Knight screen = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), archer, 2, 2);
+        TestFixtures.put(game.getBoard(), screen, 1, 2);
+        TestFixtures.put(game.getBoard(), enemy, 0, 2);
+
+        EList<Move> moves = archer.getAvailableMoves(game, TestFixtures.place(2, 2));
+
+        assertNotNull(moves);
+        assertFalse(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+    }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcat > test/edu/pa20/OutOfBoundaryRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class OutOfBoundaryRuleTest {
+
+    @Test
+    void moveInsideBoardIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        OutOfBoundaryRule rule = TestFixtures.F.createOutOfBoundaryRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 4, 4)));
+        assertTrue(rule.validate(game, TestFixtures.move(2, 2, 0, 4)));
+    }
+
+    @Test
+    void destinationOutsideBoardIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        OutOfBoundaryRule rule = TestFixtures.F.createOutOfBoundaryRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 5, 1)));
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, -1)));
+    }
+
+    @Test
+    void sourceOutsideBoardIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        OutOfBoundaryRule rule = TestFixtures.F.createOutOfBoundaryRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(-1, 0, 2, 2)));
+        assertFalse(rule.validate(game, TestFixtures.move(5, 0, 2, 2)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/NilMoveRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class NilMoveRuleTest {
+
+    @Test
+    void moveWithDifferentSourceAndDestinationIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        NilMoveRule rule = TestFixtures.F.createNilMoveRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 0)));
+        assertTrue(rule.validate(game, TestFixtures.move(2, 2, 3, 3)));
+    }
+
+    @Test
+    void moveWithSameSourceAndDestinationIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        NilMoveRule rule = TestFixtures.F.createNilMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(2, 2, 2, 2)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/OccupiedRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class OccupiedRuleTest {
+
+    @Test
+    void emptyDestinationIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 0, 0);
+        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void opponentDestinationIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer opponent = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        TestFixtures.put(game.getBoard(), opponent, 1, 2);
+        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void friendlyDestinationIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer friendly = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        TestFixtures.put(game.getBoard(), friendly, 1, 2);
+        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/VacantRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class VacantRuleTest {
+
+    @Test
+    void sourceWithPieceAndEmptyDestinationIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 0, 0);
+        VacantRule rule = TestFixtures.F.createVacantRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void sourceWithoutPieceIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), enemy, 1, 2);
+        VacantRule rule = TestFixtures.F.createVacantRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/KnightMoveRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class KnightMoveRuleTest {
+
+    @Test
+    void lShapedMovesAreValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        KnightMoveRule rule = TestFixtures.F.createKnightMoveRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 2, 1)));
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 1, 2)));
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 4, 5)));
+    }
+
+    @Test
+    void nonLShapedMovesAreInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        KnightMoveRule rule = TestFixtures.F.createKnightMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 0, 1)));
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 1)));
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 3, 1)));
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 2, 2)));
+    }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcat > test/edu/pa20/KnightBlockRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class KnightBlockRuleTest {
+
+    @Test
+    void unblockedKnightMoveIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), knight, 3, 3);
+        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 2, 5)));
+    }
+
+    @Test
+    void blockingSquareOnHorizontalTwoAxisIsDetected() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer blocker = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 3, 3);
+        TestFixtures.put(game.getBoard(), blocker, 4, 3);
+        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
+        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 5, 2)));
+    }
+
+    @Test
+    void blockingSquareOnVerticalTwoAxisIsDetected() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer blocker = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 3, 3);
+        TestFixtures.put(game.getBoard(), blocker, 3, 4);
+        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 2, 5)));
+        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 4, 5)));
+        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/FirstNMovesProtectionRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class FirstNMovesProtectionRuleTest {
+
+    @Test
+    void captureDuringProtectionIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 3, p1, p2);
+        game.setNumMoves(1);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        TestFixtures.put(game.getBoard(), enemy, 1, 2);
+        FirstNMovesProtectionRule rule = TestFixtures.F.createFirstNMovesProtectionRule();
+        rule.setNumProtectedMoves(3);
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void nonCapturingMoveDuringProtectionIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 3, p1, p2);
+        game.setNumMoves(1);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        FirstNMovesProtectionRule rule = TestFixtures.F.createFirstNMovesProtectionRule();
+        rule.setNumProtectedMoves(3);
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void captureAfterProtectionIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 3, p1, p2);
+        game.setNumMoves(3);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        TestFixtures.put(game.getBoard(), enemy, 1, 2);
+        FirstNMovesProtectionRule rule = TestFixtures.F.createFirstNMovesProtectionRule();
+        rule.setNumProtectedMoves(3);
+
+        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+
+    @Test
+    void protectionBoundaryIsStrict() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 3, p1, p2);
+        game.setNumMoves(2);
+        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), mine, 0, 0);
+        TestFixtures.put(game.getBoard(), enemy, 1, 2);
+        FirstNMovesProtectionRule rule = TestFixtures.F.createFirstNMovesProtectionRule();
+        rule.setNumProtectedMoves(3);
+
+        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    }
+}
+EOF
+
+cat > test/edu/pa20/ArcherMoveRuleTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+public class ArcherMoveRuleTest {
+
+    @Test
+    void clearOrthogonalNonCaptureMoveIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(1, 1, 5, 1)));
+        assertTrue(rule.validate(game, TestFixtures.move(1, 1, 1, 5)));
+    }
+
+    @Test
+    void nonOrthogonalMoveIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(1, 1, 3, 3)));
+        assertFalse(rule.validate(game, TestFixtures.move(1, 1, 2, 3)));
+    }
+
+    @Test
+    void blockedNonCaptureMoveIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight blocker = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        TestFixtures.put(game.getBoard(), blocker, 3, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(1, 1, 5, 1)));
+    }
+
+    @Test
+    void captureWithoutScreenIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        TestFixtures.put(game.getBoard(), enemy, 5, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(1, 1, 5, 1)));
+    }
+
+    @Test
+    void captureWithExactlyOneScreenIsValid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight screen = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        TestFixtures.put(game.getBoard(), screen, 3, 1);
+        TestFixtures.put(game.getBoard(), enemy, 5, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertTrue(rule.validate(game, TestFixtures.move(1, 1, 5, 1)));
+    }
+
+    @Test
+    void captureWithTwoScreensIsInvalid() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(7, 0, p1, p2);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight screen1 = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight screen2 = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 1, 1);
+        TestFixtures.put(game.getBoard(), screen1, 3, 1);
+        TestFixtures.put(game.getBoard(), screen2, 4, 1);
+        TestFixtures.put(game.getBoard(), enemy, 5, 1);
+        ArcherMoveRule rule = TestFixtures.F.createArcherMoveRule();
+
+        assertFalse(rule.validate(game, TestFixtures.move(1, 1, 5, 1)));
+    }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcat > test/edu/pa20/JesonMorTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class JesonMorTest {
+
+    private static class CentralExitPlayer extends Player {
+        Move chosen;
+
+        @Override
+        public Move nextMove(Game game, EList<Move> availableMoves) {
+            Place central = game.getCentralPlace();
+            for (Move m : availableMoves) {
+                boolean fromCentral = m.getSource().getX() == central.getX()
+                        && m.getSource().getY() == central.getY();
+                boolean toCentral = m.getDestination().getX() == central.getX()
+                        && m.getDestination().getY() == central.getY();
+                if (fromCentral && !toCentral) {
+                    chosen = m;
+                    return m;
+                }
+            }
+            if (availableMoves.isEmpty()) {
+                return null;
+            }
+            chosen = availableMoves.get(0);
+            return chosen;
+        }
+    }
+
+    @Test
+    void movePieceMovesPieceAndClearsSource() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Piece knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Piece other = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        TestFixtures.put(game.getBoard(), knight, 1, 1);
+        TestFixtures.put(game.getBoard(), other, 3, 3);
+
+        game.movePiece(TestFixtures.move(1, 1, 2, 3));
+
+        assertNull(game.getBoard()[1][1]);
+        assertSame(knight, game.getBoard()[2][3]);
+        assertSame(other, game.getBoard()[3][3]);
+    }
+
+    @Test
+    void movePieceOverwritesDestinationOnCapture() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Piece archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Piece enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), archer, 0, 0);
+        TestFixtures.put(game.getBoard(), enemy, 2, 0);
+
+        game.movePiece(TestFixtures.move(0, 0, 2, 0));
+
+        assertNull(game.getBoard()[0][0]);
+        assertSame(archer, game.getBoard()[2][0]);
+    }
+
+    @Test
+    void updateScoreAddsManhattanDistance() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        p1.setScore(10);
+        p2.setScore(4);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Piece piece = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+
+        game.updateScore(p1, piece, TestFixtures.move(0, 0, 2, 1));
+
+        assertEquals(13, p1.getScore());
+        assertEquals(4, p2.getScore());
+    }
+
+    @Test
+    void updateScoreAccumulatesOverMultipleMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Piece piece = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+
+        game.updateScore(p1, piece, TestFixtures.move(1, 2, 1, 5));
+        game.updateScore(p1, piece, TestFixtures.move(1, 5, 4, 5));
+
+        assertEquals(6, p1.getScore());
+    }
+
+    @Test
+    void getAvailableMovesAggregatesAllPlayerPieces() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight k = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer a = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), k, 0, 0);
+        TestFixtures.put(game.getBoard(), a, 2, 2);
+        TestFixtures.put(game.getBoard(), enemy, 4, 4);
+
+        EList<Move> moves = game.getAvailableMoves(p1);
+
+        assertNotNull(moves);
+        assertEquals(10, moves.size());
+        assertTrue(TestFixtures.containsMove(moves, 0, 0, 1, 2));
+        assertTrue(TestFixtures.containsMove(moves, 0, 0, 2, 1));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 0, 2));
+        assertTrue(TestFixtures.containsMove(moves, 2, 2, 2, 4));
+        for (Move m : moves) {
+            assertFalse(m.getSource().getX() == 4 && m.getSource().getY() == 4);
+        }
+    }
+
+    @Test
+    void getAvailableMovesReturnsEmptyWhenPlayerHasNoPieces() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        Knight enemy = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        TestFixtures.put(game.getBoard(), enemy, 2, 2);
+
+        EList<Move> moves = game.getAvailableMoves(p1);
+
+        assertNotNull(moves);
+        assertTrue(moves.isEmpty());
+    }
+
+    @Test
+    void getWinnerReturnsNullDuringProtectionEvenForCentralExit() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 2, p1, p2);
+        game.setNumMoves(1);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight opponent = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(2, 2, 1, 4);
+        TestFixtures.put(game.getBoard(), knight, 1, 4);
+        TestFixtures.put(game.getBoard(), opponent, 4, 4);
+
+        assertNull(game.getWinner(p1, knight, move));
+    }
+
+    @Test
+    void getWinnerReturnsMoverWhenKnightLeavesCentralAfterProtection() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        game.setNumMoves(1);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight opponent = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(2, 2, 1, 4);
+        TestFixtures.put(game.getBoard(), knight, 1, 4);
+        TestFixtures.put(game.getBoard(), opponent, 4, 4);
+
+        assertSame(p1, game.getWinner(p1, knight, move));
+    }
+
+    @Test
+    void getWinnerTriggersAtProtectionBoundary() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 2, p1, p2);
+        game.setNumMoves(2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight opponent = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(2, 2, 1, 4);
+        TestFixtures.put(game.getBoard(), knight, 1, 4);
+        TestFixtures.put(game.getBoard(), opponent, 4, 4);
+
+        assertSame(p1, game.getWinner(p1, knight, move));
+    }
+
+    @Test
+    void getWinnerReturnsNullWhenNonKnightLeavesCentral() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        game.setNumMoves(1);
+        Archer archer = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
+        Knight opponent = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(2, 2, 2, 4);
+        TestFixtures.put(game.getBoard(), archer, 2, 4);
+        TestFixtures.put(game.getBoard(), opponent, 4, 4);
+
+        assertNull(game.getWinner(p1, archer, move));
+    }
+
+    @Test
+    void getWinnerReturnsNullWhenKnightMovesFromNonCentral() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        game.setNumMoves(1);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Knight opponent = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(0, 0, 1, 2);
+        TestFixtures.put(game.getBoard(), knight, 1, 2);
+        TestFixtures.put(game.getBoard(), opponent, 4, 4);
+
+        assertNull(game.getWinner(p1, knight, move));
+    }
+
+    @Test
+    void getWinnerReturnsMoverWhenOpponentHasNoPieces() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        game.setNumMoves(1);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Move move = TestFixtures.move(0, 0, 1, 2);
+        TestFixtures.put(game.getBoard(), knight, 1, 2);
+
+        assertSame(p1, game.getWinner(p1, knight, move));
+    }
+
+    @Test
+    void getWinnerReturnsSecondPlayerWhenFirstOpponentHasNoPieces() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        game.setNumMoves(1);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p2);
+        Move move = TestFixtures.move(0, 0, 1, 2);
+        TestFixtures.put(game.getBoard(), knight, 1, 2);
+
+        assertSame(p2, game.getWinner(p2, knight, move));
+    }
+
+    @Test
+    void startOnDeadlockReturnsHigherScoringPlayer() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        p1.setScore(10);
+        p2.setScore(5);
+        Configuration config = TestFixtures.configuration(5, 0, p1, p2);
+        JesonMor game = TestFixtures.gameFromConfiguration(config);
+
+        assertSame(p1, game.start());
+    }
+
+    @Test
+    void startOnDeadlockReturnsLowerScoringHigherPlayer() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        p1.setScore(2);
+        p2.setScore(9);
+        Configuration config = TestFixtures.configuration(5, 0, p1, p2);
+        JesonMor game = TestFixtures.gameFromConfiguration(config);
+
+        assertSame(p2, game.start());
+    }
+
+    @Test
+    void startOnDeadlockTieReturnsCurrentPlayer() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        p1.setScore(4);
+        p2.setScore(4);
+        Configuration config = TestFixtures.configuration(5, 0, p1, p2);
+        JesonMor game = TestFixtures.gameFromConfiguration(config);
+
+        assertSame(p1, game.start());
+    }
+
+    @Test
+    void startRunsMoveAndReturnsWinner() {
+        CentralExitPlayer p1 = new CentralExitPlayer();
+        p1.setName("P1");
+        p1.setColor(Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        Configuration config = TestFixtures.configuration(5, 0, p1, p2);
+        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
+        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
+        config.addInitialPiece(knight, 2, 2);
+        config.addInitialPiece(enemy, 4, 4);
+        JesonMor game = TestFixtures.gameFromConfiguration(config);
+
+        Player winner = game.start();
+
+        assertSame(p1, winner);
+        assertEquals(1, game.getNumMoves());
+        assertNotNull(p1.chosen);
+        assertSame(knight, game.getBoard()[p1.chosen.getDestination().getX()][p1.chosen.getDestination().getY()]);
+        assertNull(game.getBoard()[2][2]);
+    }
+}
+EOF
+
+cat > test/edu/pa20/ConsolePlayerTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class ConsolePlayerTest {
+
+    private Move runWithInput(ConsolePlayer player, Game game, EList<Move> available, String input) {
+        InputStream original = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
+            return player.nextMove(game, available);
+        } finally {
+            System.setIn(original);
+        }
+    }
+
+    @Test
+    void validInputReturnsMatchingMove() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        ConsolePlayer player = TestFixtures.F.createConsolePlayer();
+        EList<Move> available = new BasicEList<Move>();
+        Move m1 = TestFixtures.move(0, 0, 1, 2);
+        available.add(m1);
+
+        Move result = runWithInput(player, game, available, "a1->b3\n");
+
+        assertNotNull(result);
+        assertTrue(TestFixtures.hasMoveEqualTo(m1, result));
+    }
+
+    @Test
+    void invalidInputsAreRejectedUntilValidMove() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        ConsolePlayer player = TestFixtures.F.createConsolePlayer();
+        EList<Move> available = new BasicEList<Move>();
+        Move m1 = TestFixtures.move(0, 0, 1, 2);
+        available.add(m1);
+
+        Move result = runWithInput(player, game, available,
+                "not-a-move\na1->z9\na1->c3\na1->b3\n");
+
+        assertNotNull(result);
+        assertTrue(TestFixtures.hasMoveEqualTo(m1, result));
+    }
+
+    @Test
+    void selectsSecondMoveWhenItIsEntered() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        ConsolePlayer player = TestFixtures.F.createConsolePlayer();
+        EList<Move> available = new BasicEList<Move>();
+        Move m1 = TestFixtures.move(0, 0, 1, 2);
+        Move m2 = TestFixtures.move(2, 2, 1, 4);
+        available.add(m1);
+        available.add(m2);
+
+        Move result = runWithInput(player, game, available, "c3->b5\n");
+
+        assertNotNull(result);
+        assertTrue(TestFixtures.hasMoveEqualTo(m2, result));
+    }
+}
+EOF
+
+cat > test/edu/pa20/RandomPlayerTest.java <<'EOF'
+package edu.pa20;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.Test;
+
+public class RandomPlayerTest {
+
+    @Test
+    void nextMoveReturnsElementOfAvailableMoves() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        RandomPlayer player = TestFixtures.F.createRandomPlayer();
+        EList<Move> available = new BasicEList<Move>();
+        Move m1 = TestFixtures.move(0, 0, 1, 2);
+        Move m2 = TestFixtures.move(2, 2, 1, 4);
+        available.add(m1);
+        available.add(m2);
+
+        for (int i = 0; i < 20; i++) {
+            Move result = player.nextMove(game, available);
+            assertNotNull(result);
+            assertTrue(TestFixtures.hasMoveEqualTo(m1, result)
+                    || TestFixtures.hasMoveEqualTo(m2, result));
+        }
+    }
+
+    @Test
+    void nextMoveReturnsOnlyAvailableMove() {
+        Player p1 = TestFixtures.player("P1", Color.RED);
+        Player p2 = TestFixtures.player("P2", Color.BLUE);
+        JesonMor game = TestFixtures.game(5, 0, p1, p2);
+        RandomPlayer player = TestFixtures.F.createRandomPlayer();
+        EList<Move> available = new BasicEList<Move>();
+        Move only = TestFixtures.move(1, 1, 2, 3);
+        available.add(only);
+
+        Move result = player.nextMove(game, available);
+
+        assertNotNull(result);
+        assertTrue(TestFixtures.hasMoveEqualTo(only, result));
+    }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mmkdir -p .build/skeleton .build/test && find skeleton -name "*.java" | sort > .build/skeleton.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/skeleton @.build/skeleton.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/skeleton:/workspace/lib/*" -d .build/test @.build/test.args
+(no output)
+[0m
+Compiled successfully (round 1). Generated 14 JUnit 5 test classes under `test/edu/pa20/` covering all 19 target operations, plus `TestFixtures.java` for shared EMF game setup helpers.

@@ -1,0 +1,38 @@
+@startuml
+title Scenario 2: Skip Pipe and Pipe Queue Replenishment
+
+actor Player
+participant Game
+participant PipeQueue
+participant Pipe
+
+Player -> Game : skipPipe()
+Game -> PipeQueue : consume()
+alt queue non-empty
+    PipeQueue -> PipeQueue : remove front pipe
+    loop while pipeQueue.size() < maxGenLength
+        PipeQueue -> PipeQueue : generateNewPipe()
+        PipeQueue -> Pipe : create unfilled random-shape pipe
+        PipeQueue -> PipeQueue : add generated pipe
+    end
+else queue empty
+    PipeQueue -> PipeQueue : no change
+end
+Game -> Game : numOfSteps = numOfSteps + 1
+Game --> Player : void
+
+Player -> PipeQueue : front = peek()
+alt queue non-empty
+    PipeQueue --> Player : front Pipe
+else queue empty
+    PipeQueue --> Player : null
+end
+
+loop while queue.size() < maxGenLength after consume
+    PipeQueue -> PipeQueue : generateNewPipe()
+end
+
+Player -> PipeQueue : undo(pipe)
+PipeQueue -> PipeQueue : insert pipe at index 0
+Note right of PipeQueue : size increases by 1, existing order preserved,\nnot truncated above maxGenLength
+@enduml

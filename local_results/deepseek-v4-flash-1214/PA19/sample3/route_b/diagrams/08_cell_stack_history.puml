@@ -1,0 +1,35 @@
+@startuml
+title 08 Cell Stack History (LIFO)
+
+participant Client
+participant CellStack
+participant FillableCell
+
+Client -> CellStack : push(cell1)
+activate CellStack
+CellStack -> CellStack : stack.add(cell1)
+CellStack -> CellStack : count = count + 1
+CellStack --> Client
+deactivate CellStack
+
+Client -> CellStack : push(cell2)
+activate CellStack
+CellStack -> CellStack : stack.add(cell2)
+CellStack -> CellStack : count = count + 1
+CellStack --> Client
+deactivate CellStack
+
+Client -> CellStack : pop()
+CellStack --> Client : cell2
+note right of CellStack : count is not modified by pop
+
+Client -> CellStack : pop()
+CellStack --> Client : cell1
+
+Client -> CellStack : pop()
+CellStack --> Client : null
+note right of CellStack : empty stack returns null without exception
+
+Client -> CellStack : getUndoCount()
+CellStack --> Client : count
+@enduml

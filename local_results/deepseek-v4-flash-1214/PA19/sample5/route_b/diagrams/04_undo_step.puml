@@ -1,0 +1,30 @@
+@startuml
+title Undo Most Recent Placement
+
+actor Player
+participant Game
+participant CellStack
+participant FillableCell
+participant Map
+participant PipeQueue
+participant Pipe
+
+Player -> Game: undoStep()
+Game -> CellStack: pop()
+alt history is empty
+    CellStack --> Game: null
+    Game --> Player: false
+    note right of Game: game state unchanged
+else history has a placement
+    CellStack --> Game: topCell : FillableCell
+    CellStack -> CellStack: count = count + 1
+    Game -> Map: undo(topCell.getCoord())
+    Map -> FillableCell: setPipe(null)
+    FillableCell --> Map: cell cleared
+    Game -> Pipe: restoredPipe = topCell.getPipe()
+    Game -> PipeQueue: undo(restoredPipe)
+    PipeQueue -> PipeQueue: insert restoredPipe at front (size + 1)
+    Game -> Game: numOfSteps = numOfSteps + 1
+    Game --> Player: true
+end
+@enduml

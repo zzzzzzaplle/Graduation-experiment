@@ -1,0 +1,32 @@
+@startuml
+title Scenario 03: Map placement, undo and win path detection
+
+participant "map : Map" as Map
+participant "pipe : Pipe" as Pipe
+participant "cell : FillableCell" as Cell
+participant "source : TerminationCell" as Source
+participant "sink : TerminationCell" as Sink
+
+== placement validation ==
+Map -> Map : tryPlacePipe(row, col, pipe)
+alt inside playable bounds && cell instanceof FillableCell && pipe == null
+    Map -> Cell : setPipe(pipe)
+    Map --> Map : true
+else wall / termination / occupied / out of bounds
+    Map --> Map : false
+end
+
+== undo placement ==
+Map -> Map : undo(coord)
+Map -> Cell : setPipe(null)
+
+== connected path check ==
+Map -> Source : getPointingTo()
+Map -> Map : BFS from source stepping in pointingTo through mutually connected pipes
+Map -> Sink : reached?
+alt path exists regardless of filled state
+    Map --> Map : true
+else broken or missing pipe
+    Map --> Map : false
+end
+@enduml

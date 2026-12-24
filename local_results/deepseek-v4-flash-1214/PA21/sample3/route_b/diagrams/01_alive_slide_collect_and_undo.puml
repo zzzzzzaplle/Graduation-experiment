@@ -1,0 +1,68 @@
+@startuml
+title Scenario 1: Alive slide collects Gem/ExtraLife and Undo restores board
+
+actor Scenario
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "EntityCell / StopCell" as EC
+participant "MoveStack" as MS
+
+== Alive slide with collection ==
+Scenario -> GC : processMove(Direction.RIGHT)
+activate GC
+GC -> GS : getGameBoardController()
+GS --> GC : new GameBoardController bound to gameBoard
+GC -> GBC : makeMove(Direction.RIGHT)
+activate GBC
+GBC -> GB : getEntityCell1(playerPosition)
+loop slide until wall, boundary, StopCell, or Mine
+  GBC -> GB : getCell2(nextPosition)
+  GBC -> EC : getEntity()
+  alt Gem encountered
+    GBC -> GBC : record position in collectedGems
+  else ExtraLife encountered
+    GBC -> GBC : record position in collectedExtraLives
+  end
+end
+GBC -> EC : setentity(null) on previous cell
+GBC -> EC : setentity(player) on stopping cell
+create participant "Alive" as AL
+GBC -> AL : new with origPosition, newPosition, collected lists
+GBC --> GC : Alive result
+deactivate GBC
+GC -> GS : incrementNumMoves()
+loop for each collected extra life
+  GC -> GS : increaseNumLives(1)
+end
+GC -> MS : push(alive)
+GC --> Scenario : alive
+deactivate GC
+
+== Undo of the latest Alive move ==
+Scenario -> GC : processUndo()
+activate GC
+GC -> GS : getMoveStack()
+GC -> MS : pop()
+alt stack not empty
+  MS --> GC : prevAlive (popCount incremented)
+  GC -> GS : getGameBoardController()
+  GC -> GBC : undoMove(prevAlive)
+  activate GBC
+  GBC -> GB : getEntityCell2(prevAlive.newPosition)
+  GBC -> EC : setentity(null)
+  GBC -> GB : getEntityCell2(prevAlive.origPosition)
+  GBC -> EC : setentity(player)
+  loop for each collected Gem / ExtraLife position
+    GBC -> EC : setentity(new Gem / ExtraLife)
+  end
+  deactivate GBC
+  GC -> GS : decreaseNumLives(collectedExtraLives.size())
+  GC --> Scenario : true
+else stack empty
+  GC --> Scenario : false
+end
+deactivate GC
+note over GC, MS : numMoves is NOT decremented; undo count is MoveStack.popCount
+@enduml

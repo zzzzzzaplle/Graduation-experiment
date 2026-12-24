@@ -1,0 +1,24 @@
+@startuml
+title Scenario 02: start() ends immediately on deadlock during protection phase
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "k2 : Knight" as K2
+
+Tester -> Game : setConfiguration(config(size=3, protection=5))
+Tester -> Game : setBoard(board with only p2 Knight)
+Tester -> Game : setCurrentPlayer(p1)
+Tester -> Game : start()
+
+Game -> Game : getAvailableMoves(p1)
+note right of Game : p1 owns no pieces -> empty move list
+
+alt scores equal
+    Game --> Tester : winner = currentPlayer (p1)
+else p2.score > p1.score
+    Game --> Tester : winner = p2
+end
+note right of Tester : game ends even while numMoves(0) < numMovesProtection(5)\nno move is prompted or executed
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+title Execute Move, Update Score, Evaluate Winner
+
+participant "game : JesonMor" as G
+participant "board : Piece[][]" as B
+participant "currentPlayer : Player" as P
+participant "lastPiece : Piece" as Piece
+participant "lastMove : Move" as Move
+
+note over G : Precondition: lastMove is legal and within board
+G -> B : piece = board[source.x][source.y]
+G -> B : board[destination.x][destination.y] = piece
+G -> B : board[source.x][source.y] = null
+G -> G : numMoves = numMoves + 1
+
+G -> P : updateScore(player, piece, move)
+G -> G : distance = |dst.x-src.x| + |dst.y-src.y|
+G -> P : setScore(getScore() + distance)
+
+alt numMoves < configuration.numMovesProtection
+  G --> G : getWinner returns null (protection active)
+else numMoves >= configuration.numMovesProtection
+  alt lastPiece is Knight and source == centralPlace and destination != centralPlace
+    G --> G : getWinner returns lastPlayer
+  else opponent has no pieces remaining
+    G --> G : getWinner returns lastPlayer
+  else no winning condition
+    G --> G : getWinner returns null
+  end
+end
+@enduml

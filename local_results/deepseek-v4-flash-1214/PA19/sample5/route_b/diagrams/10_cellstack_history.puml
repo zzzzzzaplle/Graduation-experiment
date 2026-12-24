@@ -1,0 +1,29 @@
+@startuml
+title Placement History LIFO and Undo Counter
+
+participant Client
+participant CellStack
+participant FillableCell
+
+Client -> CellStack: push(cellA)
+CellStack -> CellStack: stack.add(cellA)
+note right of CellStack: count unchanged
+Client -> CellStack: push(cellB)
+Client -> CellStack: getUndoCount()
+CellStack --> Client: 0
+
+Client -> CellStack: pop()
+alt stack non-empty
+    CellStack -> CellStack: remove top cellB
+    CellStack -> CellStack: count = count + 1
+    CellStack --> Client: cellB
+else stack empty
+    CellStack --> Client: null
+    note right of CellStack: count unchanged
+end
+
+Client -> CellStack: pop()
+CellStack --> Client: cellA (count becomes 2)
+Client -> CellStack: pop()
+CellStack --> Client: null (count stays 2)
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title Scenario 07: Board queries, Entity ownership and StopCell constraints
+actor Tester
+participant "board : GameBoard" as GB
+participant "cell : EntityCell" as EC
+participant "stop : StopCell" as SC
+participant "gem : Gem" as GM
+participant "player : Player" as PL
+
+Tester -> GB : getRow(1)
+GB --> Tester : EList<Cell> in column order
+Tester -> GB : getCol(2)
+GB --> Tester : EList<Cell> in row order
+Tester -> GB : getCell1(1,2)
+GB --> Tester : EntityCell containing Gem
+Tester -> GB : getCell2(position(1,2))
+GB --> Tester : same Cell
+Tester -> GB : getEntityCell2(1,2)
+GB --> Tester : same EntityCell
+Tester -> GB : getEntityCell1(position(0,0))
+GB --> Tester : null (Wall is not an EntityCell)
+Tester -> GB : getEntityCell2(-1,0)
+GB --> Tester : null (out of bounds)
+Tester -> GB : getEntityCell2(99,99)
+GB --> Tester : null (out of bounds)
+Tester -> GB : getNumGems()
+GB --> Tester : 1
+
+Tester -> EC : setentity(gem)
+EC -> GM : setowner(EC)
+GM --> EC : old owner (null)
+EC --> Tester : previous Entity (null)
+note over EC,GM : EC.entity == gem and gem.owner == EC
+
+Tester -> EC : setentity(null)
+EC -> GM : setowner(null)
+EC --> Tester : previous Entity (gem)
+note over EC,GM : EC.entity == null and gem.owner == null
+
+Tester -> SC : setentity(player)
+SC -> PL : setowner(SC)
+SC --> Tester : previous Entity (null)
+note over SC,PL : StopCell contains Player; player.owner == SC
+
+Tester -> SC : setentity(null)
+SC --> Tester : previous Entity (player)
+note over SC,PL : StopCell empty; player.owner == null
+@enduml

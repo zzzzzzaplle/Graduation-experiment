@@ -1,0 +1,41 @@
+@startuml
+title Scenario 01: start() runs turns until a Knight leaves the central square
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "config : Configuration" as Config
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "k1 : Knight" as K1
+participant "k2 : Knight" as K2
+
+Tester -> Game : setConfiguration(config)
+Tester -> Game : setBoard(copy of config.initialBoard)
+Tester -> Game : setCurrentPlayer(p1)
+Tester -> Game : start()
+
+loop until winner != null
+    Game -> Game : getAvailableMoves(currentPlayer)
+    Game -> Game : currentPlayer.nextMove(game, availableMoves)
+    alt currentPlayer is p1
+        P1 -> P1 : read "a4->c3" / "c3->a2" from stdin
+    else currentPlayer is p2
+        P2 -> P2 : read "e1->d3" from stdin
+    end
+    Game -> Game : movePiece(move)
+    Game -> Game : numMoves = numMoves + 1
+    Game -> Game : updateScore(currentPlayer, piece, move)
+    note right of Game : score += |dx| + |dy|
+    Game -> Game : refreshOutput()
+    Game -> Game : getWinner(lastPlayer, lastPiece, lastMove)
+    alt protection active (numMoves < numMovesProtection)
+        Game --> Game : winner = null
+    else Knight moved off central square (source=center, dest!=center)
+        Game --> Game : winner = lastPlayer
+    end
+    Game -> Game : switch currentPlayer
+end
+
+Game --> Tester : winner (p1)
+note over Tester : numMoves == 3, p1.score == 6, p2.score == 3,\nk1 at (0,1), k2 at (3,2)
+@enduml

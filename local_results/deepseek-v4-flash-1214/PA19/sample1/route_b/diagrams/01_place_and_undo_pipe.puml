@@ -1,0 +1,43 @@
+@startuml
+title Scenario 1: Place a pipe and undo it
+
+actor Player
+participant Game
+participant Map
+participant FillableCell
+participant PipeQueue
+participant CellStack
+
+Player -> Game : placePipe(2, 'B')
+Game -> PipeQueue : peek()
+PipeQueue --> Game : frontPipe
+Game -> Map : tryPlacePipe(2, 2, frontPipe)
+Map -> FillableCell : setPipe(frontPipe)
+Map --> Game : true
+alt placement succeeded
+    Game -> PipeQueue : consume()
+    Game -> CellStack : push(cell)
+    Game -> Game : numOfSteps++
+    Game --> Player : true
+    Player -> FillableCell : toSingleChar()
+    FillableCell --> Player : pipe rendering char
+else placement failed (wall, empty, out of bounds)
+    Game --> Player : false
+    Note right of Game : state unchanged
+end
+
+Player -> Game : undoStep()
+alt history not empty
+    Game -> CellStack : pop()
+    CellStack --> Game : lastCell
+    Game -> Map : undo(lastCell.getCoord())
+    Map -> FillableCell : setPipe(null)
+    Game -> PipeQueue : undo(lastCell.getPipe())
+    Game -> CellStack : count++
+    Game -> Game : numOfSteps++
+    Game --> Player : true
+else history empty
+    Game --> Player : false
+    Note right of Game : state unchanged
+end
+@enduml

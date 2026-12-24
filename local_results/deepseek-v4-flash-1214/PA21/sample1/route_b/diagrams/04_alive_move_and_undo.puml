@@ -1,0 +1,57 @@
+@startuml
+title Scenario 4: Alive move collecting Gem and ExtraLife, then Undo restores state
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getPlayer()
+GameBoardController -> GameBoardController : collect ExtraLife at (1,2) and Gem at (1,3)
+force stop before Wall at (1,4)
+GameBoardController --> GameController : Alive(collectedExtraLives=[(1,2)], collectedGems=[(1,3)])
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : increaseNumLives(collectedExtraLives.size())
+GameController -> GameState : getMoveStack()
+GameState --> GameController : moveStack
+GameController -> MoveStack : push(alive)
+GameController --> Client : alive
+note over Client,GameState : lives 2 -> 3, numMoves 1, hasWon true
+
+Client -> GameController : processUndo()
+GameController -> GameState : getMoveStack()
+GameState --> GameController : moveStack
+alt moveStack is not empty
+  GameController -> MoveStack : pop()
+  MoveStack --> GameController : alive
+  note right of MoveStack : popCount 0 -> 1
+  GameController -> GameBoardController : undoMove(alive)
+  GameBoardController -> GameBoard : restore Player to (1,1)
+  GameBoardController -> GameBoard : restore ExtraLife at (1,2)
+  GameBoardController -> GameBoard : restore Gem at (1,3)
+  GameController -> GameState : decreaseNumLives(collectedExtraLives.size())
+  note right of GameController : lives 3 -> 2, clamped at zero
+  GameController --> Client : true
+else moveStack is empty
+  GameController --> Client : false
+end
+
+Client -> GameState : getNumGems()
+GameState --> Client : 1
+Client -> GameState : hasWon()
+GameState --> Client : false
+Client -> GameState : getScore()
+GameState --> Client : boardSize + 0 - 1 - 2
+
+Client -> GameController : processUndo()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> Client : false
+@enduml

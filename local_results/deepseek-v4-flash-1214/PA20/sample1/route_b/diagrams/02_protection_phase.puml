@@ -1,0 +1,45 @@
+@startuml
+title Protection Phase Blocks Captures and Win Conditions
+
+actor Tester
+participant "config : Configuration" as Config
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "archer : Archer" as Archer
+participant "rule : FirstNMovesProtectionRule" as ProtectRule
+participant "game : JesonMor" as Game
+
+Tester -> Config : InitConfiguration(5, [p1, p2], 2)
+Tester -> Archer : setPlayer(p1)
+Tester -> Config : addInitialPiece(archer, 0, 0)
+Tester -> Config : addInitialPiece(p2Knight, 1, 0)
+Tester -> Config : addInitialPiece(p2Archer, 3, 0)
+Tester -> Game : setConfiguration(config)
+Tester -> Game : setBoard(copy of initialBoard)
+Tester -> Game : setCurrentPlayer(p1)
+
+Tester -> Game : getAvailableMoves(p1)
+Game -> Archer : getAvailableMoves(game, place(0,0))
+note right of Archer : capture (0,0 -> 3,0) rejected during protection
+Archer --> Game : moves excluding (0,0 -> 3,0) and blocked (0,0 -> 2,0)
+Game --> Tester : EList<Move>
+Tester -> Tester : assertFalse(contains(moves, 0,0,3,0))
+
+Tester -> ProtectRule : setNumProtectedMoves(2)
+Tester -> ProtectRule : validate(game, captureMove(0,0 -> 3,0))
+ProtectRule --> Tester : false
+Tester -> ProtectRule : validate(game, quietMove(0,0 -> 0,2))
+ProtectRule --> Tester : true
+Tester -> Game : setNumMoves(2)
+Tester -> ProtectRule : validate(game, captureMove(0,0 -> 3,0))
+ProtectRule --> Tester : true (protection inactive)
+
+Tester -> Game : setNumMoves(0)
+Tester -> Game : getWinner(p1, centerKnight, move(2,2 -> 3,4))
+alt protection active (numMoves < numMovesProtection)
+  Game --> Tester : null
+else protection inactive
+  Tester -> Game : setNumMoves(2)
+  Game --> Tester : p1
+end
+@enduml

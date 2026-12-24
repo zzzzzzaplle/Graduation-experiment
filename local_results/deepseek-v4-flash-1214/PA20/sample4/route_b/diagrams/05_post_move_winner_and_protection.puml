@@ -1,0 +1,33 @@
+@startuml
+title 05 Post-move winner evaluation and protection
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "configuration : Configuration" as Config
+participant "knight : Knight" as Knight
+participant "archer : Archer" as Archer
+participant "move : Move" as Move
+
+Tester -> Game : setBoard(board), setNumMoves(n), setConfiguration(config)
+
+alt numMoves < numMovesProtection (protection active)
+    Tester -> Game : getWinner(lastPlayer, knight, centerLeaveMove)
+    Game -> Config : getNumMovesProtection()
+    Game --> Tester : null
+else protection inactive (numMoves >= numMovesProtection)
+    Tester -> Game : getWinner(lastPlayer, knight, centerLeaveMove)
+    Game -> Config : getCentralPlace()
+    Game --> Tester : lastPlayer (Knight source == center and destination != center)
+end
+
+alt opponent still has pieces on board
+    Tester -> Game : getWinner(lastPlayer, knight, nonCenterMove)
+    Game --> Tester : null
+else opponent has no pieces remaining
+    Tester -> Game : getWinner(lastPlayer, knight, move)
+    Game --> Tester : lastPlayer
+end
+
+Tester -> Game : getWinner(lastPlayer, archer, centerLeaveMove)
+Game --> Tester : null (non-Knight piece leaving center does not win)
+@enduml

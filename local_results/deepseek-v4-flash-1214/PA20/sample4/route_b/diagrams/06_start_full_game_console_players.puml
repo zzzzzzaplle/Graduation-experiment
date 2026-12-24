@@ -1,0 +1,53 @@
+@startuml
+title 06 Start full game with scripted ConsolePlayers
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "System.in" as In
+
+Tester -> In : script "a1->b3\ne5->a5\nb3->a5\n"
+Tester -> Game : setConfiguration(config), setBoard(board), setCurrentPlayer(p1)
+Tester -> Game : start()
+activate Game
+
+Game -> Game : initialize board from configuration initial pieces
+Game -> Game : setCurrentPlayer(firstPlayer)
+loop until winner determined
+    Game -> Game : getAvailableMoves(currentPlayer)
+    alt availableMoves is empty (deadlock)
+        Game -> Game : compare scores, tie goes to currentPlayer
+        Game --> Tester : winner
+    else moves available
+        Game -> P1 : nextMove(game, availableMoves)
+        activate P1
+        P1 -> In : read source->destination line
+        P1 --> Game : valid Move
+        deactivate P1
+        Game -> Game : movePiece(move)
+        Game -> Game : updateScore(currentPlayer, piece, move)
+        Game -> Game : setNumMoves(numMoves + 1)
+        Game -> Game : refreshOutput()
+
+        alt numMoves < numMovesProtection (protection active)
+            Game --> Game : skip post-move win evaluation
+        else numMoves >= numMovesProtection
+            Game -> Game : getWinner(currentPlayer, movedPiece, move)
+            alt Knight left center or opponent has no pieces
+                Game --> Tester : currentPlayer
+            else no win
+                Game --> Game : switch current player
+            end
+        end
+    end
+end
+deactivate Game
+
+note right of Tester
+  Move 1 (P1): Knight a1->b3, numMoves=1, P1 score=3, protected.
+  Move 2 (P2): Archer e5->a5, numMoves=2, P2 score=4, protection ends.
+  Move 3 (P1): Knight b3->a5 captures last P2 piece, numMoves=3,
+               P1 score=6, opponent has no pieces, P1 wins.
+end note
+@enduml

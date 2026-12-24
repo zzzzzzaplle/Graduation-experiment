@@ -1,0 +1,27 @@
+@startuml
+title 07 - Terminal Game Loop with Move, Invalid Input and Exit
+
+participant "TerminalSokobanGame" as Game
+participant "TerminalRenderingEngine" as Render
+participant "TerminalInputEngine" as Input
+participant "GameState" as State
+participant "ActionResult" as Result
+
+Game -> Render : render(state)
+loop while !shouldStop()
+  Game -> Input : fetchAction()
+  Input --> Game : Action
+  Game -> Game : processAction(action)
+  Game -> State : move / undo as required
+  alt action Failed
+    Game -> Render : message(failed reason)
+  else action Undo succeeded
+    Game -> Render : message("Undo Quota: " + quota)
+  else action Exit
+    Game -> Render : message(GAME_EXIT_MESSAGE)
+  end
+  Game -> Render : render(state)
+end
+Game -> Render : final render(state)
+Note right of Game : stops because isExitSpecified is true
+@enduml

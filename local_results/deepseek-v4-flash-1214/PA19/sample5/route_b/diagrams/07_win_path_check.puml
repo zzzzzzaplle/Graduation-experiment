@@ -1,0 +1,27 @@
+@startuml
+title Win Path Check From Source To Sink
+
+participant Client
+participant Game
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+Client -> Game: hasWon()
+Game -> Map: checkPath()
+Map -> TerminationCell: sourceCell.getPointingTo()
+Map -> Map: step out of source in pointing direction
+loop traverse mutually compatible pipe connections
+    Map -> FillableCell: getPipe()
+    Map -> Pipe: getConnections()
+    Map -> Pipe: verify neighbor opposite connection
+end
+alt compatible path reaches sinkCell
+    Map --> Game: true
+else path broken or ends at empty cell
+    Map --> Game: false
+end
+Game --> Client: result
+note right of Map: Pipe.filled flags are ignored
+@enduml

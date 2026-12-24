@@ -29,6 +29,16 @@ def main() -> int:
             if status != "completed":
                 failed += 1
                 print(f"{case}/sample{sample}: {status} ({result.get('stage', 'unknown')}) | {archive}")
+            elif result.get("mode") == "iecoregen-mbtest":
+                ra = result.get("route_a", {})
+                rb = result.get("route_b", {})
+                print(
+                    f"{case}/sample{sample}: mbtest completed | "
+                    f"orig={result.get('original_compile_status', 'unknown')} | "
+                    f"route_a={ra.get('status', 'unknown')} (repair_rounds={ra.get('repair_rounds', 0)}) | "
+                    f"route_b={rb.get('status', 'unknown')} (diagrams={rb.get('diagram_count', 0)}, "
+                    f"repair_rounds={rb.get('repair_rounds', 0)})"
+                )
             elif result.get("opencode_status") == "completed":
                 notes = []
                 if result.get("iecoregen_status") in {"failed", "timeout", "unknown"}:

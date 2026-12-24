@@ -1,0 +1,58 @@
+@startuml
+title Scenario 6: Serializer load -> MoveStack workflow -> process move -> undo -> save
+
+actor Scenario
+participant "GameStateSerializer" as SER
+participant "GameState" as GS
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+participant "GameController" as GC
+participant "GameBoardController" as GBC
+
+== Direct MoveStack operations ==
+Scenario -> MS : isEmpty()
+MS --> Scenario : true
+Scenario -> MS : push(alive1)
+Scenario -> MS : peek()
+MS --> Scenario : alive1 (popCount unchanged)
+Scenario -> MS : push(alive2)
+Scenario -> MS : pop()
+MS --> Scenario : alive2, popCount + 1
+Scenario -> MS : pop()
+MS --> Scenario : alive1, popCount + 1
+Scenario -> MS : isEmpty()
+MS --> Scenario : true
+
+== Serializer load and move processing ==
+Scenario -> SER : loadFrom(BufferedReader)
+SER -> SER : parse rows, cols, lives, cell characters
+SER --> Scenario : GameState with GameBoard
+Scenario -> GB : setPlayer(loadedPlayer)
+Scenario -> GS : setMoveStack(createMoveStack())
+Scenario -> GS : setInitialNumOfGems(count)
+Scenario -> GC : processMove(RIGHT)
+GC -> GS : getGameBoardController()
+GC -> GBC : makeMove(RIGHT)
+GBC -> GB : getCell2(nextPosition)
+GBC --> GC : Alive(collectedGems = [gem])
+GC -> GS : incrementNumMoves()
+GC -> MS : push(alive)
+GC --> Scenario : alive
+Scenario -> GS : hasWon()
+GS --> Scenario : true
+Scenario -> GS : getScore()
+GS --> Scenario : boardSize + collected*10 - moves
+
+== Serializer save after move and after undo ==
+Scenario -> SER : writeTo(state, BufferedWriter)
+SER -> GB : getBoard()
+SER --> Scenario : text with player at new position and empty StopCell ('S')
+Scenario -> GC : processUndo()
+GC -> MS : pop()
+MS --> GC : alive (popCount + 1)
+GC -> GBC : undoMove(alive)
+GBC -> GB : restore player and Gem
+GC --> Scenario : true
+Scenario -> SER : writeTo(state, BufferedWriter)
+SER --> Scenario : original board text restored
+@enduml

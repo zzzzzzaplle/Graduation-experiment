@@ -1,0 +1,36 @@
+@startuml
+title Delay Countdown and Breadth-First Water Flow
+
+participant Client
+participant Game
+participant DelayBar
+participant Map
+participant FillableCell
+participant Pipe
+participant TerminationCell
+
+Client -> Game: updateState()
+Game -> DelayBar: countdown()
+DelayBar -> DelayBar: currentValue = currentValue - 1
+Game -> DelayBar: distance()
+alt currentValue >= 0 (delay not passed below zero)
+    DelayBar --> Game: 0
+    Game -> Map: fillTiles(0) / fillBeginTile()
+    Map -> TerminationCell: sourceCell.setFilled(true)
+    note right of Map: no pipes filled yet
+else currentValue < 0
+    DelayBar --> Game: -currentValue
+    Game -> Map: fillTiles(distance)
+    Map -> TerminationCell: sourceCell.setFilled(true)
+    loop BFS up to distance from source pointingTo
+        Map -> FillableCell: inspect pipe connections
+        Map -> Pipe: getConnections()
+        Map -> Pipe: neighborPipe.setFilled(true)
+        Map -> Map: record coord in filledTiles
+    end
+    opt sink reached via compatible direction
+        Map -> TerminationCell: sinkCell.setFilled(true)
+    end
+end
+Game --> Client: void
+@enduml

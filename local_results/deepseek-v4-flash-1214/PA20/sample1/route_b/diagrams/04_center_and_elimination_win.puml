@@ -1,0 +1,49 @@
+@startuml
+title Center-Square Knight Departure and Opponent Elimination Wins
+
+actor Tester
+participant "config : Configuration" as Config
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "knight : Knight" as Knight
+participant "archer : Archer" as Archer
+participant "game : JesonMor" as Game
+
+alt Knight leaves central square after protection
+  Tester -> Config : InitConfiguration(5, [p1, p2], 1)
+  Tester -> Knight : setPlayer(p1)
+  Tester -> Config : addInitialPiece(knight, 2, 2)
+  Tester -> Config : addInitialPiece(p2Archer, 4, 4)
+  Tester -> Game : setConfiguration(config)
+  Tester -> Game : setBoard(copy of initialBoard)
+  Tester -> Game : setNumMoves(1)
+  Tester -> Game : getWinner(p1, knight, move(2,2 -> 3,4))
+  Game -> Game : check protection active (1 < 1 == false)
+  Game -> Game : lastPiece is Knight AND source is central AND dest is not
+  Game --> Tester : p1
+end
+
+alt Opponent has no pieces remaining after protection
+  Tester -> Config : InitConfiguration(5, [p1, p2], 0)
+  Tester -> Archer : setPlayer(p1)
+  Tester -> Config : addInitialPiece(archer, 0, 0)
+  Tester -> Game : setConfiguration(config)
+  Tester -> Game : setBoard(copy of initialBoard)
+  Tester -> Game : setNumMoves(1)
+  Tester -> Game : getWinner(p1, archer, move(1,0 -> 0,0))
+  Game -> Game : scan board for pieces of p2 (none found)
+  Game --> Tester : p1
+end
+
+alt No win condition holds
+  Tester -> Config : InitConfiguration(5, [p1, p2], 0)
+  Tester -> Archer : setPlayer(p1)
+  Tester -> Config : addInitialPiece(archer, 0, 0)
+  Tester -> Config : addInitialPiece(p2Archer, 4, 4)
+  Tester -> Game : setConfiguration(config)
+  Tester -> Game : setBoard(copy of initialBoard)
+  Tester -> Game : setNumMoves(1)
+  Tester -> Game : getWinner(p1, archer, move(1,0 -> 0,0))
+  Game --> Tester : null
+end
+@enduml

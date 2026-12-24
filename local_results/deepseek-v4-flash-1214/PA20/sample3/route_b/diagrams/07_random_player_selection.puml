@@ -1,0 +1,19 @@
+@startuml
+title Scenario 07: RandomPlayer.nextMove picks an element of availableMoves
+
+actor Tester
+participant "player : RandomPlayer" as Random
+participant "game : JesonMor" as Game
+participant "availableMoves" as Avail
+
+Tester -> Game : setBoard(...)
+Tester -> Avail : add 3 legal moves
+Tester -> Random : nextMove(game, availableMoves)
+activate Random
+Random -> Random : index = random in [0, availableMoves.size())
+Random -> Avail : get(index)
+Avail --> Random : Move
+Random --> Tester : chosen Move
+deactivate Random
+note over Tester : asserted to belong to availableMoves across repeated calls\nwith single element list always returns that element
+@enduml

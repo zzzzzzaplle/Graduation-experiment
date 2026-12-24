@@ -1,0 +1,62 @@
+@startuml
+title 05 Terminal Game Loop
+
+actor User
+participant "TerminalSokobanGame" as TGame
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "AbstractSokobanGame" as Game
+
+TGame -> Render : render(state)
+Render -> State : getBoardHeight()/getBoardWidth()/getEntity(pos)
+Render --> User : initial board lines
+
+loop while !shouldStop()
+    TGame -> Input : fetchAction()
+    Input --> TGame : Action (Up/Down/Left/Right/Undo/Exit/InvalidInput)
+    TGame -> Game : processAction(action)
+    activate Game
+    Game --> TGame : ActionResult
+    deactivate Game
+    alt result is Failed
+        TGame -> Render : message(failed.getReason())
+    else result is Success
+        alt action is Exit
+            TGame -> Render : message(StringResources.GAME_EXIT_MESSAGE)
+        else state.isWin()
+            TGame -> Render : message(StringResources.WIN_MESSAGE)
+        end
+    end
+    TGame -> Render : render(state)
+    Render --> User : updated board lines
+end
+
+note over TGame : Terminates after Exit action or winning state
+
+== Win branch example ==
+User -> Input : "D"
+Input --> TGame : Right(initiator 0)
+TGame -> Game : processAction(Right)
+Game -> State : move + move + checkpoint
+Game --> TGame : Success
+TGame -> State : isWin()
+State --> TGame : true
+TGame -> Render : message(WIN_MESSAGE)
+TGame -> Render : render(state)
+
+== Exit branch example ==
+User -> Input : "exit"
+Input --> TGame : Exit
+TGame -> Game : processAction(Exit)
+Game -> Game : isExitSpecified = true
+Game --> TGame : Success
+TGame -> Render : message(GAME_EXIT_MESSAGE)
+
+== Invalid input branch example ==
+User -> Input : "z"
+Input --> TGame : InvalidInput(initiator -1)
+TGame -> Game : processAction(InvalidInput)
+Game --> TGame : Failed(INVALID_INPUT_MESSAGE)
+TGame -> Render : message(INVALID_INPUT_MESSAGE)
+@enduml

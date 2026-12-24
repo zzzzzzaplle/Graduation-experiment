@@ -1,5 +1,7 @@
 # JUnit 测试流程
 
+关于 MBTest 的 `eval_before/`、`eval_after/`、Agent 输出和归档条件，见 [MBTest 样本归档说明](docs/MBTest归档说明.md)。
+
 这里测试的是**已经归档的 Java 源码**。入口是 [evaluate.py](automation/evaluate.py)；它不会重新运行 iEcoreGen 或 OpenCode。
 
 ## 1. 选结果
@@ -8,10 +10,10 @@
 
 ```python
 TEST_BENCHMARKS = ["PA19", "PA20", "PA21", "PA22"]
-TEST_SAMPLES = [1, 2, 3, 4, 5]
+TEST_SAMPLES = [1, 2, 3]
 ```
 
-脚本会逐个测试这些“题目 × sample”组合。它们控制**评测范围**；
+脚本会逐个测试这些“题目 × sample”组合。请按实际实验设置样本编号，选中的缺失源码会计为失败。
 
 ## 2. 从哪里开始
 
@@ -39,5 +41,7 @@ python automation/evaluate.py --config experiment.yaml --stage final
 
 - `summary-<stage>.csv`：每个样本一行，记录是否编译成功，以及 `passed / total` 等测试数。
 - `pass-at-k-<stage>.csv`：每题一行。`compile@k` 看源码是否编译通过；`pass@k` 只有在该样本**所有测试通过**时才算成功。当前计算 `k=1` 和 `k=3`，即从已测样本中抽取 k 个，至少一个成功的概率。
+- `project-pass-at-k.csv` 按项目和模型分行，并排列出各阶段的样本数、Pass@1 和 Pass@3。每次评测后根据目录内各阶段已有的逐题报告更新。缺少某个项目的阶段数据时，对应单元格留空。
+- `overall-<stage>.csv` 记录各题等权平均后的模型指标。终端也会显示每题和总体的 Pass@1、Pass@3。任一题选中的样本数不足 3 时，该题和总体的 @3 指标留空，终端显示 N/A。
 
 `status=ok` 只表示发现并执行了测试，即使有失败用例也可能是 `ok`；判断测试是否全部通过，应看 `passed`、`total`、`failures` 和 `errors`。缺少归档源码的组合会记为 `missing_sources`。

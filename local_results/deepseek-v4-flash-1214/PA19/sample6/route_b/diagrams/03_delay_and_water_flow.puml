@@ -1,0 +1,37 @@
+@startuml
+title Scenario 3: Delay Countdown and Water Flow Expansion
+
+actor Player
+participant Game
+participant DelayBar
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+Player -> Game : updateState()
+Game -> DelayBar : countdown()
+DelayBar -> DelayBar : currentValue = currentValue - 1
+Game -> DelayBar : d = distance()
+alt d > 0
+    DelayBar --> Game : positive distance
+    Game -> Map : fillTiles(d)
+    Map -> TerminationCell : sourceCell.setFilled(true)
+    loop BFS up to distance d
+        Map -> Pipe : getConnections()
+        Map -> FillableCell : check neighbor pipe mutually connects
+        Map -> Pipe : setFilled(true)
+        Map -> Map : record coordinate in filledTiles once
+        alt neighbor is correctly reached sink
+            Map -> TerminationCell : sinkCell.setFilled(true)
+            Map -> Map : record sink coordinate once
+        end
+    end
+    Map -> Map : prevFilledDistance = d\nprevFilledTiles = count before expansion
+    Map --> Game : void
+else d == 0 (delay still active)
+    DelayBar --> Game : 0
+    Note right of Game : no water-filled cell changes
+end
+Game --> Player : void
+@enduml

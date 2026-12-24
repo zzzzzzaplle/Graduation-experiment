@@ -1,0 +1,54 @@
+@startuml
+title 01 Parse Map and Initialize Game State
+
+actor Client
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "GameState" as State
+participant "Position" as Pos
+
+Client -> Helper : parseGameMap(mapText)
+activate Helper
+Helper -> Map : createGameMap()
+Helper -> Map : setMaxWidth(maxWidth)
+Helper -> Map : setMaxHeight(maxHeight)
+Helper -> Map : setUndoLimit(undoLimit)
+Helper -> Map : getDestinations().addAll(destinations)
+Helper -> Map : setMap(entityMap)
+deactivate Helper
+Helper --> Client : gameMap
+
+Client -> Helper : createGameMap1(maxWidth, maxHeight, destinations, undoLimit)
+Helper --> Client : emptyMap
+
+Client -> Map : putEntity(position, entity)
+Client -> Map : getPlayerIds()
+Map --> Client : sorted unique player IDs
+
+Client -> State : createGameState()
+Client -> State : setUndoQuota(map.getUndoLimit())
+Client -> State : setBoardWidth(map.getMaxWidth())
+Client -> State : setBoardHeight(map.getMaxHeight())
+Client -> State : getDestinations().addAll(map.getDestinations())
+Client -> State : setEntities(new HashMap(map.getMap()))
+Client -> State : setCurrentTransition(createGameStateTransition())
+Client -> State : setHistory(new Stack())
+
+Client -> State : getPlayerPositionById(id)
+State -> State : scan entities for Player with id
+State --> Client : Position or null
+
+Client -> State : getAllPlayerPositions()
+State --> Client : EList<Position> in row-major order
+
+Client -> State : getEntity(position)
+alt position inside board and present
+    State --> Client : Wall / Empty / Player / Box
+else outside board or absent
+    State --> Client : null
+end
+
+Client -> State : isWin()
+State -> State : for each destination check entity is Box
+State --> Client : true iff every destination has a Box
+@enduml

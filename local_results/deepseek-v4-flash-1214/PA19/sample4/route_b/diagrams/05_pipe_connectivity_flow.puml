@@ -1,0 +1,56 @@
+@startuml
+title Connected Path Flow Through Corners and Sink
+
+actor Player
+participant "game : Game" as Game
+participant "map : Map" as Map
+participant "source : TerminationCell" as Src
+participant "p1 : Pipe" as P1
+participant "p2 : Pipe" as P2
+participant "p3 : Pipe" as P3
+participant "p4 : Pipe" as P4
+participant "sink : TerminationCell" as Sink
+
+Player -> Game : placePipe(1, 'B')
+Game -> Map : tryPlacePipe(1, 2, P1)
+note right of Map : BOTTOM_LEFT opens LEFT and DOWN
+Game --> Player : true
+
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+Map --> Game : false
+
+Player -> Game : placePipe(2, 'B')
+Game -> Map : tryPlacePipe(2, 2, P2)
+note right of Map : VERTICAL opens UP and DOWN
+Game --> Player : true
+
+Player -> Game : placePipe(3, 'B')
+Game -> Map : tryPlacePipe(3, 2, P3)
+note right of Map : TOP_RIGHT opens UP and RIGHT
+Game --> Player : true
+
+Player -> Game : placePipe(3, 'C')
+Game -> Map : tryPlacePipe(3, 3, P4)
+note right of Map : HORIZONTAL opens LEFT and RIGHT
+Game --> Player : true
+
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+Map -> Src : pointingTo RIGHT
+Map -> P1 : getConnections() contains LEFT
+Map -> P2 : getConnections() contains UP
+Map -> P3 : getConnections() contains DOWN
+Map -> P4 : getConnections() contains LEFT/RIGHT
+Map -> Sink : pointingTo LEFT
+Map --> Game : true
+Game --> Player : true
+
+loop distance advances
+  Player -> Game : updateState()
+  Game -> Map : fillTiles(delayBar.distance())
+  Map -> Map : breadth-first expansion of mutually connected cells
+end
+
+note right of Sink : eventually filled when path distance is reached
+@enduml

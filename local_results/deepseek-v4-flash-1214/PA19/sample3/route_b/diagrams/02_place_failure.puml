@@ -1,0 +1,32 @@
+@startuml
+title 02 Placement Failure Leaves State Unchanged
+
+actor Player
+participant Game
+participant PipeQueue
+participant Map
+participant FillableCell
+
+Player -> Game : placePipe(row, col)
+activate Game
+Game -> PipeQueue : peek()
+PipeQueue --> Game : frontPipe
+Game -> Map : tryPlacePipe(row, colIndex, frontPipe)
+activate Map
+alt coordinate outside playable area
+    Map --> Game : false
+else target cell is not a FillableCell
+    Map --> Game : false
+else target cell already contains a pipe
+    Map --> Game : false
+else valid empty fillable cell
+    Map -> FillableCell : setPipe(frontPipe)
+    Map --> Game : true
+    Game -> PipeQueue : consume()
+    Game -> Game : setNumOfSteps(numOfSteps + 1)
+end
+deactivate Map
+Game --> Player : result
+deactivate Game
+note over Game : On false: queue, map, history and numOfSteps are unchanged
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+title Scenario 05: Unlimited-lives mode is reported and preserved across moves
+actor Tester
+participant "controller : GameController" as GC
+participant "state : GameState" as GS
+participant "boardController : GameBoardController" as GBC
+participant "board : GameBoard" as GB
+
+Tester -> GS : setNumLives(-1)
+Tester -> GS : hasUnlimitedLives()
+GS --> Tester : true
+Tester -> GS : getnumLives()
+GS --> Tester : Integer.MAX_VALUE
+Tester -> GS : hasLost()
+GS --> Tester : false
+
+alt Dead move in unlimited mode
+  Tester -> GC : processMove(RIGHT)
+  GC -> GBC : makeMove(RIGHT)
+  GBC --> GC : Dead(minePosition=(1,4))
+  GC -> GS : incrementNumMoves()
+  GC -> GS : incrementNumDeaths()
+  GC -> GS : decrementNumLives() [unlimited: no change]
+  GC --> Tester : dead
+  note over GS
+    raw numLives stays -1,
+    getnumLives() == Integer.MAX_VALUE,
+    hasLost() == false,
+    numMoves == 1, numDeaths == 1
+  end note
+else Alive move collecting ExtraLife in unlimited mode
+  Tester -> GC : processMove(RIGHT)
+  GC -> GBC : makeMove(RIGHT)
+  GBC --> GC : Alive(collectedExtraLives=[(1,2)])
+  GC -> GS : incrementNumMoves()
+  GC -> GS : increaseNumLives(1) [unlimited: no change]
+  GC --> Tester : alive
+  Tester -> GC : processUndo()
+  GC -> GS : decreaseNumLives(1) [unlimited: no change]
+  GC --> Tester : true
+  note over GS
+    raw numLives stays -1
+  end note
+end
+@enduml

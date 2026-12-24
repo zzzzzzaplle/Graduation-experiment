@@ -1,0 +1,46 @@
+@startuml
+title 02 Archer movement and screen capture
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "archer : Archer" as Archer
+participant "move : Move" as Move
+participant "boundRule : OutOfBoundaryRule" as Bound
+participant "occupiedRule : OccupiedRule" as Occ
+participant "vacantRule : VacantRule" as Vac
+participant "protectRule : FirstNMovesProtectionRule" as Prot
+participant "archerMoveRule : ArcherMoveRule" as AMove
+
+Tester -> Game : setBoard(board), setConfiguration(config), setNumMoves(n)
+Tester -> Archer : getAvailableMoves(game, source)
+activate Archer
+
+loop every square along the four orthogonal rays from source
+    Archer -> Move : createMove(source, destination)
+    Archer -> Bound : validate(game, move)
+    Archer -> Occ : validate(game, move)
+    Archer -> Vac : validate(game, move)
+    Archer -> Prot : validate(game, move)
+    Archer -> AMove : validate(game, move)
+    alt non-capturing with completely clear path
+        Archer --> Archer : accept move
+    else capturing with exactly one screen piece between endpoints
+        Archer --> Archer : accept move
+    else zero or multiple screens or blocked path or friendly destination
+        Archer --> Archer : reject move
+    end
+end
+
+Archer --> Tester : EList<Move> orthogonalMoves
+deactivate Archer
+
+note right of Tester
+  Verified cases:
+  - clear vertical ray moves accepted
+  - destination blocked by friendly piece rejected
+  - capture with one screen accepted
+  - capture with zero screens rejected
+  - capture with two screens rejected
+  - non-capturing move beyond an occupied square rejected
+end note
+@enduml

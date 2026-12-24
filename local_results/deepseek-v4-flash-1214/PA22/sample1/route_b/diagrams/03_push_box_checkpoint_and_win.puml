@@ -1,0 +1,32 @@
+@startuml
+title 03 - Push Box, Checkpoint, Win Condition and Multi-Player Ownership
+
+participant "TerminalSokobanGame" as Game
+participant "GameState" as State
+participant "GameStateTransition" as Transition
+participant "TerminalRenderingEngine" as Render
+
+Game -> State : getPlayerPositionById(initiator)
+Game -> State : getEntity(boxPosition)
+alt target is own Box and cell behind is Empty
+  Game -> State : move(boxPosition, behindPosition)
+  Note right of State : record box move in currentTransition
+  Game -> State : move(playerPosition, boxPosition)
+  Note right of State : record player move in currentTransition
+  Game -> State : checkpoint()
+  State -> Transition : push previous currentTransition to history
+  State -> State : currentTransition = new empty transition
+  Game --> Game : Success
+else Box belongs to another player, or behind is not Empty
+  Game --> Game : Failed(non-empty reason)
+end
+
+Game -> State : isWin()
+State -> State : every destination has a Box?
+State --> Game : true or false
+Game -> Game : shouldStop()
+Game --> Game : isExitSpecified || state.isWin()
+
+note over Game : Player 1 pushes its own box using its own\ninitiator id; each destination must eventually\nhold a Box for victory.
+Render -> State : render(state)
+@enduml

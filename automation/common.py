@@ -33,6 +33,26 @@ def positive_integer(value: object, key: str) -> int:
     return value
 
 
+def nonnegative_integer(value: object, key: str) -> int:
+    if type(value) is not int or value < 0:
+        raise ValueError(f"{key} must be a non-negative integer")
+    return value
+
+
+VALID_MODES = {"iecoregen", "iecoregen-opencode", "iecoregen-mbtest"}
+
+
+def validate_model_dir(value: object) -> str:
+    # 归档目录只能是 output_root 下的一级目录，reports 留给评估报告。
+    if (not isinstance(value, str) or not value or value != value.strip()
+            or value.endswith(".") or value.casefold() == "reports"
+            or re.search(r'[<>:"/\\|?*\x00-\x1f]', value)
+            or re.fullmatch(r"con|aux|nul|prn|conin\$|conout\$|(?:com|lpt)[1-9¹²³]",
+                            value.partition(".")[0].rstrip(), re.IGNORECASE)):
+        raise ValueError("model_dir must be a single valid directory name other than 'reports'")
+    return value
+
+
 @dataclass(frozen=True)
 class Experiment:
     benchmark_root: Path
@@ -48,9 +68,14 @@ class Experiment:
     opencode_timeout: int
     test_lib: Path | None
     test_timeout: int
+    max_test_repair_iterations: int = 3
+    max_repair_iterations: int = 1
+    model_dir_override: str | None = None
 
     @property
     def model_dir(self) -> str:
+        if self.model_dir_override is not None:
+            return self.model_dir_override
         encoded = quote(self.model, safe="-_.")
         if encoded.endswith("."):
             encoded = encoded.rstrip(".") + "%2E" * (len(encoded) - len(encoded.rstrip(".")))
@@ -70,8 +95,8 @@ def load_experiment(path: Path) -> Experiment:
     if not isinstance(config, dict):
         raise ValueError("experiment.yaml must contain a mapping")
     mode = config.get("mode")
-    if mode not in {"iecoregen", "iecoregen-opencode"}:
-        raise ValueError("mode must be iecoregen or iecoregen-opencode")
+    if mode not in VALID_MODES:
+        raise ValueError("mode must be iecoregen, iecoregen-opencode or iecoregen-mbtest")
     cases = config.get("benchmarks")
     if not isinstance(cases, list) or not cases or any(
         not isinstance(case, str) or not re.fullmatch(r"PA\d+", case) for case in cases
@@ -104,4 +129,7 @@ def load_experiment(path: Path) -> Experiment:
         positive_integer(config.get("opencode_timeout_seconds", 1800), "opencode_timeout_seconds"),
         location("test_lib") if config.get("test_lib") else None,
         positive_integer(config.get("test_timeout_seconds", 600), "test_timeout_seconds"),
+        nonnegative_integer(config.get("max_test_repair_iterations", 3), "max_test_repair_iterations"),
+        nonnegative_integer(config.get("max_repair_iterations", 1), "max_repair_iterations"),
+        model_dir_override=validate_model_dir(config["model_dir"]) if "model_dir" in config else None,
     )

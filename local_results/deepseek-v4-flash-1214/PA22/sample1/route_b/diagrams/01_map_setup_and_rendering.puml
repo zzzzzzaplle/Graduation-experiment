@@ -1,0 +1,41 @@
+@startuml
+title 01 - Map Parsing, State Setup and Initial Rendering
+
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "Pa22Factory" as Factory
+participant "GameState" as State
+participant "TerminalRenderingEngine" as Render
+
+Helper -> Map : parseGameMap(mapText)
+activate Map
+Map --> Helper : gameMap
+deactivate Map
+
+create State
+Factory -> State : createGameState()
+State -> State : setUndoQuota(gameMap.getUndoLimit())
+State -> State : setBoardWidth(gameMap.getMaxWidth())
+State -> State : setBoardHeight(gameMap.getMaxHeight())
+State -> State : getDestinations().addAll(gameMap.getDestinations())
+State -> State : setEntities(gameMap.getMap())
+State -> State : setCurrentTransition(createGameStateTransition())
+
+Helper -> Map : getPlayerIds()
+Map --> Helper : [0, 1] ascending distinct ids
+
+Helper -> State : getAllPlayerPositions()
+State --> Helper : positions ordered by y then x
+Helper -> State : getPlayerPositionById(1)
+State --> Helper : matching Position or null
+Helper -> State : getEntity(position)
+State --> Helper : Entity or null (out of bounds / absent)
+Helper -> State : isWin()
+State --> Helper : all destinations occupied by Box?
+
+Render -> State : getBoardHeight(), getBoardWidth()
+Render -> State : getEntity(position) for every cell
+Render -> State : getDestinations()
+Render --> Render : write boardHeight lines x boardWidth chars
+
+@enduml

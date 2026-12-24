@@ -1,0 +1,55 @@
+@startuml
+title Scenario 06: TerminalSokobanGame.run game loop
+
+actor User
+participant "TerminalSokobanGame" as Game
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "AbstractSokobanGame" as Base
+participant "GameState" as State
+
+User -> Game : run()
+activate Game
+
+Game -> Render : render(state)
+activate Render
+Render --> Game
+deactivate Render
+
+loop while !shouldStop()
+  Game -> Input : fetchAction()
+  activate Input
+  Input --> Game : Action
+  deactivate Input
+
+  Game -> Base : processAction(action)
+  activate Base
+  Base --> Game : ActionResult
+  deactivate Base
+
+  alt Failed
+    Game -> Render : message(failed.getReason())
+  else action instanceof Undo and Success
+    alt undoQuota == -1
+      Game -> Render : message(UNDO_QUOTA_TEMPLATE formatted "Unlimited")
+    else finite quota
+      Game -> Render : message(UNDO_QUOTA_TEMPLATE formatted quota)
+    end
+  else action instanceof Exit
+    Game -> Render : message(GAME_EXIT_MESSAGE)
+  end
+
+  Game -> Game : shouldStop() = isExitSpecified || state.isWin()
+  alt won after action
+    Game -> Render : message(WIN_MESSAGE)
+  end
+
+  Game -> Render : render(state)
+  activate Render
+  Render --> Game
+  deactivate Render
+end
+
+Game --> User : returns after exit or win
+deactivate Game
+@enduml

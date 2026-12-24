@@ -1,0 +1,31 @@
+@startuml
+title Scenario 06: ConsolePlayer.nextMove re-prompts until a legal move is entered
+
+actor Tester
+participant "player : ConsolePlayer" as Console
+participant "System.in (scripted)" as In
+participant "game : JesonMor" as Game
+participant "availableMoves" as Avail
+
+Tester -> Game : setBoard(...)
+Tester -> Avail : add move(0,0)->(0,1)
+Tester -> Console : nextMove(game, availableMoves)
+activate Console
+loop until input matches an element of availableMoves
+    Console -> In : read line
+    alt malformed ("not-a-move")
+        In --> Console : parse failure
+        Console -> Console : print error
+    else out of bounds ("z9->z8")
+        In --> Console : invalid coordinates
+        Console -> Console : print error
+    else parsed but not in availableMoves ("a1->a3")
+        In --> Console : Move not contained
+        Console -> Console : print error
+    else valid ("a1->a2")
+        In --> Console : source=(0,0), destination=(0,1)
+    end
+end
+Console --> Tester : Move equal to availableMoves element
+deactivate Console
+@enduml

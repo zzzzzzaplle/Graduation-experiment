@@ -2,8 +2,9 @@ ARG JAVA_BASE_IMAGE=eclipse-temurin:21-jdk-jammy
 FROM node:22-bookworm AS node_runtime
 FROM ${JAVA_BASE_IMAGE}
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 git ripgrep \
+RUN sed -i -E 's@http://(archive|security)\.ubuntu\.com/ubuntu/?@http://mirrors.aliyun.com/ubuntu/@g' /etc/apt/sources.list \
+    && apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3 git ripgrep \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=node_runtime /usr/local/bin/ /usr/local/bin/
 COPY --from=node_runtime /usr/local/lib/node_modules/ /usr/local/lib/node_modules/
@@ -19,7 +20,8 @@ RUN echo "f9bd30ed7c87c745cf4161c19362729976d79f2650d8f8c83eebb86b840981252a1ae1
 
 COPY iEcoreGen-standalone.jar /opt/iecoregen/iEcoreGen-standalone.jar
 COPY lib/ /workspace/lib/
-COPY automation/common.py docker/run_sample.py docker/iecoregen_generate.js /opt/iecoregen/
+COPY automation/common.py automation/prepare_inputs.py docker/run_sample.py docker/iecoregen_generate.js /opt/iecoregen/
+COPY docker/agents/ /opt/iecoregen/agents/
 COPY iecoregen-generate/SKILL.md /opt/iecoregen/iecoregen-generate/SKILL.md
 ENV PYTHONUNBUFFERED=1
 ENTRYPOINT ["python3", "/opt/iecoregen/run_sample.py"]

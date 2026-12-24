@@ -1,0 +1,41 @@
+@startuml
+title Scenario 8: EntityCell / StopCell / Entity ownership transitions
+
+actor Client
+participant EntityCell
+participant Entity
+participant Gem
+participant ExtraLife
+participant Player
+participant StopCell
+
+Client -> EntityCell : setentity(gem1)
+EntityCell -> Gem : set owner
+EntityCell --> Client : null
+note over EntityCell,Gem : gem1.owner == entityCell
+
+Client -> EntityCell : setentity(gem1)
+EntityCell --> Client : gem1 (no replacement, owner ensured)
+
+Client -> EntityCell : setentity(gem2)
+EntityCell -> Gem : clear old owner (gem1.owner = null)
+EntityCell -> Gem : assign owner (gem2.owner = entityCell)
+EntityCell --> Client : gem1
+
+Client -> EntityCell : setentity(extraLife)
+EntityCell -> Gem : clear old owner (gem2.owner = null)
+EntityCell -> ExtraLife : assign owner
+EntityCell --> Client : gem2
+
+Client -> StopCell : setentity(player)
+StopCell -> Player : assign owner (player.owner = stopCell)
+StopCell --> Client : null
+Client -> StopCell : setentity(null)
+StopCell -> Player : clear owner
+StopCell --> Client : player
+
+Client -> Entity : setowner(entityCell)
+Entity --> Client : previous owner
+Client -> Entity : setowner(null)
+Entity --> Client : previous owner (entityCell)
+@enduml

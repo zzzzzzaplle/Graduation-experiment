@@ -1,0 +1,49 @@
+@startuml
+title Scenario 5: Loss Detection After Water Flow Stalls
+
+actor Player
+participant Game
+participant DelayBar
+participant Map
+participant TerminationCell
+participant FillableCell
+
+Player -> Game : hasLost()
+Game -> Map : hasLost()
+Map --> Game : false (no positive-distance update yet)
+Game --> Player : false
+
+loop while delay remains positive
+    Player -> Game : updateState()
+    Game -> DelayBar : countdown()
+    Game -> DelayBar : distance()
+    DelayBar --> Game : 0
+    Note right of Map : source not filled yet
+end
+Player -> Game : hasLost()
+Game -> Map : hasLost()
+Map --> Game : false
+Game --> Player : false
+
+Player -> Game : updateState()
+Game -> DelayBar : countdown()
+Game -> DelayBar : distance()
+DelayBar --> Game : d > 0
+Game -> Map : fillTiles(d)
+Map -> TerminationCell : sourceCell.setFilled(true)
+Map -> Map : prevFilledTiles = count before expansion\nprevFilledDistance = d
+Note right of Map : no new pipe reachable
+
+Player -> Game : updateState()
+Game -> Map : fillTiles(d + 1)
+Map -> Map : compare filledTiles size with prevFilledTiles
+alt positive-distance update added no new filled tile
+    Map --> Game : true from hasLost()
+else new tiles were filled
+    Map --> Game : false
+end
+Player -> Game : hasLost()
+Game -> Map : hasLost()
+Map --> Game : true
+Game --> Player : true
+@enduml

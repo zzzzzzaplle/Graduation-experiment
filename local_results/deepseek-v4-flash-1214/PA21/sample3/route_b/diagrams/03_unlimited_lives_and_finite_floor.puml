@@ -1,0 +1,46 @@
+@startuml
+title Scenario 3: Unlimited lives mode versus finite lives floor and recovery
+
+actor Scenario
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "MoveStack" as MS
+
+alt Unlimited lives mode (numLives < 0)
+  Scenario -> GS : hasUnlimitedLives()
+  GS --> Scenario : true
+  Scenario -> GS : getnumLives()
+  GS --> Scenario : Integer.MAX_VALUE
+  Scenario -> GS : increaseNumLives(delta)
+  GS --> Scenario : raw negative numLives unchanged
+  Scenario -> GS : decreaseNumLives(delta)
+  GS --> Scenario : raw negative numLives unchanged
+  Scenario -> GS : decrementNumLives()
+  GS --> Scenario : raw negative numLives unchanged
+  Scenario -> GC : processMove(RIGHT) collecting ExtraLife
+  GC -> GBC : makeMove(RIGHT)
+  GBC --> GC : Alive(collectedExtraLives)
+  GC -> GS : incrementNumMoves()
+  GC -> MS : push(alive)
+  note over GC, GS : no life change in unlimited mode
+  Scenario -> GC : processMove(RIGHT) hitting Mine
+  GC -> GBC : makeMove(RIGHT)
+  GBC --> GC : Dead
+  GC -> GS : incrementNumMoves()
+  GC -> GS : incrementNumDeaths()
+  GC -> GS : decrementNumLives()
+  GS --> Scenario : hasLost() == false and raw numLives unchanged
+else Finite lives mode
+  Scenario -> GS : decrementNumLives()
+  GS --> Scenario : numLives - 1
+  Scenario -> GS : decreaseNumLives(largeDelta)
+  GS --> Scenario : numLives floored at 0
+  Scenario -> GS : hasLost()
+  GS --> Scenario : true
+  Scenario -> GS : increaseNumLives(delta)
+  GS --> Scenario : numLives increased again
+  Scenario -> GS : hasLost()
+  GS --> Scenario : false
+end
+@enduml

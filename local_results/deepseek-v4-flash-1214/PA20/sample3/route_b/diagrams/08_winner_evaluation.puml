@@ -1,0 +1,28 @@
+@startuml
+title Scenario 08: getWinner evaluates protection boundary and win conditions
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "lastPlayer : Player" as Last
+participant "lastPiece : Piece" as Piece
+participant "lastMove : Move" as Move
+participant "board" as Board
+
+Tester -> Game : getWinner(lastPlayer, lastPiece, lastMove)
+activate Game
+alt numMoves < configuration.numMovesProtection
+    Game --> Tester : null (protection active)
+else protection over (numMoves >= numMovesProtection)
+    alt lastPiece is Knight and lastMove.source is central and lastMove.destination is not central
+        Game --> Tester : lastPlayer (Knight left center)
+    else opponent of lastPlayer has no pieces on board
+        Game -> Board : count pieces of opponent
+        Board --> Game : 0
+        Game --> Tester : lastPlayer (opponent eliminated)
+    else neither condition holds
+        Game --> Tester : null
+    end
+end
+deactivate Game
+note over Tester : Archer leaving center does not win;\nKnight entering center does not win
+@enduml

@@ -1,0 +1,36 @@
+@startuml
+title Scenario 04: Knight L-shape moves, blocking square, and friendly/capture targets
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "knight : Knight" as Knight
+participant "rules" as Rules
+participant "blocker : Archer" as Blocker
+
+Tester -> Game : setBoard(board[0][0]=knight)
+Tester -> Knight : getAvailableMoves(game, source=(0,0))
+activate Knight
+Knight -> Rules : NilMoveRule / OutOfBoundaryRule / VacantRule / OccupiedRule
+Knight -> Rules : FirstNMovesProtectionRule
+Knight -> Rules : KnightMoveRule
+note right of Rules : candidate (1,2) and (2,1) are L-shapes
+
+alt candidate (2,1) with blocker at (1,0) (orthogonal adjacent along 2-axis)
+    Knight -> Rules : KnightBlockRule.validate(game, move(0,0)->(2,1))
+    Rules --> Knight : false (blocked)
+else candidate (1,2) with (0,1) empty
+    Knight -> Rules : KnightBlockRule.validate(game, move(0,0)->(1,2))
+    Rules --> Knight : true
+end
+
+alt destination holds friendly piece
+    Knight -> Rules : OccupiedRule.validate(...)
+    Rules --> Knight : false
+else destination holds opponent piece and protection over
+    Knight -> Rules : OccupiedRule / FirstNMovesProtectionRule
+    Rules --> Knight : true (capture allowed)
+end
+deactivate Knight
+Knight --> Tester : List<Move> legal moves
+note right of Tester : blocked or friendly target excluded; capture only when protection over
+@enduml

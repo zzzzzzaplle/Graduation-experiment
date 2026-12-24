@@ -1,0 +1,66 @@
+@startuml
+title Scenario 03: Plain move, finite undo quota and checkpoint-aware undo
+
+participant "test : Scenario03Test" as T
+participant "helper : PA22Helper" as H
+participant "state : GameState" as S
+participant "game : TerminalSokobanGame" as G
+participant "left : Left" as L
+participant "right : Right" as R
+participant "undo : Undo" as U
+
+T -> H : parseGameMap("2\n######\n#.Aa@#\n######\n")
+H --> T : map (A(2,1), a(3,1), dest(4,1))
+T -> G : setState(state initialized with map, quota=2)
+T -> G : setInputEngine(...); setRenderingEngine(...)
+
+Note over T,S : Phase 1 - plain step, no checkpoint
+T -> L : createLeft(); setInitiator(0)
+T -> G : processAction(left)
+G -> S : getPlayerPositionById(0) -> (2,1)
+G -> L : nextPosition((2,1)) -> (1,1)
+G -> S : getEntity((1,1)) -> Empty
+G -> S : move((2,1), (1,1))
+G --> T : Success
+T -> S : getEntity((1,1)) instanceof Player
+T -> S : getHistory().size() == 0
+T -> S : getCurrentTransition().getMoves() non-empty
+T -> S : getUndoQuota() == 2
+
+T -> U : createUndo(); setInitiator(0)
+T -> G : processAction(undo)
+G -> S : undo()
+S --> G : currentTransition reversed, history empty
+G -> S : getHistory().size() == 0
+G --> T : Success, quota stays 2 (no checkpoint)
+T -> S : getPlayerPositionById(0) == (2,1)
+T -> S : getUndoQuota() == 2
+
+Note over T,S : Phase 2 - push creates checkpoint, undo decrements quota
+T -> R : createRight(); setInitiator(0)
+T -> G : processAction(right)
+G -> S : move((3,1),(4,1))
+G -> S : move((2,1),(3,1))
+G -> S : checkpoint()
+G --> T : Success
+T -> S : isWin() == true
+T -> S : getHistory().size() == 1
+T -> S : getUndoQuota() == 2
+
+T -> G : processAction(undo)
+G -> S : undo()
+S --> G : pop checkpoint, reverse moves, quota 2 -> 1
+G --> T : Success
+T -> S : isWin() == false
+T -> S : getPlayerPositionById(0) == (2,1)
+T -> S : getEntity((3,1)) instanceof Box
+T -> S : getEntity((4,1)) instanceof Empty
+T -> S : getHistory().isEmpty()
+T -> S : getUndoQuota() == 1
+
+T -> G : processAction(undo)
+G -> S : undo() (no transitions)
+S --> G : state unchanged, quota stays 1
+G --> T : Success
+T -> S : getUndoQuota() == 1
+@enduml

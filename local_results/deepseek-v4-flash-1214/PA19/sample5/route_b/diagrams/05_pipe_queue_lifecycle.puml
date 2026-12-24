@@ -1,0 +1,31 @@
+@startuml
+title Pipe Queue Peek, Consume, Replenish, Undo
+
+participant Client
+participant PipeQueue
+participant Pipe
+
+Client -> PipeQueue: peek()
+alt queue empty
+    PipeQueue --> Client: null
+else queue non-empty
+    PipeQueue --> Client: pipeQueue.get(0)
+end
+
+Client -> PipeQueue: consume()
+PipeQueue -> PipeQueue: remove front (order preserved)
+loop while pipeQueue.size() < maxGenLength
+    PipeQueue -> PipeQueue: generateNewPipe()
+    PipeQueue -> Pipe: create unfilled random shape
+end
+PipeQueue --> Client: void
+
+Client -> PipeQueue: undo(restoredPipe)
+PipeQueue -> PipeQueue: insert restoredPipe at index 0
+note right of PipeQueue: size increases by one, no trimming
+PipeQueue --> Client: void
+
+Client -> PipeQueue: generateNewPipe()
+PipeQueue -> Pipe: create unfilled random shape
+PipeQueue --> Client: newPipe
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title 04 Game turn: available moves, move execution and score
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "player : Player" as Player
+participant "piece : Piece" as Piece
+participant "knight : Knight" as Knight
+participant "archer : Archer" as Archer
+participant "move : Move" as Move
+
+Tester -> Game : getAvailableMoves(player)
+activate Game
+Game -> Game : scan board for pieces owned by player
+loop each owned piece at source
+    Game -> Piece : getAvailableMoves(game, source)
+    Piece --> Game : EList<Move>
+    Game --> Game : append moves without extra filtering
+end
+Game --> Tester : EList<Move> aggregatedMoves
+deactivate Game
+
+note right of Tester
+  Knight at (0,0) contributes 2 moves, Archer at (0,4) contributes 7 moves.
+  Moves into friendly occupied square are not contributed.
+end note
+
+Tester -> Game : movePiece(move)
+activate Game
+Game -> Game : getPiece(source)
+Game -> Game : updateScore(currentPlayer, piece, move)
+Game -> Player : setScore(score + Manhattan(source, destination))
+Game -> Game : clear source and place piece at destination
+Game -> Game : setNumMoves(numMoves + 1)
+Game -> Game : refreshOutput()
+Game --> Tester : board, numMoves, scores updated
+deactivate Game
+
+alt protection active before capture (numMoves < numMovesProtection)
+    Tester -> Game : getAvailableMoves(player)
+    Game --> Tester : capture move is absent
+else protection inactive (numMoves >= numMovesProtection)
+    Tester -> Game : getAvailableMoves(player)
+    Game --> Tester : capture move is present
+    Tester -> Game : movePiece(captureMove)
+    Game --> Tester : destination holds moving Archer, target removed, score updated
+end
+@enduml

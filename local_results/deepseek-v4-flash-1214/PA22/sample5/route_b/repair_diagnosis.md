@@ -1,0 +1,11 @@
+# Repair Diagnosis
+
+- TerminalGameRunTest#pushUndoThenExitThroughTerminalLoopRestoresBoardAndDecrementsQuota: CODE_BUG — GameStateTransition.getMoves() returned null for a fresh transition, causing NPE in GameState.undo(); requirement states currentTransition/history are non-null with accumulated moves.
+- MultiPlayerWinUndoTest#twoPlayersPushThenUndoRevertsLatestCheckpointPerAction: CODE_BUG — same null moves map on a fresh GameStateTransition causes NPE during undo; requirement requires atomic undo reverting the latest checkpoint.
+- TerminalGameRunTest#winningPushPrintsWinFeedbackAndStopsWithoutFetchingMoreInput: CODE_BUG — destination cells rendered as '.' instead of '@' because EList.contains() did not match equal Position objects, so the initial board differed from requirement's rendering rules.
+- PushUndoQuotaFlowTest#finiteQuotaOneAllowsSingleUndoThenSecondUndoFails: CODE_BUG — fresh transition has null moves causing NPE in GameState.undo(); requirement requires undo to work and decrement finite quota.
+- TerminalGameRunTest#alreadyStoppingGameRendersInitialBoardOnlyAndFetchesNoAction: CODE_BUG — destination cell rendered as '.' rather than '@' due to broken destination position matching in TerminalRenderingEngine.render().
+- MapStateQueriesTest#moveCheckpointAndUndoOperateOnEntitiesAndTransitions: CODE_BUG — GameState.checkpoint() called getMoves().isEmpty() on a fresh transition with null moves, causing NPE; requirement states currentTransition is initialized empty.
+- TerminalInputRenderingTest#renderWritesBoardWithAllSymbolsIncludingNullAsSpace: CODE_BUG — destination cell (2,1) rendered as '.' instead of '@' because state.getDestinations().contains(position) failed to match an equal Position; requirement specifies '@' for Empty destination cells.
+- PushUndoQuotaFlowTest#pushCreatesCheckpointAndUndoRevertsPlainMoveThenCheckpoint: CODE_BUG — undo applied checkpoint moves in HashMap iteration order instead of reverse chronological order, corrupting player/box positions; requirement requires atomic inverse in reverse chronology.
+- TerminalGameRunTest#exitCommandPrintsExitFeedbackAndRendersBoardAgain: CODE_BUG — initial board rendered without '@' at the destination due to broken Position matching in rendering, so the expected board did not appear twice.

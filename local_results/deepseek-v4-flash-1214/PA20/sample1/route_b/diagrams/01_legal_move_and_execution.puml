@@ -1,0 +1,42 @@
+@startuml
+title Legal Move Generation and Execution on JesonMor
+
+actor Tester
+participant "config : Configuration" as Config
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "knight : Knight" as Knight
+participant "game : JesonMor" as Game
+participant "rules : Rule[]" as Rules
+
+Tester -> Config : InitConfiguration(5, [p1, p2], 0)
+Tester -> P1 : setName("Alice")
+Tester -> P2 : setName("Bob")
+Tester -> Knight : setPlayer(p1)
+Tester -> Config : addInitialPiece(knight, 0, 0)
+Tester -> Config : addInitialPiece(p2Archer, 4, 4)
+Tester -> Game : setConfiguration(config)
+Tester -> Game : setBoard(copy of initialBoard)
+Tester -> Game : setCurrentPlayer(p1)
+
+Tester -> Game : getAvailableMoves(p1)
+Game -> Knight : getAvailableMoves(game, place(0,0))
+loop candidate destinations (L-shape)
+  Knight -> Rules : validate(game, move)
+  Rules --> Knight : true/false
+end
+Knight --> Game : [move(0,0 -> 1,2), move(0,0 -> 2,1)]
+Game --> Tester : EList<Move>
+
+Tester -> Game : movePiece(move(0,0 -> 1,2))
+Game -> Game : getPiece(source)
+Game -> Game : board[dest] = piece; board[source] = null
+Game -> Game : setNumMoves(numMoves + 1)
+Game -> Game : updateScore(p1, piece, move)
+Game -> P1 : setScore(score + |dx| + |dy|)
+Game -> Game : refreshOutput()
+Game --> Tester : void
+
+Tester -> Game : getWinner(p1, knight, move)
+Game --> Tester : null (knockout/center conditions not met)
+@enduml

@@ -1,0 +1,69 @@
+@startuml
+title 03 Rule validation collaboration
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "move : Move" as Move
+participant "vacantRule : VacantRule" as Vac
+participant "boundRule : OutOfBoundaryRule" as Bound
+participant "occupiedRule : OccupiedRule" as Occ
+participant "nilRule : NilMoveRule" as Nil
+participant "knightMoveRule : KnightMoveRule" as KMove
+participant "knightBlockRule : KnightBlockRule" as KBlock
+participant "protectRule : FirstNMovesProtectionRule" as Prot
+participant "archerMoveRule : ArcherMoveRule" as AMove
+
+Tester -> Game : getBoard(), getConfiguration(), getNumMoves()
+Tester -> Move : createMove(source, destination)
+
+Tester -> Vac : validate(game, friendlyDestinationMove)
+Vac --> Tester : false (destination holds friendly piece)
+Tester -> Vac : validate(game, emptyDestinationMove)
+Vac --> Tester : true
+
+Tester -> Bound : validate(game, outOfBoardMove)
+Bound --> Tester : false
+Tester -> Bound : validate(game, inBoardMove)
+Bound --> Tester : true
+
+Tester -> Occ : validate(game, occupiedSourceMove)
+Occ --> Tester : true
+Tester -> Occ : validate(game, emptySourceMove)
+Occ --> Tester : false
+
+Tester -> Nil : validate(game, sameSquareMove)
+Nil --> Tester : false
+Tester -> Nil : validate(game, distinctSquaresMove)
+Nil --> Tester : true
+
+Tester -> KMove : validate(game, lShapedMove)
+KMove --> Tester : true
+Tester -> KMove : validate(game, diagonalOrStraightMove)
+KMove --> Tester : false
+
+Tester -> KBlock : validate(game, legBlockedMove)
+KBlock --> Tester : false
+Tester -> KBlock : validate(game, legClearMove)
+KBlock --> Tester : true
+
+alt numMoves < numProtectedMoves
+    Tester -> Prot : validate(game, captureMove)
+    Prot --> Tester : false
+else numMoves >= numProtectedMoves
+    Tester -> Prot : validate(game, captureMove)
+    Prot --> Tester : true
+end
+Tester -> Prot : validate(game, nonCaptureMove)
+Prot --> Tester : true
+
+Tester -> AMove : validate(game, clearPathMove)
+AMove --> Tester : true
+Tester -> AMove : validate(game, blockedPathMove)
+AMove --> Tester : false
+Tester -> AMove : validate(game, oneScreenCaptureMove)
+AMove --> Tester : true
+Tester -> AMove : validate(game, zeroScreenCaptureMove)
+AMove --> Tester : false
+Tester -> AMove : validate(game, twoScreenCaptureMove)
+AMove --> Tester : false
+@enduml

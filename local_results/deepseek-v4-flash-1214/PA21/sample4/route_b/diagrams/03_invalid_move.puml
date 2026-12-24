@@ -1,0 +1,37 @@
+@startuml
+title Scenario 03: Invalid moves leave all state untouched
+actor Tester
+participant "controller : GameController" as GC
+participant "state : GameState" as GS
+participant "boardController : GameBoardController" as GBC
+participant "board : GameBoard" as GB
+participant "stack : MoveStack" as MS
+
+loop for each blocked direction
+  Tester -> GC : processMove(direction)
+  GC -> GBC : makeMove(direction)
+  GBC -> GB : getEntityCell1(offset(orig, direction))
+  alt target out of bounds or target is a Wall
+    GBC --> GC : Invalid(newPosition = origPosition)
+  end
+  GC --> Tester : invalid
+  note over GC
+    Invalid result is NOT counted and NOT pushed
+  end
+end
+note over GS,GB,MS
+  Player remains at original Position,
+  numMoves unchanged, numDeaths unchanged,
+  numLives unchanged, moveStack empty,
+  score unchanged
+end note
+
+Tester -> GC : processMove(RIGHT) on a 1x1 board
+GC -> GBC : makeMove(RIGHT)
+GBC --> GC : Invalid(newPosition = (0,0))
+GC --> Tester : invalid
+note over GS
+  Board boundary immediately blocks the move;
+  counters and stack remain unchanged
+end note
+@enduml

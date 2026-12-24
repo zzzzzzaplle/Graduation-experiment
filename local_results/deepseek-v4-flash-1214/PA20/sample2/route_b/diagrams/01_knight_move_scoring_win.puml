@@ -1,0 +1,54 @@
+@startuml
+title Scenario 01 - Knight Legal Moves, Blocking, Execution, Scoring and Win
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "knight : Knight" as Knight
+participant "rules : Rule" as Rules
+participant "player : Player" as Player
+
+Tester -> Game : getAvailableMoves(player)
+activate Game
+Game -> Knight : getAvailableMoves(game, source)
+activate Knight
+loop candidate L-shape destinations
+  Knight -> Rules : NilMoveRule.validate(game, move)
+  Knight -> Rules : OutOfBoundaryRule.validate(game, move)
+  Knight -> Rules : OccupiedRule.validate(game, move)
+  Knight -> Rules : KnightMoveRule.validate(game, move)
+  Knight -> Rules : KnightBlockRule.validate(game, move)
+  alt protection active (numMoves < numMovesProtection)
+    Knight -> Rules : FirstNMovesProtectionRule.validate(game, move)
+  end
+  Knight --> Knight : add move if all rules true
+end
+Knight --> Game : EList<Move>
+deactivate Knight
+Game --> Tester : aggregated legal moves
+deactivate Game
+
+Tester -> Game : movePiece(move)
+activate Game
+Game -> Game : getPiece(move.source)
+Game -> Game : board[dest] = piece; board[src] = null
+Game -> Game : setNumMoves(numMoves + 1)
+Game -> Game : updateScore(currentPlayer, piece, move)
+activate Game
+Game -> Player : setScore(score + ManhattanDistance)
+deactivate Game
+Game -> Game : refreshOutput()
+deactivate Game
+
+Tester -> Game : getWinner(player, knight, move)
+activate Game
+alt numMoves < numMovesProtection
+  Game --> Tester : null (protected)
+else numMoves >= numMovesProtection and knight left central square
+  Game --> Tester : player
+else opponent has no pieces remaining
+  Game --> Tester : player
+else no win condition met
+  Game --> Tester : null
+end
+deactivate Game
+@enduml

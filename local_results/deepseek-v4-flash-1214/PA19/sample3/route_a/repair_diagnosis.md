@@ -1,0 +1,12 @@
+# Repair Diagnosis
+
+- edu.pa19.MapTest#undoClearsOnlyTargetCell: CODE_BUG — tryPlacePipe and tryPlacePipe1 call each other recursively causing StackOverflowError; requirement says placing a pipe on an empty fillable cell succeeds, and undo only clears the target cell.
+- edu.pa19.MapTest#fillTilesMarksReachablePipesFilled: CODE_BUG — fillTiles never records filled tiles into filledTiles, contradicting requirement.txt's water-flow state update (Map.filledTiles) and the documented post-condition that filledTiles is updated.
+- edu.pa19.MapTest#fillTilesDoesNotFillPipeWithoutMutualConnection: CODE_BUG — fillTiles marks the source's neighbor pipe filled without checking that the source direction and the pipe's opening mutually connect, contradicting requirement.txt's mutual-connection rule.
+- edu.pa19.MapTest#tryPlacePipeFailsOnAlreadyOccupiedCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement fails unchanged if the target cell is not empty.
+- edu.pa19.MapTest#tryPlacePipeSucceedsOnEmptyFillableCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement succeeds on an empty fillable cell inside the playable area.
+- edu.pa19.MapTest#tryPlacePipeFailsOnTerminationCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement succeeds only on a fillable cell, so termination cells must fail cleanly.
+- edu.pa19.GameTest#undoStepRevertsLastPlacementAndCountsStep: CODE_BUG — placement recurses infinitely via tryPlacePipe, and undoStep reads cell.getPipe() after map.undo already cleared it, so the restored pipe is null; requirement says undo returns the placed pipe to the front of the queue and counts a step.
+- edu.pa19.MapTest#tryPlacePipeFailsOnWallCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement only succeeds on a fillable cell, so a wall must fail cleanly.
+- edu.pa19.GameTest#placePipeSucceedsAndUpdatesGameState: CODE_BUG — Game.placePipe invokes Map.tryPlacePipe which recurses infinitely; requirement says successful placement consumes the queue pipe, records the placement, and increments steps.
+- edu.pa19.GameTest#placePipeFailsOnOccupiedCellWithoutChanges: CODE_BUG — Game.placePipe invokes Map.tryPlacePipe which recurses infinitely; requirement says a failed placement leaves game state unchanged.

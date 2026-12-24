@@ -1,0 +1,20 @@
+@startuml
+title Skip Front Pipe
+
+actor Player
+participant Game
+participant PipeQueue
+participant Map
+participant CellStack
+
+Player -> Game: skipPipe()
+Game -> PipeQueue: consume()
+PipeQueue -> PipeQueue: remove front pipe
+loop while size < maxGenLength
+    PipeQueue -> PipeQueue: generateNewPipe()
+end
+PipeQueue --> Game: queue replenished
+Game -> Game: numOfSteps = numOfSteps + 1
+Game --> Player: void
+note right of Game: Map and CellStack untouched
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+title Queue, Stack and Map Validation Building Blocks
+
+participant "client" as Client
+participant "helper : Pa19Helper" as Helper
+participant "queue : PipeQueue" as Queue
+participant "stack : CellStack" as Stack
+participant "map : Map" as Map
+participant "cell : FillableCell" as Cell
+participant "pipe : Pipe" as Pipe
+
+Client -> Helper : pipeFromString("HZ")
+Helper --> Client : unfilled horizontal Pipe
+Client -> Queue : generateNewPipe()
+Queue --> Client : unfilled Pipe with valid random shape
+
+Client -> Queue : undo(pipeA)
+Queue --> Client : pipeA at front
+Client -> Queue : peek()
+Queue --> Client : pipeA
+Client -> Queue : consume()
+Queue -> Queue : generateNewPipe() while size < maxGenLength
+Queue --> Client : size == maxGenLength
+Client -> Queue : undo(pipeA)
+note right of Queue : size becomes maxGenLength + 1, no truncation
+
+Client -> Stack : push(cell)
+Client -> Stack : pop()
+Stack --> Client : cell, undoCount == 1
+Client -> Stack : pop()
+Stack --> Client : null, undoCount == 1
+
+Client -> Map : tryPlacePipe(0, 1, pipe)
+Map --> Client : false (wall/out of playable)
+Client -> Map : tryPlacePipe(1, 1, pipe)
+Map --> Client : false (source termination not fillable)
+Client -> Map : tryPlacePipe(1, 2, pipe)
+Map -> Cell : setPipe(pipe)
+Map --> Client : true
+Client -> Map : tryPlacePipe(1, 2, another)
+Map --> Client : false (occupied)
+Client -> Map : undo(coord(1,2))
+Map -> Cell : setPipe(null)
+Client -> Map : undo(null)
+Map --> Client : no-op
+@enduml

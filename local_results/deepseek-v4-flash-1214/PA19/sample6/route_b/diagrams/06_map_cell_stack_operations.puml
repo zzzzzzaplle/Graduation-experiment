@@ -1,0 +1,49 @@
+@startuml
+title Scenario 6: Map Cell Validation, Pipe Rendering, Connections, and Stack History
+
+participant Caller
+participant Map
+participant FillableCell
+participant Pipe
+participant CellStack
+participant Coordinate
+
+Caller -> Map : tryPlacePipe(row, col, pipe)
+alt row/col inside playable area AND cell is FillableCell AND cell.pipe == null
+    Map -> FillableCell : setPipe(pipe)
+    Map --> Caller : true
+else outside playable / wall / termination / occupied
+    Map --> Caller : false
+end
+
+Caller -> Map : undo(coord)
+Map -> FillableCell : setPipe(null)
+Map --> Caller : void
+
+Caller -> FillableCell : toSingleChar()
+alt pipe == null
+    FillableCell --> Caller : '.'
+else pipe != null
+    FillableCell -> Pipe : toSingleChar()
+    Pipe -> Pipe : shape.getCharByState(isFilled())
+    Pipe --> FillableCell : pattern char
+    FillableCell --> Caller : pattern char
+end
+
+Caller -> Pipe : getConnections()
+Pipe --> Caller : List<Direction> (2 or 4 openings by shape)
+
+Caller -> CellStack : push(cell)
+CellStack -> CellStack : add cell to top of stack
+
+Caller -> CellStack : popped = pop()
+alt stack non-empty
+    CellStack -> CellStack : remove top; count = count + 1
+    CellStack --> Caller : popped FillableCell
+else stack empty
+    CellStack --> Caller : null (count unchanged)
+end
+
+Caller -> CellStack : getUndoCount()
+CellStack --> Caller : count
+@enduml

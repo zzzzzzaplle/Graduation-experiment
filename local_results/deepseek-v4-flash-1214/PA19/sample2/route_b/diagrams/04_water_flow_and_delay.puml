@@ -1,0 +1,43 @@
+@startuml
+title Scenario 04: Delay countdown, water flow and loss detection
+
+participant "game : Game" as Game
+participant "delayBar : DelayBar" as Delay
+participant "map : Map" as Map
+participant "source : TerminationCell" as Source
+participant "pipe : Pipe" as Pipe
+
+== update while delay is positive ==
+Game -> Delay : countdown()
+activate Delay
+Delay -> Delay : currentValue = max(0, currentValue - 1)
+deactivate Delay
+Delay -> Delay : distance()
+alt currentValue > 0
+    Delay --> Game : 0
+    note right of Game : water does not flow
+else delay ended
+    Delay --> Game : d
+    Game -> Map : fillTiles(d)
+end
+
+== breadth-first water fill ==
+Map -> Source : setFilled(true) via fillBeginTile()
+loop BFS up to distance
+    Map -> Pipe : check mutual connections with neighbour
+    alt neighbour opens toward current cell
+        Map -> Pipe : setFilled(true)
+        Map -> Map : record coordinate in filledTiles
+    end
+end
+
+== win / loss evaluation ==
+Game -> Map : checkPath()
+Map --> Game : true if source-to-sink connected path
+Game -> Map : hasLost()
+alt delay ended && fill update added no new pipes
+    Map --> Game : true
+else otherwise
+    Map --> Game : false
+end
+@enduml

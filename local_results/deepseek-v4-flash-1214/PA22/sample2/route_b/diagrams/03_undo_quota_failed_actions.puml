@@ -1,0 +1,63 @@
+@startuml
+title 03 Undo Quota and Failed Action Branches
+
+actor Client
+participant "AbstractSokobanGame" as Game
+participant "GameState" as State
+participant "Action" as Act
+
+note over Client : Setup: map with undo limit 1 and two players A(0), B(1)
+
+Client -> Game : processAction(InvalidInput)
+Game --> Client : Failed with non-empty reason
+note right : state unchanged, no move, no checkpoint
+
+Client -> Game : processAction(Move with unknown initiator id)
+Game -> State : getPlayerPositionById(unknownId)
+State --> Game : null
+Game --> Client : Failed(reason)
+note right : state unchanged
+
+Client -> Game : processAction(Right by A toward own box blocked by B's box)
+Game -> State : getPlayerPositionById(0)
+Game -> Act : nextPosition(playerPos)
+Game -> State : getEntity(target)
+Game -> Act : nextPosition(target)
+Game -> State : getEntity(behind)
+alt behind is not Empty
+    Game --> Client : Failed(reason)
+end
+note right : boxes unchanged, no checkpoint
+
+Client -> Game : processAction(Up by B into Wall)
+Game -> State : getEntity(wallPos)
+Game --> Client : Failed(reason)
+
+Client -> Game : processAction(Undo(initiator 0))
+Game -> State : getUndoQuota()
+alt quota > 0
+    Game -> State : undo()
+    State --> State : revert currentTransition only if present, else history
+    Game --> Client : Success
+else quota == 0
+    Game --> Client : Failed(reason = run out of quota)
+end
+
+Client -> Game : processAction(push Right by A on single-player map)
+Game -> State : move(box, behind)
+Game -> State : move(player, boxCell)
+Game -> State : checkpoint()
+note right : history size 1, quota unchanged
+Client -> Game : processAction(Undo)
+Game -> State : undo()
+note right : checkpoint reverted, quota decremented 1 -> 0
+Client -> Game : processAction(Undo)
+Game --> Client : Failed(reason)
+note right : quota already 0, state unchanged
+
+Client -> Game : processAction(push/undo with undoQuota == -1)
+Game -> State : checkpoint()
+Client -> Game : processAction(Undo)
+Game -> State : undo()
+note right : quota stays -1 (unlimited)
+@enduml

@@ -1,0 +1,56 @@
+@startuml
+title Scenario 02: Dead move hits a Mine, loses a life, and is not undoable
+actor Tester
+participant "controller : GameController" as GC
+participant "state : GameState" as GS
+participant "boardController : GameBoardController" as GBC
+participant "board : GameBoard" as GB
+participant "stack : MoveStack" as MS
+
+Tester -> GC : processMove(RIGHT)
+GC -> GBC : makeMove(RIGHT)
+note right of GBC
+  Slide from (1,1) through empty (1,2) and Gem (1,3),
+  then hit Mine at (1,4); stop immediately
+end note
+GBC --> GC : Dead(orig=(1,1), new=(1,1), minePosition=(1,4))
+note over GB
+  Board unchanged: Gem still at (1,3),
+  Player still at (1,1), Mine still at (1,4)
+end note
+GC -> GS : incrementNumMoves()
+GC -> GS : incrementNumDeaths()
+GC -> GS : decrementNumLives() [finite mode]
+note over GC
+  Dead result is NOT pushed to MoveStack
+end note
+GC --> Tester : dead
+note over GS,GB
+  numMoves == 1, numDeaths == 1,
+  numLives == 1, numGems == 1,
+  hasLost() == false, stack empty,
+  score == 15 + 0*10 - 1 - 0*2 - 1*4
+end note
+
+Tester -> GC : processMove(RIGHT)
+GC -> GBC : makeMove(RIGHT)
+GBC --> GC : Dead(orig=(1,1), new=(1,1), minePosition=(1,4))
+GC -> GS : incrementNumMoves()
+GC -> GS : incrementNumDeaths()
+GC -> GS : decrementNumLives() [finite mode]
+GC --> Tester : dead
+note over GS
+  numMoves == 2, numDeaths == 2,
+  numLives == 0, hasLost() == true
+end note
+
+Tester -> GC : processUndo()
+GC -> MS : isEmpty()
+alt stack is empty
+  GC --> Tester : false
+end
+note over GS,MS
+  Dead moves were never pushed;
+  popCount == 0, lives stay 0
+end note
+@enduml

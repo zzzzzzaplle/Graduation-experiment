@@ -1,0 +1,1473 @@
+[0m
+> build · deepseek/deepseek-v4.1-flash-1214
+[0m
+[0m→ [0mRead requirement.txt
+[0m→ [0mRead class_diagram.puml
+[0m
+[0m$ [0mls -la && cat target_operations.md && wc -l requirement.txt class_diagram.puml
+total 32
+drwxr-xr-x 4 root root 4096 Dec 24 09:48 .
+drwxr-xr-x 5 root root 4096 Dec 24 09:48 ..
+-r--r--r-- 1 root root 3962 Dec 24 09:48 class_diagram.puml
+-rw-r--r-- 1 root root  528 Dec 24 09:48 opencode.json
+-r--r--r-- 1 root root 3234 Dec 24 09:48 requirement.txt
+drwxr-xr-x 3 root root 4096 Dec 24 09:48 skeleton
+-r--r--r-- 1 root root 1941 Dec 24 09:48 target_operations.md
+drwxr-xr-x 2 root root 4096 Dec 24 09:48 test
+# Target Operations (`edu.pa21`)
+
+Total target operations (`EECG/generated = true`): **34**
+
+## `Position`
+- `Position::offsetBy1(dRow: int, dCol: int) : Position`
+- `Position::offsetBy2(offset: PositionOffset) : Position`
+- `Position::offsetByOrNull1(dRow: int, dCol: int, numRows: int, numCols: int) : Position`
+- `Position::offsetByOrNull2(offset: PositionOffset, numRows: int, numCols: int) : Position`
+
+## `Entity`
+- `Entity::setowner(owner: EntityCell) : EntityCell`
+
+## `StopCell`
+- `StopCell::setentity(newEntity: Entity) : Entity`
+
+## `EntityCell`
+- `EntityCell::setentity(newEntity: Entity) : Entity`
+
+## `GameBoard`
+- `GameBoard::getRow(row: int) : EList<Cell>`
+- `GameBoard::getCol(col: int) : EList<Cell>`
+- `GameBoard::getEntityCell2(row: int, col: int) : EntityCell`
+- `GameBoard::getCell1(row: int, col: int) : Cell`
+- `GameBoard::getCell2(position: Position) : Cell`
+- `GameBoard::getEntityCell1(position: Position) : EntityCell`
+- `GameBoard::getNumGems() : int`
+
+## `GameState`
+- `GameState::hasWon() : boolean`
+- `GameState::hasLost() : boolean`
+- `GameState::getScore() : int`
+- `GameState::increaseNumLives(delta: int) : int`
+- `GameState::decreaseNumLives(delta: int) : int`
+- `GameState::decrementNumLives() : int`
+- `GameState::incrementNumMoves() : int`
+- `GameState::incrementNumDeaths() : int`
+- `GameState::hasUnlimitedLives() : boolean`
+- `GameState::getnumLives() : int`
+- `GameState::getNumGems() : int`
+- `GameState::getGameBoardView() : GameBoardView`
+
+## `MoveStack`
+- `MoveStack::push(move: MoveResult) : void`
+- `MoveStack::pop() : MoveResult`
+- `MoveStack::peek() : MoveResult`
+- `MoveStack::isEmpty() : boolean`
+
+## `GameController`
+- `GameController::processMove(direction: Direction) : MoveResult`
+- `GameController::processUndo() : boolean`
+
+## `GameBoardController`
+- `GameBoardController::makeMove(direction: Direction) : MoveResult`
+- `GameBoardController::undoMove(prevMove: MoveResult) : void`
+  28 requirement.txt
+ 190 class_diagram.puml
+ 218 total
+[0m
+[0m$ [0mfind skeleton -type f | sort && ls -la test
+skeleton/edu/pa21/Alive.java
+skeleton/edu/pa21/BoardElement.java
+skeleton/edu/pa21/Cell.java
+skeleton/edu/pa21/Dead.java
+skeleton/edu/pa21/Direction.java
+skeleton/edu/pa21/EntityCell.java
+skeleton/edu/pa21/Entity.java
+skeleton/edu/pa21/ExtraLife.java
+skeleton/edu/pa21/GameBoardController.java
+skeleton/edu/pa21/GameBoard.java
+skeleton/edu/pa21/GameBoardView.java
+skeleton/edu/pa21/GameController.java
+skeleton/edu/pa21/GameState.java
+skeleton/edu/pa21/GameStateSerializer.java
+skeleton/edu/pa21/Gem.java
+skeleton/edu/pa21/InertiaTextGame.java
+skeleton/edu/pa21/Invalid.java
+skeleton/edu/pa21/Mine.java
+skeleton/edu/pa21/MoveResult.java
+skeleton/edu/pa21/MoveStack.java
+skeleton/edu/pa21/Pa21Factory.java
+skeleton/edu/pa21/Pa21Package.java
+skeleton/edu/pa21/Player.java
+skeleton/edu/pa21/Position.java
+skeleton/edu/pa21/PositionOffset.java
+skeleton/edu/pa21/StopCell.java
+skeleton/edu/pa21/util/Pa21AdapterFactory.java
+skeleton/edu/pa21/util/Pa21Switch.java
+skeleton/edu/pa21/Valid.java
+skeleton/edu/pa21/Wall.java
+total 8
+drwxr-xr-x 2 root root 4096 Dec 24 09:48 .
+drwxr-xr-x 4 root root 4096 Dec 24 09:48 ..
+[0m
+[0m→ [0mRead skeleton/edu/pa21/Position.java
+[0m→ [0mRead skeleton/edu/pa21/Entity.java
+[0m→ [0mRead skeleton/edu/pa21/StopCell.java
+[0m→ [0mRead skeleton/edu/pa21/EntityCell.java
+[0m→ [0mRead skeleton/edu/pa21/GameBoard.java
+[0m→ [0mRead skeleton/edu/pa21/GameState.java
+[0m→ [0mRead skeleton/edu/pa21/MoveStack.java
+[0m→ [0mRead skeleton/edu/pa21/GameController.java
+[0m→ [0mRead skeleton/edu/pa21/GameBoardController.java
+[0m→ [0mRead skeleton/edu/pa21/MoveResult.java
+[0m→ [0mRead skeleton/edu/pa21/Alive.java
+[0m→ [0mRead skeleton/edu/pa21/GameStateSerializer.java
+[0m
+[0m$ [0mfor f in Cell PositionOffset Valid Dead Invalid Wall Gem Mine ExtraLife Player Pa21Factory BoardElement Direction; do echo "=== $f ==="; grep -v '^ *\*\|^ */\*\*\|^ */\|^ *\*/\|^import\|^$' skeleton/edu/pa21/$f.java; done
+=== Cell ===
+package edu.pa21;
+
+
+
+
+public abstract class Cell extends MinimalEObjectImpl.Container implements BoardElement
+{
+  protected Position position;
+
+  protected Cell()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.CELL;
+  }
+
+  public Position getPosition()
+  {
+    return position;
+  }
+
+  public NotificationChain basicSetPosition(Position newPosition, NotificationChain msgs)
+  {
+    Position oldPosition = position;
+    position = newPosition;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa21Package.CELL__POSITION, oldPosition, newPosition);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  public void setPosition(Position newPosition)
+  {
+    if (newPosition != position)
+    {
+      NotificationChain msgs = null;
+      if (position != null)
+        msgs = position.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa21Package.CELL__POSITION, null, msgs);
+      if (newPosition != null)
+        msgs = newPosition.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa21Package.CELL__POSITION, null, msgs);
+      msgs = basicSetPosition(newPosition, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.CELL__POSITION, newPosition, newPosition));
+  }
+
+  public char toUnicodeChar()
+  {
+    throw new UnsupportedOperationException();
+  }
+
+  public char toASCIIChar()
+  {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return basicSetPosition(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return getPosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        setPosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        setPosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.CELL__POSITION:
+        return position != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Cell
+=== PositionOffset ===
+package edu.pa21;
+
+
+
+
+public class PositionOffset extends MinimalEObjectImpl.Container implements EObject
+{
+  protected static final int DCOL_EDEFAULT = 0;
+
+  protected int dCol = DCOL_EDEFAULT;
+
+  protected static final int DROW_EDEFAULT = 0;
+
+  protected int dRow = DROW_EDEFAULT;
+
+  protected PositionOffset()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.POSITION_OFFSET;
+  }
+
+  public int getDCol()
+  {
+    return dCol;
+  }
+
+  public void setDCol(int newDCol)
+  {
+    int oldDCol = dCol;
+    dCol = newDCol;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION_OFFSET__DCOL, oldDCol, dCol));
+  }
+
+  public int getDRow()
+  {
+    return dRow;
+  }
+
+  public void setDRow(int newDRow)
+  {
+    int oldDRow = dRow;
+    dRow = newDRow;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION_OFFSET__DROW, oldDRow, dRow));
+  }
+
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.POSITION_OFFSET__DCOL:
+        return getDCol();
+      case Pa21Package.POSITION_OFFSET__DROW:
+        return getDRow();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.POSITION_OFFSET__DCOL:
+        setDCol((Integer)newValue);
+        return;
+      case Pa21Package.POSITION_OFFSET__DROW:
+        setDRow((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.POSITION_OFFSET__DCOL:
+        setDCol(DCOL_EDEFAULT);
+        return;
+      case Pa21Package.POSITION_OFFSET__DROW:
+        setDRow(DROW_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.POSITION_OFFSET__DCOL:
+        return dCol != DCOL_EDEFAULT;
+      case Pa21Package.POSITION_OFFSET__DROW:
+        return dRow != DROW_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (dCol: ");
+    result.append(dCol);
+    result.append(", dRow: ");
+    result.append(dRow);
+    result.append(')');
+    return result.toString();
+  }
+
+} // PositionOffset
+=== Valid ===
+package edu.pa21;
+
+
+
+
+public class Valid extends MoveResult
+{
+  protected Position origPosition;
+
+  protected Valid()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.VALID;
+  }
+
+  public Position getOrigPosition()
+  {
+    if (origPosition != null && origPosition.eIsProxy())
+    {
+      InternalEObject oldOrigPosition = origPosition;
+      origPosition = (Position)eResolveProxy(oldOrigPosition);
+      if (origPosition != oldOrigPosition)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.VALID__ORIG_POSITION, oldOrigPosition, origPosition));
+      }
+    }
+    return origPosition;
+  }
+
+  public Position basicGetOrigPosition()
+  {
+    return origPosition;
+  }
+
+  public void setOrigPosition(Position newOrigPosition)
+  {
+    Position oldOrigPosition = origPosition;
+    origPosition = newOrigPosition;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.VALID__ORIG_POSITION, oldOrigPosition, origPosition));
+  }
+
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        if (resolve) return getOrigPosition();
+        return basicGetOrigPosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        setOrigPosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        setOrigPosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.VALID__ORIG_POSITION:
+        return origPosition != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Valid
+=== Dead ===
+package edu.pa21;
+
+
+
+
+public class Dead extends Valid
+{
+  protected Position minePosition;
+
+  protected Dead()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.DEAD;
+  }
+
+  public Position getMinePosition()
+  {
+    if (minePosition != null && minePosition.eIsProxy())
+    {
+      InternalEObject oldMinePosition = minePosition;
+      minePosition = (Position)eResolveProxy(oldMinePosition);
+      if (minePosition != oldMinePosition)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.DEAD__MINE_POSITION, oldMinePosition, minePosition));
+      }
+    }
+    return minePosition;
+  }
+
+  public Position basicGetMinePosition()
+  {
+    return minePosition;
+  }
+
+  public void setMinePosition(Position newMinePosition)
+  {
+    Position oldMinePosition = minePosition;
+    minePosition = newMinePosition;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.DEAD__MINE_POSITION, oldMinePosition, minePosition));
+  }
+
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        if (resolve) return getMinePosition();
+        return basicGetMinePosition();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        setMinePosition((Position)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        setMinePosition((Position)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.DEAD__MINE_POSITION:
+        return minePosition != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // Dead
+=== Invalid ===
+package edu.pa21;
+
+
+public class Invalid extends MoveResult
+{
+  protected Invalid()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.INVALID;
+  }
+
+} // Invalid
+=== Wall ===
+package edu.pa21;
+
+
+public class Wall extends Cell
+{
+  protected Wall()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.WALL;
+  }
+
+  public char toUnicodeChar()
+  {
+    return '\u2588';
+  }
+
+  public char toASCIIChar()
+  {
+    return 'W';
+  }
+
+} // Wall
+=== Gem ===
+package edu.pa21;
+
+
+public class Gem extends Entity
+{
+  protected Gem()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GEM;
+  }
+
+  public char toUnicodeChar()
+  {
+     return '\u25C7';
+  }
+
+  public char toASCIIChar()
+  {
+    return '*';
+  }
+
+} // Gem
+=== Mine ===
+package edu.pa21;
+
+
+public class Mine extends Entity
+{
+  protected Mine()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.MINE;
+  }
+
+  public char toUnicodeChar()
+  {
+    return '\u26A0';
+    
+  }
+
+  public char toASCIIChar()
+  {
+    return 'X';
+  }
+
+} // Mine
+=== ExtraLife ===
+package edu.pa21;
+
+
+public class ExtraLife extends Entity
+{
+  protected ExtraLife()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.EXTRA_LIFE;
+  }
+
+  public char toUnicodeChar()
+  {
+    return '\u2661';
+  }
+
+  public char toASCIIChar()
+  {
+    return 'L';
+  }
+
+} // ExtraLife
+=== Player ===
+package edu.pa21;
+
+
+public class Player extends Entity
+{
+  protected Player()
+  {
+    super();
+  }
+
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.PLAYER;
+  }
+
+  public char toUnicodeChar()
+  {
+    return '\u25EF';
+  }
+
+  public char toASCIIChar()
+  {
+    return '@';
+  }
+
+} // Player
+=== Pa21Factory ===
+package edu.pa21;
+
+
+
+
+public class Pa21Factory extends EFactoryImpl
+{
+  public static final Pa21Factory eINSTANCE = init();
+
+  public static Pa21Factory init()
+  {
+    try
+    {
+      Pa21Factory thePa21Factory = (Pa21Factory)EPackage.Registry.INSTANCE.getEFactory(Pa21Package.eNS_URI);
+      if (thePa21Factory != null)
+      {
+        return thePa21Factory;
+      }
+    }
+    catch (Exception exception)
+    {
+      EcorePlugin.INSTANCE.log(exception);
+    }
+    return new Pa21Factory();
+  }
+
+  public Pa21Factory()
+  {
+    super();
+  }
+
+  @Override
+  public EObject create(EClass eClass)
+  {
+    switch (eClass.getClassifierID())
+    {
+      case Pa21Package.POSITION: return createPosition();
+      case Pa21Package.POSITION_OFFSET: return createPositionOffset();
+      case Pa21Package.PLAYER: return createPlayer();
+      case Pa21Package.GEM: return createGem();
+      case Pa21Package.MINE: return createMine();
+      case Pa21Package.EXTRA_LIFE: return createExtraLife();
+      case Pa21Package.WALL: return createWall();
+      case Pa21Package.STOP_CELL: return createStopCell();
+      case Pa21Package.ENTITY_CELL: return createEntityCell();
+      case Pa21Package.GAME_BOARD: return createGameBoard();
+      case Pa21Package.GAME_STATE: return createGameState();
+      case Pa21Package.MOVE_STACK: return createMoveStack();
+      case Pa21Package.VALID: return createValid();
+      case Pa21Package.ALIVE: return createAlive();
+      case Pa21Package.DEAD: return createDead();
+      case Pa21Package.INVALID: return createInvalid();
+      case Pa21Package.GAME_CONTROLLER: return createGameController();
+      case Pa21Package.GAME_BOARD_CONTROLLER: return createGameBoardController();
+      case Pa21Package.GAME_BOARD_VIEW: return createGameBoardView();
+      default:
+        throw new IllegalArgumentException("The class '" + eClass.getName() + "' is not a valid classifier");
+    }
+  }
+
+  @Override
+  public Object createFromString(EDataType eDataType, String initialValue)
+  {
+    switch (eDataType.getClassifierID())
+    {
+      case Pa21Package.DIRECTION:
+        return createDirectionFromString(eDataType, initialValue);
+      case Pa21Package.CELL_ARRAY2_D:
+        return createCellArray2DFromString(eDataType, initialValue);
+      default:
+        throw new IllegalArgumentException("The datatype '" + eDataType.getName() + "' is not a valid classifier");
+    }
+  }
+
+  @Override
+  public String convertToString(EDataType eDataType, Object instanceValue)
+  {
+    switch (eDataType.getClassifierID())
+    {
+      case Pa21Package.DIRECTION:
+        return convertDirectionToString(eDataType, instanceValue);
+      case Pa21Package.CELL_ARRAY2_D:
+        return convertCellArray2DToString(eDataType, instanceValue);
+      default:
+        throw new IllegalArgumentException("The datatype '" + eDataType.getName() + "' is not a valid classifier");
+    }
+  }
+
+  public Position createPosition()
+  {
+    Position position = new Position();
+    return position;
+  }
+
+  public PositionOffset createPositionOffset()
+  {
+    PositionOffset positionOffset = new PositionOffset();
+    return positionOffset;
+  }
+
+  public Player createPlayer()
+  {
+    Player player = new Player();
+    return player;
+  }
+
+  public Gem createGem()
+  {
+    Gem gem = new Gem();
+    return gem;
+  }
+
+  public Mine createMine()
+  {
+    Mine mine = new Mine();
+    return mine;
+  }
+
+  public ExtraLife createExtraLife()
+  {
+    ExtraLife extraLife = new ExtraLife();
+    return extraLife;
+  }
+
+  public Wall createWall()
+  {
+    Wall wall = new Wall();
+    return wall;
+  }
+
+  public StopCell createStopCell()
+  {
+    StopCell stopCell = new StopCell();
+    return stopCell;
+  }
+
+  public EntityCell createEntityCell()
+  {
+    EntityCell entityCell = new EntityCell();
+    return entityCell;
+  }
+
+  public GameBoard createGameBoard()
+  {
+    GameBoard gameBoard = new GameBoard();
+    return gameBoard;
+  }
+
+  public GameState createGameState()
+  {
+    GameState gameState = new GameState();
+    return gameState;
+  }
+
+  public MoveStack createMoveStack()
+  {
+    MoveStack moveStack = new MoveStack();
+    return moveStack;
+  }
+
+  public Valid createValid()
+  {
+    Valid valid = new Valid();
+    return valid;
+  }
+
+  public Alive createAlive()
+  {
+    Alive alive = new Alive();
+    return alive;
+  }
+
+  public Dead createDead()
+  {
+    Dead dead = new Dead();
+    return dead;
+  }
+
+  public Invalid createInvalid()
+  {
+    Invalid invalid = new Invalid();
+    return invalid;
+  }
+
+  public GameController createGameController()
+  {
+    GameController gameController = new GameController();
+    return gameController;
+  }
+
+  public GameBoardController createGameBoardController()
+  {
+    GameBoardController gameBoardController = new GameBoardController();
+    return gameBoardController;
+  }
+
+  public GameBoardView createGameBoardView()
+  {
+    GameBoardView gameBoardView = new GameBoardView();
+    return gameBoardView;
+  }
+
+  public Direction createDirectionFromString(EDataType eDataType, String initialValue)
+  {
+    Direction result = Direction.get(initialValue);
+    if (result == null) throw new IllegalArgumentException("The value '" + initialValue + "' is not a valid enumerator of '" + eDataType.getName() + "'");
+    return result;
+  }
+
+  public String convertDirectionToString(EDataType eDataType, Object instanceValue)
+  {
+    return instanceValue == null ? null : instanceValue.toString();
+  }
+
+  public Cell[][] createCellArray2DFromString(EDataType eDataType, String initialValue)
+  {
+    return (Cell[][])super.createFromString(initialValue);
+  }
+
+  public String convertCellArray2DToString(EDataType eDataType, Object instanceValue)
+  {
+    return super.convertToString(instanceValue);
+  }
+
+  public Pa21Package getPa21Package()
+  {
+    return (Pa21Package)getEPackage();
+  }
+
+  @Deprecated
+  public static Pa21Package getPackage()
+  {
+    return Pa21Package.eINSTANCE;
+  }
+
+} //Pa21Factory
+=== BoardElement ===
+package edu.pa21;
+
+
+public interface BoardElement extends EObject
+{
+  char toUnicodeChar();
+
+  char toASCIIChar();
+
+} // BoardElement
+=== Direction ===
+package edu.pa21;
+
+
+
+public enum Direction implements Enumerator
+{
+  UP(0, "UP", "UP"),
+
+  DOWN(1, "DOWN", "DOWN"),
+
+  LEFT(2, "LEFT", "LEFT"),
+
+  RIGHT(3, "RIGHT", "RIGHT");
+
+  public static final int UP_VALUE = 0;
+
+  public static final int DOWN_VALUE = 1;
+
+  public static final int LEFT_VALUE = 2;
+
+  public static final int RIGHT_VALUE = 3;
+
+  private static final Direction[] VALUES_ARRAY =
+    new Direction[]
+    {
+      UP,
+      DOWN,
+      LEFT,
+      RIGHT,
+    };
+
+  public static final List<Direction> VALUES = Collections.unmodifiableList(Arrays.asList(VALUES_ARRAY));
+
+  public static Direction get(String literal)
+  {
+    for (int i = 0; i < VALUES_ARRAY.length; ++i)
+    {
+      Direction result = VALUES_ARRAY[i];
+      if (result.toString().equals(literal))
+      {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  public static Direction getByName(String name)
+  {
+    for (int i = 0; i < VALUES_ARRAY.length; ++i)
+    {
+      Direction result = VALUES_ARRAY[i];
+      if (result.getName().equals(name))
+      {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  public static Direction get(int value)
+  {
+    switch (value)
+    {
+      case UP_VALUE: return UP;
+      case DOWN_VALUE: return DOWN;
+      case LEFT_VALUE: return LEFT;
+      case RIGHT_VALUE: return RIGHT;
+    }
+    return null;
+  }
+
+  private final int value;
+
+  private final String name;
+
+  private final String literal;
+
+  private Direction(int value, String name, String literal)
+  {
+    this.value = value;
+    this.name = name;
+    this.literal = literal;
+  }
+
+  @Override
+  public int getValue()
+  {
+    return value;
+  }
+
+  @Override
+  public String getName()
+  {
+    return name;
+  }
+
+  @Override
+  public String getLiteral()
+  {
+    return literal;
+  }
+
+  @Override
+  public String toString()
+  {
+    return literal;
+  }
+  
+} //Direction
+[0m
+[0m$ [0mcat skeleton/edu/pa21/InertiaTextGame.java; echo ===; cat skeleton/edu/pa21/GameBoardView.java
+package edu.pa21; // 建议放在一个单独的 engine 或 runner 包下
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.util.Objects;
+import java.util.Locale;
+/**
+ * 适配 EMF 版本的 Inertia 游戏引擎
+ * 该类不属于 Ecore 模型，仅作为手写代码驱动模型运行
+ */
+public class InertiaTextGame {
+
+    private static final BufferedReader STDIN_READER = new BufferedReader(new InputStreamReader(System.in));
+
+    private final GameController controller;
+    private final GameBoardView view; // 注意：根据你的 Ecore 模型，这里使用 GameBoardView
+    private final boolean useUnicodeChars;
+
+    /**
+     * 适配 EMF 的构造函数
+     * @param gameState 初始游戏状态（由 Serializer 解析生成）
+     * @param useUnicodeChars 是否使用 Unicode 字符
+     */
+    public InertiaTextGame(final GameState gameState, final boolean useUnicodeChars) {
+        Objects.requireNonNull(gameState);
+
+        // 核心适配：使用 Factory 创建实例
+        this.controller = Pa21Factory.eINSTANCE.createGameController();
+        this.controller.setGameState(gameState);
+
+        // 使用你模型中定义的 GameBoardView
+        this.view = Pa21Factory.eINSTANCE.createGameBoardView();
+        this.view.setGameBoard(gameState.getGameBoard());
+
+        this.useUnicodeChars = useUnicodeChars;
+    }
+
+    /**
+     * 运行游戏主循环
+     */
+    public void run() {
+        // 注意：如果你在 Ecore 中为 GameBoardView 添加了 hasWon/hasLost，可以直接调用
+        // 否则，通常从 GameState 层面判断
+        GameState state = controller.getGameState();
+
+        while (!state.hasWon()) {
+            // 假设 GameBoardView 有 output(boolean) 方法
+            view.output(useUnicodeChars);
+
+            final String userInput = waitUserInput("Enter Your Move (UP/DOWN/LEFT/RIGHT/UNDO/QUIT): ", false);
+            if (userInput == null || "quit".startsWith(userInput.toLowerCase(Locale.ENGLISH))) {
+                break;
+            }
+
+            final Direction direction = parseDirection(userInput);
+            if (direction == null) {
+                if ("undo".startsWith(userInput.toLowerCase(Locale.ENGLISH))) {
+                    final boolean result = controller.processUndo();
+                    if (!result) {
+                        System.out.println("No more steps to undo!");
+                    }
+                    continue;
+                }
+
+                System.out.println("Invalid choice!");
+                waitUserInput("Press [ENTER] to continue...", true);
+                continue;
+            }
+
+            final MoveResult moveResult = controller.processMove(direction);
+            
+            // 核心适配：利用 EMF 建立的继承体系进行判断
+            if (moveResult instanceof Invalid) {
+                System.out.println("Invalid move!");
+                waitUserInput("Press [ENTER] to continue...", true);
+            } else if (moveResult instanceof Dead) {
+                System.out.println("You died!");
+
+                if (state.hasLost()) {
+                    break;
+                }
+                waitUserInput("Press [ENTER] to continue...", true);
+            }
+        }
+
+        if (state.hasWon()) {
+            System.out.println("You win!");
+        } else if (state.hasLost()) {
+            System.out.println("You lost!");
+        }
+    }
+
+    /**
+     * 解析输入方向（逻辑保持不变）
+     */
+    private static Direction parseDirection(final String input) {
+        Objects.requireNonNull(input);
+        if (input.isBlank()) return null;
+
+        final String inputUpperCase = input.toUpperCase(Locale.ENGLISH);
+        for (final Direction dir : Direction.VALUES) { // 适配 EMF Enum 的 VALUES 列表
+            if (dir.toString().startsWith(inputUpperCase)) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    private static String waitUserInput(final String prompt, boolean newLine) {
+        if (newLine) {
+            System.out.println(prompt);
+        } else {
+            System.out.print(prompt);
+        }
+        try {
+            return STDIN_READER.readLine();
+        } catch (final IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}===
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa21;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Game Board View</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa21.GameBoardView#getGameBoard <em>Game Board</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa21.Pa21Package#getGameBoardView()
+ * @model kind="class"
+ * @generated
+ */
+public class GameBoardView extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The cached value of the '{@link #getGameBoard() <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getGameBoard()
+   * @generated
+   * @ordered
+   */
+  protected GameBoard gameBoard;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected GameBoardView()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa21Package.Literals.GAME_BOARD_VIEW;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Game Board</b></em>' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Game Board</em>' reference.
+   * @see #setGameBoard(GameBoard)
+   * @see edu.pa21.Pa21Package#getGameBoardView_GameBoard()
+   * @model
+   * @generated
+   */
+  public GameBoard getGameBoard()
+  {
+    if (gameBoard != null && gameBoard.eIsProxy())
+    {
+      InternalEObject oldGameBoard = gameBoard;
+      gameBoard = (GameBoard)eResolveProxy(oldGameBoard);
+      if (gameBoard != oldGameBoard)
+      {
+        if (eNotificationRequired())
+          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa21Package.GAME_BOARD_VIEW__GAME_BOARD, oldGameBoard, gameBoard));
+      }
+    }
+    return gameBoard;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public GameBoard basicGetGameBoard()
+  {
+    return gameBoard;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa21.GameBoardView#getGameBoard <em>Game Board</em>}' reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newGameBoard the new value of the '<em>Game Board</em>' reference.
+   * @see #getGameBoard()
+   * @generated
+   */
+  public void setGameBoard(GameBoard newGameBoard)
+  {
+    GameBoard oldGameBoard = gameBoard;
+    gameBoard = newGameBoard;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.GAME_BOARD_VIEW__GAME_BOARD, oldGameBoard, gameBoard));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public void output(final boolean useUnicodeChars)
+  {
+    // Assume gameBoard is an instance of pa21.GameBoard interface
+    for (int r = 0; r < gameBoard.getNumRows(); ++r) {
+        for (int c = 0; c < gameBoard.getNumCols(); ++c) {
+            // Invoke getCell1(EInt, EInt) operation defined in Ecore
+            final Cell cell = gameBoard.getCell1(r, c);
+            
+            // Invoke EOperation modeled in Cell interface
+            // These methods contain concrete logic via method injection
+            final char ch = useUnicodeChars ? cell.toUnicodeChar() : cell.toASCIIChar();
+    
+            System.out.print(ch);
+        }
+        System.out.println();
+    }
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        if (resolve) return getGameBoard();
+        return basicGetGameBoard();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        setGameBoard((GameBoard)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        setGameBoard((GameBoard)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa21Package.GAME_BOARD_VIEW__GAME_BOARD:
+        return gameBoard != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // GameBoardView
+[0m
+Now I'll write the JUnit 5 test classes.
+[0m← [0mWrite test/edu/pa21/PositionTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/EntityCellTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/StopCellTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/EntityTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/GameBoardTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/MoveStackTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/GameStateTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/GameBoardControllerTest.java
+Wrote file successfully.
+[0m
+[0m← [0mWrite test/edu/pa21/GameControllerTest.java
+Wrote file successfully.
+[0m
+[0m$ [0mmkdir -p .build/skeleton .build/test && find skeleton -name "*.java" | sort > .build/skeleton.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/skeleton @.build/skeleton.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/skeleton:/workspace/lib/*" -d .build/test @.build/test.args
+(no output)
+[0m
+[0m← [0mEdit test/edu/pa21/GameBoardControllerTest.java
+Index: /tmp/mbtest/work_a/test/edu/pa21/GameBoardControllerTest.java
+===================================================================
+--- /tmp/mbtest/work_a/test/edu/pa21/GameBoardControllerTest.java
++++ /tmp/mbtest/work_a/test/edu/pa21/GameBoardControllerTest.java
+@@ -211,9 +211,9 @@
+   assertEquals(0, playerPosition(board).getCol());
+   assertSame(board.getPlayer(), board.getEntityCell2(0, 0).getEntity());
+   assertTrue(board.getEntityCell2(0, 1).getEntity() instanceof Gem);
+   assertTrue(board.getEntityCell2(0, 2).getEntity() instanceof ExtraLife);
+-  assertEquals(0, board.getEntityCell2(0, 3).getPosition().getCol());
++  assertEquals(3, board.getEntityCell2(0, 3).getPosition().getCol());
+   assertNull(board.getEntityCell2(0, 3).getEntity());
+   assertEquals(1, board.getNumGems());
+ }
+ 
+
+[0m
+[0m$ [0mjavac -encoding UTF-8 -cp ".build/skeleton:/workspace/lib/*" -d .build/test @.build/test.args && find test -type f | sort && find test -type f ! -name "*.java"
+test/edu/pa21/EntityCellTest.java
+test/edu/pa21/EntityTest.java
+test/edu/pa21/GameBoardControllerTest.java
+test/edu/pa21/GameBoardTest.java
+test/edu/pa21/GameControllerTest.java
+test/edu/pa21/GameStateTest.java
+test/edu/pa21/MoveStackTest.java
+test/edu/pa21/PositionTest.java
+test/edu/pa21/StopCellTest.java
+[0m
+Generated 9 JUnit 5 test classes under `test/edu/pa21/`, covering all 34 target operations with normal, state/post-condition, boundary, and invalid-input cases. Tests compile cleanly against `skeleton/` and `/workspace/lib/*`.

@@ -1,0 +1,48 @@
+@startuml
+title Scenario 02: PipeQueue and CellStack lifecycle
+
+participant "pipeQueue : PipeQueue" as Queue
+participant "newPipe : Pipe" as Pipe
+participant "cellStack : CellStack" as Stack
+participant "cell : FillableCell" as Cell
+
+== peek without consuming ==
+Queue -> Queue : peek()
+alt queue non-empty
+    Queue --> Queue : front pipe
+else queue empty
+    Queue --> Queue : null
+end
+
+== consume and automatic refill ==
+Queue -> Queue : consume()
+activate Queue
+Queue -> Queue : remove front pipe
+loop while size < maxGenLength
+    Queue -> Pipe : generateNewPipe()
+    create Pipe
+    Queue -> Queue : add generated pipe
+end
+deactivate Queue
+
+== undo restores a pipe at the front ==
+Queue -> Queue : undo(restoredPipe)
+Queue -> Queue : insert restoredPipe at index 0
+
+== history stack ==
+Stack -> Stack : push(cell)
+activate Stack
+Stack -> Stack : stack.add(cell) / count = count + 1
+deactivate Stack
+Stack -> Stack : pop()
+alt stack non-empty
+    activate Stack
+    Stack -> Stack : remove top / count = count - 1
+    Stack --> Stack : cell
+    deactivate Stack
+else stack empty
+    Stack --> Stack : null
+end
+Stack -> Stack : getUndoCount()
+Stack --> Stack : count
+@enduml

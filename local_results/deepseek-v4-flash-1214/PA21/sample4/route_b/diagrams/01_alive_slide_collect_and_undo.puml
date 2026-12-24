@@ -1,0 +1,50 @@
+@startuml
+title Scenario 01: Alive slide collects Gems, updates state, and Undo restores board
+actor Tester
+participant "controller : GameController" as GC
+participant "state : GameState" as GS
+participant "boardController : GameBoardController" as GBC
+participant "board : GameBoard" as GB
+participant "stack : MoveStack" as MS
+
+Tester -> GC : processMove(RIGHT)
+GC -> GBC : makeMove(RIGHT)
+GBC -> GB : getEntityCell1(playerPos)
+GBC -> GB : getEntityCell1(offsetPos) for each step
+note right of GBC
+  Slide through (1,2) Gem and (1,4) Gem;
+  next Position is outside the board, so stop at (1,4)
+end note
+GBC -> GB : remove Player from old cell, place Player at (1,4)
+GBC -> GB : clear collected Gem cells
+GBC --> GC : Alive(orig=(1,1), new=(1,4), collectedGems=[(1,2),(1,4)])
+GC -> GS : incrementNumMoves()
+GC -> GS : increaseNumLives(collectedExtraLives.size()) [finite mode]
+GC -> MS : push(alive)
+GC --> Tester : alive
+note over GS,GB
+  numGems == 0, hasWon() == true,
+  numMoves == 1, stack size == 1,
+  score == 15 + 2*10 - 1
+end note
+
+Tester -> GC : processUndo()
+GC -> MS : isEmpty()
+alt stack empty
+  GC --> Tester : false
+else stack not empty
+  GC -> MS : pop()
+  MS --> GC : alive
+  GC -> GBC : undoMove(alive)
+  GBC -> GB : restore Player to (1,1)
+  GBC -> GB : restore Gems at (1,2) and (1,4)
+  GC -> GS : decreaseNumLives(collectedExtraLives.size()) [finite mode]
+  GC --> Tester : true
+end
+note over GS,GB
+  Player at (1,1), both Gems restored,
+  numGems == 2, hasWon() == false,
+  numMoves == 1, popCount == 1,
+  score == 15 + 0*10 - 1 - 2*1
+end note
+@enduml

@@ -73,7 +73,7 @@ def is_link(path: Path) -> bool:
     return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def reset_archive(experiment: Experiment, case: str, sample: int) -> Path:
+def reset_archive(experiment: Experiment, case: str, sample: int) -> Path: #箭头后面写返回值的类型
     root = experiment.output_root
     archive = experiment.archive(case, sample)
     if archive.resolve() != archive or not archive.is_relative_to(root) or archive.parent.parent.parent != root:
@@ -96,6 +96,9 @@ def stage_inputs(experiment: Experiment, case: str, workspace: Path) -> None:
     stage_workflow(workflow_source(source), case, project / "src" / "sample.mwe2")
     if experiment.mode == "iecoregen-opencode":
         shutil.copyfile(source / "requirement.txt", project / "requirement.txt")
+    elif experiment.mode == "iecoregen-mbtest":
+        shutil.copyfile(source / "model" / f"{case}_origin.ecore", workspace / f"{case}_origin.ecore")
+        shutil.copyfile(source / "requirement.txt", workspace / "requirement.txt")
 
     package = case.lower()
     helpers = source / package
@@ -120,7 +123,66 @@ def stage_inputs(experiment: Experiment, case: str, workspace: Path) -> None:
         "mode": experiment.mode,
         "generation_timeout": experiment.generation_timeout,
         "opencode_timeout": experiment.opencode_timeout,
+        "test_timeout": experiment.test_timeout,
+        "max_test_repair_iterations": experiment.max_test_repair_iterations,
+        "max_repair_iterations": experiment.max_repair_iterations,
     })
+
+
+def archive_redacted_log(log: Path, dest: Path, credentials: str, fallback: str) -> bool:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if log.is_file() and log.resolve() == log and not is_link(log) and log.stat().st_size:
+        with log.open(encoding="utf-8", errors="replace") as source, dest.open("w", encoding="utf-8") as target:
+            for line in source:
+                target.write(line.replace(credentials, "***REDACTED***"))
+        return True
+    dest.write_text(fallback, encoding="utf-8")
+    return False
+
+
+def archive_filtered_tree(source: Path, dest: Path, suffixes: set[str]) -> None:
+    if not source.is_dir() or is_link(source):
+        return
+    for file in sorted(source.rglob("*")):
+        if not file.is_file() or is_link(file) or file.resolve() != file:
+            continue
+        if file.suffix.lower() not in suffixes:
+            continue
+        target = dest / file.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+
+
+def archive_mbtest(workspace: Path, archive: Path, case: str, credentials: str) -> None:
+    archive_redacted_log(
+        workspace / "compile_fix.log", archive / "compile_fix.log", credentials,
+        "No compile_fix log was recorded for this sample.\n",
+    )
+    archive_sources(workspace / "skeleton", archive / "skeleton" / case.lower(), case)
+    for route_key, with_diagrams in (("a", False), ("b", True)):
+        route_out = workspace / f"out_{route_key}"
+        route_dest = archive / f"route_{route_key}"
+        route_dest.mkdir(parents=True, exist_ok=True)
+        archive_redacted_log(
+            workspace / f"route_{route_key}.log", route_dest / f"route_{route_key}.log", credentials,
+            f"No route_{route_key} test-generation log was recorded.\n",
+        )
+        archive_redacted_log(
+            workspace / f"repair_{route_key}.log", route_dest / f"repair_{route_key}.log", credentials,
+            f"No route_{route_key} feedback-repair log was recorded.\n",
+        )
+        archive_sources(route_out / "sources", route_dest / case.lower(), case)
+        archive_filtered_tree(route_out / "tests", route_dest / "tests", {".java"})
+        if with_diagrams:
+            archive_filtered_tree(route_out / "diagrams", route_dest / "diagrams", {".puml"})
+        for eval_phase in ("eval_before", "eval_after"):
+            archive_filtered_tree(
+                route_out / eval_phase, route_dest / eval_phase,
+                {".xml", ".log", ".json", ".txt"},
+            )
+        diagnosis = route_out / "repair_diagnosis.md"
+        if diagnosis.is_file() and not is_link(diagnosis) and diagnosis.resolve() == diagnosis:
+            archive_redacted_log(diagnosis, route_dest / "repair_diagnosis.md", credentials, "")
 
 
 def archive_sources(source: Path, dest: Path, case: str) -> None:
@@ -157,6 +219,9 @@ def execute_sample(experiment: Experiment, case: str, sample: int) -> str:
             overall_timeout = experiment.generation_timeout + 90
             if experiment.mode == "iecoregen-opencode":
                 overall_timeout += experiment.opencode_timeout
+            elif experiment.mode == "iecoregen-mbtest":
+                repair_budget = experiment.opencode_timeout * max(1, experiment.max_repair_iterations)
+                overall_timeout += experiment.opencode_timeout + repair_budget + experiment.test_timeout + 180
             with (archive / "container.log").open("wb") as log:
                 try:
                     result = subprocess.run(
@@ -183,22 +248,20 @@ def execute_sample(experiment: Experiment, case: str, sample: int) -> str:
         finally:
             project = workspace / case
             java_log = project / "iecoregen.log"
-            credentials = None
-            for phase in ("iecoregen", "opencode"):
-                log = java_log if phase == "iecoregen" else workspace / "opencode.log"
-                dest = archive / log.name
-                if log.is_file() and log.resolve() == log and not is_link(log) and log.stat().st_size:
-                    if credentials is None:
-                        credentials = read_properties(experiment.properties)["apikey"]
-                    with log.open(encoding="utf-8", errors="replace") as source, dest.open("w", encoding="utf-8") as target:
-                        for line in source:
-                            target.write(line.replace(credentials, "***REDACTED***"))
-                else:
-                    if phase == "iecoregen":
-                        status["iecoregen_log_missing"] = True
-                    dest.write_text(f"No separate {phase} log was recorded for this sample.\n", encoding="utf-8")
+            credentials = read_properties(experiment.properties)["apikey"]
+            if not archive_redacted_log(
+                java_log, archive / "iecoregen.log", credentials,
+                "No separate iecoregen log was recorded for this sample.\n",
+            ):
+                status["iecoregen_log_missing"] = True
+            archive_redacted_log(
+                workspace / "opencode.log", archive / "opencode.log", credentials,
+                "No separate opencode log was recorded for this sample.\n",
+            )
             archive_sources(project / "src-gen", archive / case.lower(), case)
             archive_sources(workspace / "iecoregen-sources", archive / "iecoregen" / case.lower(), case)
+            if experiment.mode == "iecoregen-mbtest":
+                archive_mbtest(workspace, archive, case, credentials)
             model = project / "model" / f"{case}.ecore"
             if model.is_file() and model.resolve() == model:
                 shutil.copyfile(model, archive / f"{case}_{sample}.ecore")

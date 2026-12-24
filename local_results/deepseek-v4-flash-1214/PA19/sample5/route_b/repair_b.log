@@ -1,0 +1,4297 @@
+=== Feedback Repair Round 1/1 ===
+[0m
+> build · deepseek/deepseek-v4.1-flash-1214
+[0m
+[0m→ [0mRead requirement.txt
+[0m→ [0mRead junit_failures.txt
+[0m→ [0mRead class_diagram.puml
+[0m
+[0m$ [0mfind src-gen test diagrams -type f | sort
+diagrams/01_place_pipe_success.puml
+diagrams/02_place_pipe_failure.puml
+diagrams/03_skip_pipe.puml
+diagrams/04_undo_step.puml
+diagrams/05_pipe_queue_lifecycle.puml
+diagrams/06_delay_and_water_flow.puml
+diagrams/07_win_path_check.puml
+diagrams/08_loss_detection.puml
+diagrams/09_board_rendering_connections.puml
+diagrams/10_cellstack_history.puml
+src-gen/edu/pa19/Cell.java
+src-gen/edu/pa19/CellStack.java
+src-gen/edu/pa19/Coordinate.java
+src-gen/edu/pa19/DelayBar.java
+src-gen/edu/pa19/Deserializer.java
+src-gen/edu/pa19/Direction.java
+src-gen/edu/pa19/FillableCell.java
+src-gen/edu/pa19/Game.java
+src-gen/edu/pa19/MapElement.java
+src-gen/edu/pa19/Map.java
+src-gen/edu/pa19/Pa19Factory.java
+src-gen/edu/pa19/Pa19Helper.java
+src-gen/edu/pa19/Pa19Package.java
+src-gen/edu/pa19/Pipe.java
+src-gen/edu/pa19/PipePatterns.java
+src-gen/edu/pa19/PipeQueue.java
+src-gen/edu/pa19/PipeShape.java
+src-gen/edu/pa19/StringUtils.java
+src-gen/edu/pa19/TerminationCell.java
+src-gen/edu/pa19/TerminationType.java
+src-gen/edu/pa19/util/Pa19AdapterFactory.java
+src-gen/edu/pa19/util/Pa19Switch.java
+src-gen/edu/pa19/Wall.java
+test/edu/pa19/BoardRenderingScenarioTest.java
+test/edu/pa19/CellStackHistoryScenarioTest.java
+test/edu/pa19/DelayAndWaterFlowScenarioTest.java
+test/edu/pa19/LossDetectionScenarioTest.java
+test/edu/pa19/PipeQueueScenarioTest.java
+test/edu/pa19/PlacePipeFailureScenarioTest.java
+test/edu/pa19/PlacePipeSuccessScenarioTest.java
+test/edu/pa19/SkipPipeScenarioTest.java
+test/edu/pa19/UndoStepScenarioTest.java
+test/edu/pa19/WinPathScenarioTest.java
+[0m
+[0m→ [0mRead src-gen/edu/pa19/DelayBar.java
+[0m→ [0mRead src-gen/edu/pa19/Map.java
+[0m→ [0mRead src-gen/edu/pa19/Pa19Helper.java
+[0m
+[0m$ [0mcat test/edu/pa19/PlacePipeSuccessScenarioTest.java test/edu/pa19/PlacePipeFailureScenarioTest.java test/edu/pa19/UndoStepScenarioTest.java
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class PlacePipeSuccessScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+    private Game game;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        game = helper.gameFromString(5, 5, 2, PATH_MAP, pipes);
+    }
+
+    @Test
+    void placePipeStoresFrontPipeAndAdvancesGameState() {
+        Pipe front = game.getPipeQueue().peek();
+        assertNotNull(front);
+        FillableCell target = (FillableCell) game.getMap().getCell()[1][2];
+        assertNull(target.getPipe());
+
+        boolean placed = game.placePipe(1, 'B');
+
+        assertTrue(placed);
+        assertSame(front, target.getPipe());
+        assertEquals(1, game.getNumOfSteps());
+        assertEquals(1, game.getCellStack().getStack().size());
+        assertSame(target, game.getCellStack().getStack().get(0));
+        assertEquals(0, game.getCellStack().getUndoCount());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+        assertNotSame(front, game.getPipeQueue().peek());
+        assertEquals(PipePatterns.Unfilled.HORIZONTAL, target.toSingleChar());
+    }
+
+    @Test
+    void placePipeUsesColumnLetterMappingAndLeftToRightBoardPlacement() {
+        assertTrue(game.placePipe(1, 'B'));
+        assertTrue(game.placePipe(1, 'C'));
+
+        assertEquals(2, game.getNumOfSteps());
+        assertEquals(2, game.getCellStack().getStack().size());
+        assertNotNull(((FillableCell) game.getMap().getCell()[1][2]).getPipe());
+        assertNotNull(((FillableCell) game.getMap().getCell()[1][3]).getPipe());
+        assertNull(((FillableCell) game.getMap().getCell()[2][1]).getPipe());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class PlacePipeFailureScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+    private Game game;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        game = helper.gameFromString(5, 5, 2, PATH_MAP, pipes);
+    }
+
+    @Test
+    void invalidTargetsLeaveGameStateUnchanged() {
+        Pipe front = game.getPipeQueue().peek();
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+
+        assertFalse(game.placePipe(1, 'A'));
+        assertFalse(game.placePipe(0, 'B'));
+        assertFalse(game.placePipe(4, 'B'));
+        assertFalse(game.placePipe(-1, 'B'));
+        assertFalse(game.placePipe(1, 'E'));
+
+        assertSame(front, game.getPipeQueue().peek());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+        assertEquals(0, game.getNumOfSteps());
+        assertTrue(game.getCellStack().getStack().isEmpty());
+        assertEquals(0, game.getCellStack().getUndoCount());
+        assertNull(((FillableCell) game.getMap().getCell()[1][2]).getPipe());
+    }
+
+    @Test
+    void occupiedCellRejectsSecondPlacementWithoutChangingState() {
+        assertTrue(game.placePipe(1, 'B'));
+        FillableCell target = (FillableCell) game.getMap().getCell()[1][2];
+        Pipe placedPipe = target.getPipe();
+        Pipe currentFront = game.getPipeQueue().peek();
+        int queueSize = game.getPipeQueue().getPipeQueue().size();
+
+        assertFalse(game.placePipe(1, 'B'));
+
+        assertSame(placedPipe, target.getPipe());
+        assertSame(currentFront, game.getPipeQueue().peek());
+        assertEquals(queueSize, game.getPipeQueue().getPipeQueue().size());
+        assertEquals(1, game.getNumOfSteps());
+        assertEquals(1, game.getCellStack().getStack().size());
+        assertEquals(0, game.getCellStack().getUndoCount());
+        assertNull(((FillableCell) game.getMap().getCell()[1][3]).getPipe());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class UndoStepScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+    private Game game;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        game = helper.gameFromString(5, 5, 2, PATH_MAP, pipes);
+    }
+
+    @Test
+    void undoWithoutPlacementFailsAndLeavesStateUnchanged() {
+        Pipe front = game.getPipeQueue().peek();
+
+        assertFalse(game.undoStep());
+
+        assertEquals(0, game.getNumOfSteps());
+        assertEquals(0, game.getCellStack().getUndoCount());
+        assertTrue(game.getCellStack().getStack().isEmpty());
+        assertSame(front, game.getPipeQueue().peek());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+        assertNull(((FillableCell) game.getMap().getCell()[1][2]).getPipe());
+    }
+
+    @Test
+    void undoRestoresPipeToQueueFrontAndClearsBoardCell() {
+        Pipe placedPipe = game.getPipeQueue().peek();
+        assertTrue(game.placePipe(1, 'B'));
+        FillableCell target = (FillableCell) game.getMap().getCell()[1][2];
+        assertSame(placedPipe, target.getPipe());
+
+        assertTrue(game.undoStep());
+
+        assertNull(target.getPipe());
+        assertSame(placedPipe, game.getPipeQueue().peek());
+        assertEquals(6, game.getPipeQueue().getPipeQueue().size());
+        assertEquals(1, game.getCellStack().getUndoCount());
+        assertEquals(2, game.getNumOfSteps());
+        assertTrue(game.getCellStack().getStack().isEmpty());
+
+        assertFalse(game.undoStep());
+        assertEquals(2, game.getNumOfSteps());
+        assertEquals(1, game.getCellStack().getUndoCount());
+    }
+
+    @Test
+    void undoRevertsOnlyMostRecentPlacement() {
+        assertTrue(game.placePipe(1, 'B'));
+        FillableCell cellB = (FillableCell) game.getMap().getCell()[1][2];
+        Pipe pipeB = cellB.getPipe();
+        assertTrue(game.placePipe(1, 'C'));
+        FillableCell cellC = (FillableCell) game.getMap().getCell()[1][3];
+        Pipe pipeC = cellC.getPipe();
+        assertNotSame(pipeB, pipeC);
+
+        assertTrue(game.undoStep());
+
+        assertSame(pipeB, cellB.getPipe());
+        assertNull(cellC.getPipe());
+        assertSame(pipeC, game.getPipeQueue().peek());
+        assertEquals(1, game.getCellStack().getStack().size());
+        assertSame(cellB, game.getCellStack().getStack().get(0));
+        assertEquals(1, game.getCellStack().getUndoCount());
+        assertEquals(3, game.getNumOfSteps());
+    }
+}
+[0m
+[0m$ [0mcat test/edu/pa19/DelayAndWaterFlowScenarioTest.java test/edu/pa19/WinPathScenarioTest.java test/edu/pa19/LossDetectionScenarioTest.java test/edu/pa19/SkipPipeScenarioTest.java
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class DelayAndWaterFlowScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    }
+
+    private Coordinate coord(int row, int col) {
+        Coordinate c = Pa19Factory.eINSTANCE.createCoordinate();
+        c.setRow(row);
+        c.setCol(col);
+        return c;
+    }
+
+    @Test
+    void delayBarCountsDownAndRevealsDistanceAfterPassingZero() {
+        Game game = helper.gameFromString(5, 5, 2, PATH_MAP, null);
+        DelayBar bar = game.getDelayBar();
+
+        assertEquals(2, bar.getInitialValue());
+        assertEquals(2, bar.getCurrentValue());
+        assertEquals(0, bar.distance());
+
+        bar.countdown();
+        assertEquals(1, bar.getCurrentValue());
+        assertEquals(0, bar.distance());
+
+        bar.countdown();
+        assertEquals(0, bar.getCurrentValue());
+        assertEquals(0, bar.distance());
+
+        bar.countdown();
+        assertEquals(-1, bar.getCurrentValue());
+        assertEquals(1, bar.distance());
+
+        bar.countdown();
+        assertEquals(-2, bar.getCurrentValue());
+        assertEquals(2, bar.distance());
+        assertEquals(2, bar.getInitialValue());
+    }
+
+    @Test
+    void mapFillTilesExpandsBreadthFirstUpToDistance() {
+        Map map = helper.mapFromString(5, 5, PATH_MAP);
+        Pipe h1 = helper.pipeFromString("HZ");
+        Pipe h2 = helper.pipeFromString("HZ");
+        assertTrue(map.tryPlacePipe(1, 2, h1));
+        assertTrue(map.tryPlacePipe(1, 3, h2));
+
+        assertFalse(map.hasLost());
+        map.fillTiles(-1);
+        assertFalse(map.getSourceCell().isFilled());
+        assertFalse(h1.isFilled());
+        assertFalse(h2.isFilled());
+
+        map.fillTiles(0);
+        assertTrue(map.getSourceCell().isFilled());
+        assertFalse(h1.isFilled());
+        assertFalse(h2.isFilled());
+
+        map.fillTiles(1);
+        assertTrue(h1.isFilled());
+        assertFalse(h2.isFilled());
+        assertTrue(map.getFilledTiles().contains(coord(1, 2)));
+        assertFalse(map.getFilledTiles().contains(coord(1, 3)));
+        assertEquals(Integer.valueOf(1), map.getPrevFilledDistance());
+
+        map.fillTiles(2);
+        assertTrue(h2.isFilled());
+        assertTrue(map.getFilledTiles().contains(coord(1, 3)));
+        assertEquals(1, map.getFilledTiles().stream().filter(c -> c.equals(coord(1, 2))).count());
+
+        map.fillTiles(10);
+        assertTrue(map.getSinkCell().isFilled());
+    }
+
+    @Test
+    void gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay() {
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        Game game = helper.gameFromString(5, 5, 1, PATH_MAP, pipes);
+        Pipe h1 = helper.pipeFromString("HZ");
+        Pipe h2 = helper.pipeFromString("HZ");
+        assertTrue(game.getMap().tryPlacePipe(1, 2, h1));
+        assertTrue(game.getMap().tryPlacePipe(1, 3, h2));
+
+        game.updateState();
+        assertEquals(0, game.getDelayBar().getCurrentValue());
+        assertTrue(game.getMap().getSourceCell().isFilled());
+        assertFalse(h1.isFilled());
+        assertFalse(h2.isFilled());
+        assertFalse(game.hasLost());
+
+        game.updateState();
+        assertEquals(-1, game.getDelayBar().getCurrentValue());
+        assertTrue(h1.isFilled());
+        assertFalse(h2.isFilled());
+        assertFalse(game.hasLost());
+
+        game.updateState();
+        assertEquals(-2, game.getDelayBar().getCurrentValue());
+        assertTrue(h2.isFilled());
+        assertFalse(game.hasLost());
+
+        assertEquals(0, game.getNumOfSteps());
+        assertTrue(game.getCellStack().getStack().isEmpty());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class WinPathScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    }
+
+    private Coordinate coord(int row, int col) {
+        Coordinate c = Pa19Factory.eINSTANCE.createCoordinate();
+        c.setRow(row);
+        c.setCol(col);
+        return c;
+    }
+
+    @Test
+    void mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo() {
+        Map map = helper.mapFromString(5, 5, PATH_MAP);
+        assertFalse(map.checkPath());
+
+        Pipe h1 = helper.pipeFromString("HZ");
+        Pipe h2 = helper.pipeFromString("HZ");
+        assertFalse(map.tryPlacePipe(1, 2, null));
+        assertTrue(map.tryPlacePipe(1, 2, h1));
+        assertFalse(map.checkPath());
+        assertTrue(map.tryPlacePipe(1, 3, h2));
+        assertTrue(map.checkPath());
+        assertFalse(h1.isFilled());
+        assertFalse(h2.isFilled());
+
+        map.undo(coord(1, 2));
+        assertNull(((FillableCell) map.getCell()[1][2]).getPipe());
+        assertFalse(h1.isFilled());
+        assertEquals(PipeShape.HORIZONTAL, h1.getShape());
+        assertFalse(map.checkPath());
+
+        assertTrue(map.tryPlacePipe(1, 2, h1));
+        assertTrue(map.checkPath());
+    }
+
+    @Test
+    void tryPlacePipeRejectsOutOfBoundsWallsAndTerminationCells() {
+        Map map = helper.mapFromString(5, 5, PATH_MAP);
+        Pipe p = helper.pipeFromString("HZ");
+
+        assertFalse(map.tryPlacePipe(0, 2, p));
+        assertFalse(map.tryPlacePipe(4, 2, p));
+        assertFalse(map.tryPlacePipe(2, 0, p));
+        assertFalse(map.tryPlacePipe(2, 4, p));
+        assertFalse(map.tryPlacePipe(1, 1, p));
+        assertFalse(map.tryPlacePipe(1, 4, p));
+        assertFalse(map.tryPlacePipe(-1, 2, p));
+        assertNull(((FillableCell) map.getCell()[1][2]).getPipe());
+    }
+
+    @Test
+    void gameHasWonAfterPlacingCompletePathAndUndoBreaksIt() {
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        Game game = helper.gameFromString(5, 5, 1, PATH_MAP, pipes);
+        assertFalse(game.hasWon());
+
+        assertTrue(game.placePipe(1, 'B'));
+        assertFalse(game.hasWon());
+
+        assertTrue(game.placePipe(1, 'C'));
+        assertTrue(game.hasWon());
+
+        assertTrue(game.undoStep());
+        assertFalse(game.hasWon());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class LossDetectionScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private static final String BLOCKED_SOURCE_MAP =
+            "#####\n" +
+            "#^..#\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "##^##";
+
+    private Pa19Helper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    }
+
+    @Test
+    void mapHasLostOnlyAfterAnActiveUpdateFillsNoNewPipe() {
+        Map map = helper.mapFromString(5, 5, PATH_MAP);
+
+        assertFalse(map.hasLost());
+        map.fillTiles(-1);
+        assertFalse(map.hasLost());
+        map.fillTiles(0);
+        assertFalse(map.hasLost());
+
+        map.fillTiles(1);
+        assertTrue(map.hasLost());
+    }
+
+    @Test
+    void gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe() {
+        Game game = helper.gameFromString(5, 5, 1, BLOCKED_SOURCE_MAP, null);
+
+        assertFalse(game.hasLost());
+        game.updateState();
+        assertEquals(0, game.getDelayBar().getCurrentValue());
+        assertTrue(game.getMap().getSourceCell().isFilled());
+        assertFalse(game.hasLost());
+
+        game.updateState();
+        assertEquals(-1, game.getDelayBar().getCurrentValue());
+        assertTrue(game.hasLost());
+        assertEquals(0, game.getNumOfSteps());
+        assertTrue(game.getCellStack().getStack().isEmpty());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.BasicEList;
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class SkipPipeScenarioTest {
+
+    private static final String PATH_MAP =
+            "#####\n" +
+            "#>..<\n" +
+            "#...#\n" +
+            "#...#\n" +
+            "#####";
+
+    private Pa19Helper helper;
+    private Game game;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+        EList<Pipe> pipes = new BasicEList<Pipe>();
+        for (int i = 0; i < 5; i++) {
+            pipes.add(helper.pipeFromString("HZ"));
+        }
+        game = helper.gameFromString(5, 5, 2, PATH_MAP, pipes);
+    }
+
+    @Test
+    void skipPipeReplacesFrontAndCountsStepWithoutTouchingBoard() {
+        Pipe first = game.getPipeQueue().peek();
+        assertNotNull(first);
+
+        game.skipPipe();
+
+        assertEquals(1, game.getNumOfSteps());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+        assertNotSame(first, game.getPipeQueue().peek());
+        assertFalse(game.getPipeQueue().getPipeQueue().contains(first));
+        assertTrue(game.getCellStack().getStack().isEmpty());
+        assertNull(((FillableCell) game.getMap().getCell()[1][2]).getPipe());
+        assertNull(((FillableCell) game.getMap().getCell()[1][3]).getPipe());
+
+        Pipe second = game.getPipeQueue().peek();
+        game.skipPipe();
+
+        assertEquals(2, game.getNumOfSteps());
+        assertEquals(5, game.getPipeQueue().getPipeQueue().size());
+        assertNotSame(second, game.getPipeQueue().peek());
+        assertFalse(game.getPipeQueue().getPipeQueue().contains(second));
+        assertNull(((FillableCell) game.getMap().getCell()[1][2]).getPipe());
+    }
+}
+[0m
+[0m$ [0mcat src-gen/edu/pa19/Game.java src-gen/edu/pa19/PipeQueue.java src-gen/edu/pa19/CellStack.java
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Game</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.Game#getNumOfSteps <em>Num Of Steps</em>}</li>
+ *   <li>{@link edu.pa19.Game#getMap <em>Map</em>}</li>
+ *   <li>{@link edu.pa19.Game#getPipeQueue <em>Pipe Queue</em>}</li>
+ *   <li>{@link edu.pa19.Game#getDelayBar <em>Delay Bar</em>}</li>
+ *   <li>{@link edu.pa19.Game#getCellStack <em>Cell Stack</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getGame()
+ * @model kind="class"
+ * @generated
+ */
+public class Game extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getNumOfSteps() <em>Num Of Steps</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getNumOfSteps()
+   * @generated
+   * @ordered
+   */
+  protected static final int NUM_OF_STEPS_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getNumOfSteps() <em>Num Of Steps</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getNumOfSteps()
+   * @generated
+   * @ordered
+   */
+  protected int numOfSteps = NUM_OF_STEPS_EDEFAULT;
+
+  /**
+   * The cached value of the '{@link #getMap() <em>Map</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getMap()
+   * @generated
+   * @ordered
+   */
+  protected Map map;
+
+  /**
+   * The cached value of the '{@link #getPipeQueue() <em>Pipe Queue</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPipeQueue()
+   * @generated
+   * @ordered
+   */
+  protected PipeQueue pipeQueue;
+
+  /**
+   * The cached value of the '{@link #getDelayBar() <em>Delay Bar</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getDelayBar()
+   * @generated
+   * @ordered
+   */
+  protected DelayBar delayBar;
+
+  /**
+   * The cached value of the '{@link #getCellStack() <em>Cell Stack</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCellStack()
+   * @generated
+   * @ordered
+   */
+  protected CellStack cellStack;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Game()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.GAME;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Num Of Steps</b></em>' attribute.
+   * The default value is <code>"0"</code>.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Num Of Steps</em>' attribute.
+   * @see #setNumOfSteps(int)
+   * @see edu.pa19.Pa19Package#getGame_NumOfSteps()
+   * @model default="0" unique="false"
+   * @generated
+   */
+  public int getNumOfSteps()
+  {
+    return numOfSteps;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Game#getNumOfSteps <em>Num Of Steps</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newNumOfSteps the new value of the '<em>Num Of Steps</em>' attribute.
+   * @see #getNumOfSteps()
+   * @generated
+   */
+  public void setNumOfSteps(int newNumOfSteps)
+  {
+    int oldNumOfSteps = numOfSteps;
+    numOfSteps = newNumOfSteps;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__NUM_OF_STEPS, oldNumOfSteps, numOfSteps));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Map</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Map</em>' containment reference.
+   * @see #setMap(Map)
+   * @see edu.pa19.Pa19Package#getGame_Map()
+   * @model containment="true"
+   * @generated
+   */
+  public Map getMap()
+  {
+    return map;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetMap(Map newMap, NotificationChain msgs)
+  {
+    Map oldMap = map;
+    map = newMap;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__MAP, oldMap, newMap);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Game#getMap <em>Map</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newMap the new value of the '<em>Map</em>' containment reference.
+   * @see #getMap()
+   * @generated
+   */
+  public void setMap(Map newMap)
+  {
+    if (newMap != map)
+    {
+      NotificationChain msgs = null;
+      if (map != null)
+        msgs = map.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__MAP, null, msgs);
+      if (newMap != null)
+        msgs = newMap.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__MAP, null, msgs);
+      msgs = basicSetMap(newMap, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__MAP, newMap, newMap));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Pipe Queue</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Pipe Queue</em>' containment reference.
+   * @see #setPipeQueue(PipeQueue)
+   * @see edu.pa19.Pa19Package#getGame_PipeQueue()
+   * @model containment="true"
+   * @generated
+   */
+  public PipeQueue getPipeQueue()
+  {
+    return pipeQueue;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetPipeQueue(PipeQueue newPipeQueue, NotificationChain msgs)
+  {
+    PipeQueue oldPipeQueue = pipeQueue;
+    pipeQueue = newPipeQueue;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__PIPE_QUEUE, oldPipeQueue, newPipeQueue);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Game#getPipeQueue <em>Pipe Queue</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newPipeQueue the new value of the '<em>Pipe Queue</em>' containment reference.
+   * @see #getPipeQueue()
+   * @generated
+   */
+  public void setPipeQueue(PipeQueue newPipeQueue)
+  {
+    if (newPipeQueue != pipeQueue)
+    {
+      NotificationChain msgs = null;
+      if (pipeQueue != null)
+        msgs = pipeQueue.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__PIPE_QUEUE, null, msgs);
+      if (newPipeQueue != null)
+        msgs = newPipeQueue.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__PIPE_QUEUE, null, msgs);
+      msgs = basicSetPipeQueue(newPipeQueue, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__PIPE_QUEUE, newPipeQueue, newPipeQueue));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Delay Bar</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Delay Bar</em>' containment reference.
+   * @see #setDelayBar(DelayBar)
+   * @see edu.pa19.Pa19Package#getGame_DelayBar()
+   * @model containment="true"
+   * @generated
+   */
+  public DelayBar getDelayBar()
+  {
+    return delayBar;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetDelayBar(DelayBar newDelayBar, NotificationChain msgs)
+  {
+    DelayBar oldDelayBar = delayBar;
+    delayBar = newDelayBar;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__DELAY_BAR, oldDelayBar, newDelayBar);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Game#getDelayBar <em>Delay Bar</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newDelayBar the new value of the '<em>Delay Bar</em>' containment reference.
+   * @see #getDelayBar()
+   * @generated
+   */
+  public void setDelayBar(DelayBar newDelayBar)
+  {
+    if (newDelayBar != delayBar)
+    {
+      NotificationChain msgs = null;
+      if (delayBar != null)
+        msgs = delayBar.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__DELAY_BAR, null, msgs);
+      if (newDelayBar != null)
+        msgs = newDelayBar.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__DELAY_BAR, null, msgs);
+      msgs = basicSetDelayBar(newDelayBar, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__DELAY_BAR, newDelayBar, newDelayBar));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Cell Stack</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Cell Stack</em>' containment reference.
+   * @see #setCellStack(CellStack)
+   * @see edu.pa19.Pa19Package#getGame_CellStack()
+   * @model containment="true"
+   * @generated
+   */
+  public CellStack getCellStack()
+  {
+    return cellStack;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetCellStack(CellStack newCellStack, NotificationChain msgs)
+  {
+    CellStack oldCellStack = cellStack;
+    cellStack = newCellStack;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__CELL_STACK, oldCellStack, newCellStack);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Game#getCellStack <em>Cell Stack</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newCellStack the new value of the '<em>Cell Stack</em>' containment reference.
+   * @see #getCellStack()
+   * @generated
+   */
+  public void setCellStack(CellStack newCellStack)
+  {
+    if (newCellStack != cellStack)
+    {
+      NotificationChain msgs = null;
+      if (cellStack != null)
+        msgs = cellStack.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__CELL_STACK, null, msgs);
+      if (newCellStack != null)
+        msgs = newCellStack.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa19Package.GAME__CELL_STACK, null, msgs);
+      msgs = basicSetCellStack(newCellStack, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.GAME__CELL_STACK, newCellStack, newCellStack));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Attempts to place the front pipe of the queue at the cell specified by the player.
+   * Algorithm: Obtain the front pipe with `pipeQueue.peek()`. If no pipe exists, return false without changing game state. Convert the column character to the internal column index using `col - 'A' + 1`; use the row as supplied. Call `map.tryPlacePipe(row, colIndex, pipe)`. If it returns false, return false without changing any game state. If it succeeds, obtain the target FillableCell from the map and push it onto `cellStack`, consume the front pipe from `pipeQueue` (which also refills the queue), increment `numOfSteps`, and return true.
+   * Related Features: map, pipeQueue, cellStack, numOfSteps.
+   * Related Classes: Map, PipeQueue, CellStack, FillableCell, Pipe
+   * Input: row — int row index used as supplied, normally 1..rows-2; col — char uppercase column letter, where 'A' maps to 1, 'B' to 2, etc. Values mapping outside the playable area cause failure.
+   * Output: boolean — true if placement succeeded; false otherwise.
+   * Pre-condition: The Game and its components are initialized.
+   * Post-condition: On success, the front pipe is stored in the target FillableCell, that cell is pushed to placement history, the pipe is consumed and the queue is refilled as needed, and `numOfSteps` increases by one. On failure, the Map, queue, placement history, undo counter, and `numOfSteps` are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean placePipe(final int row, final char col)
+  {
+    Pipe pipe = getPipeQueue().peek();
+    if (pipe == null)
+    {
+      return false;
+    }
+
+    int colIndex = col - 'A' + 1;
+    if (!getMap().tryPlacePipe(row, colIndex, pipe))
+    {
+      return false;
+    }
+
+    FillableCell cell = (FillableCell) getMap().getCell()[row][colIndex];
+    getCellStack().push(cell);
+    getPipeQueue().consume();
+    setNumOfSteps(getNumOfSteps() + 1);
+    return true;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Skips the current front pipe and counts the action as one step.
+   * Algorithm: Call `pipeQueue.consume()` to remove the front pipe and refill the queue, then increment `numOfSteps` by one.
+   * Related Features: pipeQueue, numOfSteps.
+   * Related Classes: PipeQueue
+   * Input: None.
+   * Output: None (void).
+   * Pre-condition: A front pipe exists in `pipeQueue`.
+   * Post-condition: The previous front pipe is removed, the queue is refilled up to its normal generation threshold, `numOfSteps` increases by one, and the Map and placement history are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void skipPipe()
+  {
+    getPipeQueue().consume();
+    setNumOfSteps(getNumOfSteps() + 1);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Undoes the most recent successful pipe placement, if one exists.
+   * Algorithm: Call `cellStack.pop()`. If it returns null, return false without changing any other state. Otherwise obtain the placed pipe from the returned FillableCell, call `map.undo(cell.coord)` to clear the board cell, call `pipeQueue.undo(pipe)` to insert the pipe at the front of the queue, increment `numOfSteps`, and return true.
+   * Related Features: cellStack, map, pipeQueue, numOfSteps.
+   * Related Classes: CellStack, Map, PipeQueue, FillableCell, Pipe, Coordinate
+   * Input: None.
+   * Output: boolean — true if a placement was undone; false if there was nothing to undo.
+   * Pre-condition: None.
+   * Post-condition: On success, the most recent placement is removed from history, its board cell becomes empty, the same pipe is at the front of the queue, the successful-undo counter has increased by one through the stack pop, and `numOfSteps` increases by one. On failure, the game state is unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean undoStep()
+  {
+    FillableCell cell = getCellStack().pop();
+    if (cell == null)
+    {
+      return false;
+    }
+
+    Pipe pipe = cell.getPipe();
+    getMap().undo(cell.getCoord());
+    getPipeQueue().undo(pipe);
+    setNumOfSteps(getNumOfSteps() + 1);
+    return true;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Performs one round update of the delay timer and water flow.
+   * Algorithm: Call `delayBar.countdown()`. Obtain `d = delayBar.distance()`. If the delay is still positive (`d < 0`), do not advance water. Otherwise, when water flow first begins, call `map.fillBeginTile()` to mark the source filled. If `d > 0`, call `map.fillTiles(d)` to expand reachable water up to the current fill distance. Do not alter the queue, placement history, undo counter, or step count.
+   * Related Features: delayBar, map.
+   * Related Classes: DelayBar, Map
+   * Input: None.
+   * Output: None (void).
+   * Pre-condition: The Game, DelayBar, and Map are initialized.
+   * Post-condition: The delay counter is decremented once. While the delay remains positive, no water flow occurs. When the delay ends, the source is marked filled once; on updates with positive fill distance, the Map advances water to the corresponding distance, filling only mutually connected reachable pipes and possibly the sink. `numOfSteps`, placement history, undo counter, and queue are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void updateState()
+  {
+    getDelayBar().countdown();
+    int d = getDelayBar().distance();
+    if (d < 0)
+    {
+      return;
+    }
+
+    if (d == 0)
+    {
+      getMap().fillBeginTile();
+    }
+    else if (d > 0)
+    {
+      getMap().fillTiles(d);
+    }
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Reports whether a valid source-to-sink path currently exists.
+   * Algorithm: Delegate to `map.checkPath()` and return its result; pipe filled states are ignored.
+   * Related Features: map.
+   * Related Classes: Map
+   * Input: None.
+   * Output: boolean — true if there is a path that begins by stepping out of the source in its stored pointing direction and then continues through mutually compatible pipe connections to the sink, regardless of whether the pipes are filled; otherwise false.
+   * Pre-condition: The Game and its Map are initialized.
+   * Post-condition: The game state is unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean hasWon()
+  {
+    return getMap().checkPath();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Reports whether the game has reached the loss condition.
+   * Algorithm: Delegate to `map.hasLost()` and return its result.
+   * Related Features: map.
+   * Related Classes: Map
+   * Input: None.
+   * Output: boolean — true exactly when water has started advancing and the most recent water-flow update filled no new pipes; otherwise false.
+   * Pre-condition: The Game and its Map are initialized.
+   * Post-condition: The game state is unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public boolean hasLost()
+  {
+    return getMap().hasLost();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.GAME__MAP:
+        return basicSetMap(null, msgs);
+      case Pa19Package.GAME__PIPE_QUEUE:
+        return basicSetPipeQueue(null, msgs);
+      case Pa19Package.GAME__DELAY_BAR:
+        return basicSetDelayBar(null, msgs);
+      case Pa19Package.GAME__CELL_STACK:
+        return basicSetCellStack(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.GAME__NUM_OF_STEPS:
+        return getNumOfSteps();
+      case Pa19Package.GAME__MAP:
+        return getMap();
+      case Pa19Package.GAME__PIPE_QUEUE:
+        return getPipeQueue();
+      case Pa19Package.GAME__DELAY_BAR:
+        return getDelayBar();
+      case Pa19Package.GAME__CELL_STACK:
+        return getCellStack();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.GAME__NUM_OF_STEPS:
+        setNumOfSteps((Integer)newValue);
+        return;
+      case Pa19Package.GAME__MAP:
+        setMap((Map)newValue);
+        return;
+      case Pa19Package.GAME__PIPE_QUEUE:
+        setPipeQueue((PipeQueue)newValue);
+        return;
+      case Pa19Package.GAME__DELAY_BAR:
+        setDelayBar((DelayBar)newValue);
+        return;
+      case Pa19Package.GAME__CELL_STACK:
+        setCellStack((CellStack)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.GAME__NUM_OF_STEPS:
+        setNumOfSteps(NUM_OF_STEPS_EDEFAULT);
+        return;
+      case Pa19Package.GAME__MAP:
+        setMap((Map)null);
+        return;
+      case Pa19Package.GAME__PIPE_QUEUE:
+        setPipeQueue((PipeQueue)null);
+        return;
+      case Pa19Package.GAME__DELAY_BAR:
+        setDelayBar((DelayBar)null);
+        return;
+      case Pa19Package.GAME__CELL_STACK:
+        setCellStack((CellStack)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.GAME__NUM_OF_STEPS:
+        return numOfSteps != NUM_OF_STEPS_EDEFAULT;
+      case Pa19Package.GAME__MAP:
+        return map != null;
+      case Pa19Package.GAME__PIPE_QUEUE:
+        return pipeQueue != null;
+      case Pa19Package.GAME__DELAY_BAR:
+        return delayBar != null;
+      case Pa19Package.GAME__CELL_STACK:
+        return cellStack != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (numOfSteps: ");
+    result.append(numOfSteps);
+    result.append(')');
+    return result.toString();
+  }
+
+} // Game
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import java.util.Collection;
+
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+import org.eclipse.emf.ecore.util.EObjectContainmentEList;
+import org.eclipse.emf.ecore.util.InternalEList;
+import java.util.Random;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Pipe Queue</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.PipeQueue#getMaxGenLength <em>Max Gen Length</em>}</li>
+ *   <li>{@link edu.pa19.PipeQueue#getPipeQueue <em>Pipe Queue</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getPipeQueue()
+ * @model kind="class"
+ * @generated
+ */
+public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getMaxGenLength() <em>Max Gen Length</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getMaxGenLength()
+   * @generated
+   * @ordered
+   */
+  protected static final int MAX_GEN_LENGTH_EDEFAULT = 5;
+
+  /**
+   * The cached value of the '{@link #getMaxGenLength() <em>Max Gen Length</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getMaxGenLength()
+   * @generated
+   * @ordered
+   */
+  protected int maxGenLength = MAX_GEN_LENGTH_EDEFAULT;
+
+  /**
+   * The cached value of the '{@link #getPipeQueue() <em>Pipe Queue</em>}' containment reference list.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPipeQueue()
+   * @generated
+   * @ordered
+   */
+  protected EList<Pipe> pipeQueue;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected PipeQueue()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.PIPE_QUEUE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Max Gen Length</b></em>' attribute.
+   * The default value is <code>"5"</code>.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Max Gen Length</em>' attribute.
+   * @see edu.pa19.Pa19Package#getPipeQueue_MaxGenLength()
+   * @model default="5" changeable="false"
+   * @generated
+   */
+  public int getMaxGenLength()
+  {
+    return maxGenLength;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Pipe Queue</b></em>' containment reference list.
+   * The list contents are of type {@link edu.pa19.Pipe}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Pipe Queue</em>' containment reference list.
+   * @see edu.pa19.Pa19Package#getPipeQueue_PipeQueue()
+   * @model containment="true"
+   * @generated
+   */
+  public EList<Pipe> getPipeQueue()
+  {
+    if (pipeQueue == null)
+    {
+      pipeQueue = new EObjectContainmentEList<Pipe>(Pipe.class, this, Pa19Package.PIPE_QUEUE__PIPE_QUEUE);
+    }
+    return pipeQueue;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the front pipe without consuming it.
+   * Algorithm: If `pipeQueue` is empty, return null; otherwise return its first element.
+   * Related Features: pipeQueue.
+   * Related Classes: Pipe
+   * Input: None.
+   * Output: Pipe — the front pipe, or null if the queue is empty.
+   * Pre-condition: The PipeQueue is initialized.
+   * Post-condition: The queue and its contents are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public Pipe peek()
+  {
+    if (getPipeQueue().isEmpty())
+    {
+      return null;
+    }
+    return getPipeQueue().get(0);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Removes the front pipe and replenishes the queue with random pipes up to its maximum generation length.
+   * Algorithm: Remove the first element of `pipeQueue`. Then, while the list size is less than `maxGenLength`, append a new pipe returned by `generateNewPipe()`. Do not trim the queue if it was already longer than `maxGenLength`.
+   * Related Features: pipeQueue, maxGenLength, generateNewPipe.
+   * Related Classes: Pipe
+   * Input: None.
+   * Output: None (void).
+   * Pre-condition: `pipeQueue` is non-empty.
+   * Post-condition: The old front pipe is removed and existing pipe order is preserved. If the remaining queue has fewer than `maxGenLength` entries, enough new unfilled random pipes are appended to bring its size to `maxGenLength`; if it already has at least `maxGenLength` entries, no new pipes are appended and excess entries are not trimmed. No board or history state is changed.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void consume()
+  {
+    getPipeQueue().remove(0);
+    while (getPipeQueue().size() < getMaxGenLength())
+    {
+      getPipeQueue().add(generateNewPipe());
+    }
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Restores a previously placed pipe to the front of the queue.
+   * Algorithm: Insert the supplied Pipe at index 0 of `pipeQueue`, shifting all existing entries one position toward the back. Do not generate or remove any pipes.
+   * Related Features: pipeQueue.
+   * Related Classes: Pipe
+   * Input: pipe — the Pipe being restored; must be non-null.
+   * Output: None (void).
+   * Pre-condition: `pipe` is non-null and represents the pipe removed by the corresponding placement.
+   * Post-condition: `pipe` is the new front element, the previous queue order is preserved behind it, and the queue size increases by one. The queue is not trimmed even if its size exceeds `maxGenLength`.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void undo(final Pipe pipe)
+  {
+    getPipeQueue().add(0, pipe);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Creates a new random pipe for queue replenishment.
+   * Algorithm: Select a PipeShape uniformly from all supported PipeShape values, including CROSS, and construct a new Pipe with that shape and `filled = false`. Return it without inserting it into the queue.
+   * Related Features: None.
+   * Related Classes: Pipe, PipeShape
+   * Input: None.
+   * Output: Pipe — a newly created, non-null, unfilled pipe with a random supported shape.
+   * Pre-condition: None.
+   * Post-condition: A new Pipe object is returned; the queue contents and `maxGenLength` are unchanged, apart from any advancement of the underlying random generator.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public Pipe generateNewPipe()
+  {
+    Random random = new Random();
+    Pipe pipe = Pa19Factory.eINSTANCE.createPipe();
+    pipe.setShape(PipeShape.VALUES.get(random.nextInt(PipeShape.VALUES.size())));
+    pipe.setFilled(false);
+    return pipe;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE_QUEUE__PIPE_QUEUE:
+        return ((InternalEList<?>)getPipeQueue()).basicRemove(otherEnd, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE_QUEUE__MAX_GEN_LENGTH:
+        return getMaxGenLength();
+      case Pa19Package.PIPE_QUEUE__PIPE_QUEUE:
+        return getPipeQueue();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @SuppressWarnings("unchecked")
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE_QUEUE__PIPE_QUEUE:
+        getPipeQueue().clear();
+        getPipeQueue().addAll((Collection<? extends Pipe>)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE_QUEUE__PIPE_QUEUE:
+        getPipeQueue().clear();
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE_QUEUE__MAX_GEN_LENGTH:
+        return maxGenLength != MAX_GEN_LENGTH_EDEFAULT;
+      case Pa19Package.PIPE_QUEUE__PIPE_QUEUE:
+        return pipeQueue != null && !pipeQueue.isEmpty();
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (maxGenLength: ");
+    result.append(maxGenLength);
+    result.append(')');
+    return result.toString();
+  }
+
+} // PipeQueue
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import java.util.Collection;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+import org.eclipse.emf.ecore.util.EObjectContainmentEList;
+import org.eclipse.emf.ecore.util.InternalEList;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Cell Stack</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.CellStack#getCount <em>Count</em>}</li>
+ *   <li>{@link edu.pa19.CellStack#getStack <em>Stack</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getCellStack()
+ * @model kind="class"
+ * @generated
+ */
+public class CellStack extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getCount() <em>Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCount()
+   * @generated
+   * @ordered
+   */
+  protected static final int COUNT_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getCount() <em>Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCount()
+   * @generated
+   * @ordered
+   */
+  protected int count = COUNT_EDEFAULT;
+
+  /**
+   * The cached value of the '{@link #getStack() <em>Stack</em>}' containment reference list.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getStack()
+   * @generated
+   * @ordered
+   */
+  protected EList<FillableCell> stack;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected CellStack()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.CELL_STACK;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Count</b></em>' attribute.
+   * The default value is <code>"0"</code>.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Count</em>' attribute.
+   * @see #setCount(int)
+   * @see edu.pa19.Pa19Package#getCellStack_Count()
+   * @model default="0"
+   * @generated
+   */
+  public int getCount()
+  {
+    return count;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.CellStack#getCount <em>Count</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newCount the new value of the '<em>Count</em>' attribute.
+   * @see #getCount()
+   * @generated
+   */
+  public void setCount(int newCount)
+  {
+    int oldCount = count;
+    count = newCount;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.CELL_STACK__COUNT, oldCount, count));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Stack</b></em>' containment reference list.
+   * The list contents are of type {@link edu.pa19.FillableCell}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Stack</em>' containment reference list.
+   * @see edu.pa19.Pa19Package#getCellStack_Stack()
+   * @model containment="true"
+   * @generated
+   */
+  public EList<FillableCell> getStack()
+  {
+    if (stack == null)
+    {
+      stack = new EObjectContainmentEList<FillableCell>(FillableCell.class, this, Pa19Package.CELL_STACK__STACK);
+    }
+    return stack;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Records a newly placed FillableCell on top of the placement history.
+   * Algorithm: Append the supplied FillableCell to the end of `stack`; do not change the undo counter.
+   * Related Features: stack.
+   * Related Classes: FillableCell
+   * Input: cell — the FillableCell that was successfully placed; must be non-null.
+   * Output: None (void).
+   * Pre-condition: `cell` is non-null and represents a valid placed cell.
+   * Post-condition: `stack` has one additional element, with `cell` as its top element; `count` is unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public void push(final FillableCell cell)
+  {
+    getStack().add(cell);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Removes and returns the most recently pushed FillableCell, if any, and records a successful undo.
+   * Algorithm: If `stack` is empty, return null without throwing and without changing `count`. Otherwise remove the last element of `stack`, increment `count` by one, and return the removed FillableCell.
+   * Related Features: stack, count.
+   * Related Classes: FillableCell
+   * Input: None.
+   * Output: FillableCell — the removed top cell, or null if the stack was empty.
+   * Pre-condition: None.
+   * Post-condition: If the stack was non-empty, its size decreases by one, the top cell is returned, and `count` increases by one. If it was empty, the stack and `count` are unchanged and null is returned.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public FillableCell pop()
+  {
+    if (getStack().isEmpty())
+    {
+      return null;
+    }
+    FillableCell cell = getStack().remove(getStack().size() - 1);
+    setCount(getCount() + 1);
+    return cell;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the number of successful undo actions recorded by this stack.
+   * Algorithm: Return the value of the undo counter `count`; do not derive it from the current stack size.
+   * Related Features: count.
+   * Related Classes: None
+   * Input: None.
+   * Output: int — the total number of successful pops/undo actions so far; non-negative.
+   * Pre-condition: The CellStack object is initialized.
+   * Post-condition: The stack and counter are unchanged; the returned value equals `count`.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public int getUndoCount()
+  {
+    return getCount();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.CELL_STACK__STACK:
+        return ((InternalEList<?>)getStack()).basicRemove(otherEnd, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.CELL_STACK__COUNT:
+        return getCount();
+      case Pa19Package.CELL_STACK__STACK:
+        return getStack();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @SuppressWarnings("unchecked")
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.CELL_STACK__COUNT:
+        setCount((Integer)newValue);
+        return;
+      case Pa19Package.CELL_STACK__STACK:
+        getStack().clear();
+        getStack().addAll((Collection<? extends FillableCell>)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.CELL_STACK__COUNT:
+        setCount(COUNT_EDEFAULT);
+        return;
+      case Pa19Package.CELL_STACK__STACK:
+        getStack().clear();
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.CELL_STACK__COUNT:
+        return count != COUNT_EDEFAULT;
+      case Pa19Package.CELL_STACK__STACK:
+        return stack != null && !stack.isEmpty();
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (count: ");
+    result.append(count);
+    result.append(')');
+    return result.toString();
+  }
+
+} // CellStack
+[0m
+[0m$ [0mgrep -n "DELAY_BAR\|InitialValue\|initialValue" src-gen/edu/pa19/Pa19Package.java
+110:  public static final int GAME__DELAY_BAR = 3;
+379:  public static final int DELAY_BAR = 7;
+388:  public static final int DELAY_BAR__INITIAL_VALUE = 0;
+397:  public static final int DELAY_BAR__CURRENT_VALUE = 1;
+406:  public static final int DELAY_BAR_FEATURE_COUNT = 2;
+1114:   * Returns the meta object for the attribute '{@link edu.pa19.DelayBar#getInitialValue <em>Initial Value</em>}'.
+1118:   * @see edu.pa19.DelayBar#getInitialValue()
+1122:  public EAttribute getDelayBar_InitialValue()
+1462:    createEReference(gameEClass, GAME__DELAY_BAR);
+1486:    delayBarEClass = createEClass(DELAY_BAR);
+1487:    createEAttribute(delayBarEClass, DELAY_BAR__INITIAL_VALUE);
+1488:    createEAttribute(delayBarEClass, DELAY_BAR__CURRENT_VALUE);
+1619:    initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, !IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+2147:    public static final EReference GAME__DELAY_BAR = eINSTANCE.getGame_DelayBar();
+2297:    public static final EClass DELAY_BAR = eINSTANCE.getDelayBar();
+2305:    public static final EAttribute DELAY_BAR__INITIAL_VALUE = eINSTANCE.getDelayBar_InitialValue();
+2313:    public static final EAttribute DELAY_BAR__CURRENT_VALUE = eINSTANCE.getDelayBar_CurrentValue();
+[0m
+[0m$ [0mcat src-gen/edu/pa19/Coordinate.java src-gen/edu/pa19/FillableCell.java src-gen/edu/pa19/Pipe.java src-gen/edu/pa19/TerminationCell.java
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Coordinate</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.Coordinate#getRow <em>Row</em>}</li>
+ *   <li>{@link edu.pa19.Coordinate#getCol <em>Col</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getCoordinate()
+ * @model kind="class"
+ * @generated
+ */
+public class Coordinate extends MinimalEObjectImpl.Container implements EObject
+{
+  /**
+   * The default value of the '{@link #getRow() <em>Row</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getRow()
+   * @generated
+   * @ordered
+   */
+  protected static final int ROW_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getRow() <em>Row</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getRow()
+   * @generated
+   * @ordered
+   */
+  protected int row = ROW_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getCol() <em>Col</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCol()
+   * @generated
+   * @ordered
+   */
+  protected static final int COL_EDEFAULT = 0;
+
+  /**
+   * The cached value of the '{@link #getCol() <em>Col</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getCol()
+   * @generated
+   * @ordered
+   */
+  protected int col = COL_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Coordinate()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.COORDINATE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Row</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Row</em>' attribute.
+   * @see #setRow(int)
+   * @see edu.pa19.Pa19Package#getCoordinate_Row()
+   * @model
+   * @generated
+   */
+  public int getRow()
+  {
+    return row;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Coordinate#getRow <em>Row</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newRow the new value of the '<em>Row</em>' attribute.
+   * @see #getRow()
+   * @generated
+   */
+  public void setRow(int newRow)
+  {
+    int oldRow = row;
+    row = newRow;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.COORDINATE__ROW, oldRow, row));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Col</b></em>' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Col</em>' attribute.
+   * @see #setCol(int)
+   * @see edu.pa19.Pa19Package#getCoordinate_Col()
+   * @model
+   * @generated
+   */
+  public int getCol()
+  {
+    return col;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Coordinate#getCol <em>Col</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newCol the new value of the '<em>Col</em>' attribute.
+   * @see #getCol()
+   * @generated
+   */
+  public void setCol(int newCol)
+  {
+    int oldCol = col;
+    col = newCol;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.COORDINATE__COL, oldCol, col));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public Coordinate add(final Coordinate other)
+  {
+     Coordinate result = Pa19Factory.eINSTANCE.createCoordinate();
+        result.setRow(this.getRow() + other.getRow());
+        result.setCol(this.getCol() + other.getCol());
+        return result;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public boolean equals(final Object obj)
+  {
+    if (this == obj) return true;
+        if (!(obj instanceof Coordinate)) return false;
+        if(obj==null) return false;
+        Coordinate other = (Coordinate)obj;
+        return this.row == other.row && this.col == other.col;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public int hashCode()
+  {
+    return java.util.Objects.hash(this.row, this.col);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.COORDINATE__ROW:
+        return getRow();
+      case Pa19Package.COORDINATE__COL:
+        return getCol();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.COORDINATE__ROW:
+        setRow((Integer)newValue);
+        return;
+      case Pa19Package.COORDINATE__COL:
+        setCol((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.COORDINATE__ROW:
+        setRow(ROW_EDEFAULT);
+        return;
+      case Pa19Package.COORDINATE__COL:
+        setCol(COL_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.COORDINATE__ROW:
+        return row != ROW_EDEFAULT;
+      case Pa19Package.COORDINATE__COL:
+        return col != COL_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (row: ");
+    result.append(row);
+    result.append(", col: ");
+    result.append(col);
+    result.append(')');
+    return result.toString();
+  }
+
+} // Coordinate
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import org.eclipse.emf.common.notify.Notification;
+import org.eclipse.emf.common.notify.NotificationChain;
+
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.InternalEObject;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Fillable Cell</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.FillableCell#getPipe <em>Pipe</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getFillableCell()
+ * @model kind="class"
+ * @generated
+ */
+public class FillableCell extends Cell
+{
+  /**
+   * The cached value of the '{@link #getPipe() <em>Pipe</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPipe()
+   * @generated
+   * @ordered
+   */
+  protected Pipe pipe;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected FillableCell()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.FILLABLE_CELL;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Pipe</b></em>' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Pipe</em>' containment reference.
+   * @see #setPipe(Pipe)
+   * @see edu.pa19.Pa19Package#getFillableCell_Pipe()
+   * @model containment="true"
+   * @generated
+   */
+  public Pipe getPipe()
+  {
+    return pipe;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  public NotificationChain basicSetPipe(Pipe newPipe, NotificationChain msgs)
+  {
+    Pipe oldPipe = pipe;
+    pipe = newPipe;
+    if (eNotificationRequired())
+    {
+      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa19Package.FILLABLE_CELL__PIPE, oldPipe, newPipe);
+      if (msgs == null) msgs = notification; else msgs.add(notification);
+    }
+    return msgs;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.FillableCell#getPipe <em>Pipe</em>}' containment reference.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newPipe the new value of the '<em>Pipe</em>' containment reference.
+   * @see #getPipe()
+   * @generated
+   */
+  public void setPipe(Pipe newPipe)
+  {
+    if (newPipe != pipe)
+    {
+      NotificationChain msgs = null;
+      if (pipe != null)
+        msgs = pipe.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa19Package.FILLABLE_CELL__PIPE, null, msgs);
+      if (newPipe != null)
+        msgs = newPipe.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa19Package.FILLABLE_CELL__PIPE, null, msgs);
+      msgs = basicSetPipe(newPipe, msgs);
+      if (msgs != null) msgs.dispatch();
+    }
+    else if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.FILLABLE_CELL__PIPE, newPipe, newPipe));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the character used to render this cell.
+   * Algorithm: If `pipe` is null, return '.'. Otherwise return the character produced by the pipe according to its shape and filled state via `pipe.toSingleChar()` and the shared PipePatterns constants.
+   * Related Features: pipe.
+   * Related Classes: Pipe
+   * Input: None.
+   * Output: char — '.' for an empty cell, otherwise the pipe rendering character.
+   * Pre-condition: The FillableCell is initialized.
+   * Post-condition: The cell and its pipe are unchanged.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public char toSingleChar()
+  {
+    if (getPipe() == null)
+    {
+      return '.';
+    }
+    return getPipe().toSingleChar();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.FILLABLE_CELL__PIPE:
+        return basicSetPipe(null, msgs);
+    }
+    return super.eInverseRemove(otherEnd, featureID, msgs);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.FILLABLE_CELL__PIPE:
+        return getPipe();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.FILLABLE_CELL__PIPE:
+        setPipe((Pipe)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.FILLABLE_CELL__PIPE:
+        setPipe((Pipe)null);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.FILLABLE_CELL__PIPE:
+        return pipe != null;
+    }
+    return super.eIsSet(featureID);
+  }
+
+} // FillableCell
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.common.util.EList;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+import org.eclipse.emf.common.util.BasicEList;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Pipe</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.Pipe#isFilled <em>Filled</em>}</li>
+ *   <li>{@link edu.pa19.Pipe#getShape <em>Shape</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getPipe()
+ * @model kind="class"
+ * @generated
+ */
+public class Pipe extends MinimalEObjectImpl.Container implements MapElement
+{
+  /**
+   * The default value of the '{@link #isFilled() <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #isFilled()
+   * @generated
+   * @ordered
+   */
+  protected static final boolean FILLED_EDEFAULT = false;
+
+  /**
+   * The cached value of the '{@link #isFilled() <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #isFilled()
+   * @generated
+   * @ordered
+   */
+  protected boolean filled = FILLED_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getShape() <em>Shape</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getShape()
+   * @generated
+   * @ordered
+   */
+  protected static final PipeShape SHAPE_EDEFAULT = PipeShape.HORIZONTAL;
+
+  /**
+   * The cached value of the '{@link #getShape() <em>Shape</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getShape()
+   * @generated
+   * @ordered
+   */
+  protected PipeShape shape = SHAPE_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected Pipe()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.PIPE;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Filled</b></em>' attribute.
+   * The default value is <code>"false"</code>.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Filled</em>' attribute.
+   * @see #setFilled(boolean)
+   * @see edu.pa19.Pa19Package#getPipe_Filled()
+   * @model default="false"
+   * @generated
+   */
+  public boolean isFilled()
+  {
+    return filled;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Pipe#isFilled <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newFilled the new value of the '<em>Filled</em>' attribute.
+   * @see #isFilled()
+   * @generated
+   */
+  public void setFilled(boolean newFilled)
+  {
+    boolean oldFilled = filled;
+    filled = newFilled;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.PIPE__FILLED, oldFilled, filled));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Shape</b></em>' attribute.
+   * The literals are from the enumeration {@link edu.pa19.PipeShape}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Shape</em>' attribute.
+   * @see edu.pa19.PipeShape
+   * @see #setShape(PipeShape)
+   * @see edu.pa19.Pa19Package#getPipe_Shape()
+   * @model required="true"
+   * @generated
+   */
+  public PipeShape getShape()
+  {
+    return shape;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.Pipe#getShape <em>Shape</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newShape the new value of the '<em>Shape</em>' attribute.
+   * @see edu.pa19.PipeShape
+   * @see #getShape()
+   * @generated
+   */
+  public void setShape(PipeShape newShape)
+  {
+    PipeShape oldShape = shape;
+    shape = newShape == null ? SHAPE_EDEFAULT : newShape;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.PIPE__SHAPE, oldShape, shape));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the directions in which this pipe is open.
+   * Algorithm: Map the pipe's shape to its openings: HORIZONTAL -> LEFT and RIGHT; VERTICAL -> UP and DOWN; TOP_LEFT -> UP and LEFT; TOP_RIGHT -> UP and RIGHT; BOTTOM_LEFT -> DOWN and LEFT; BOTTOM_RIGHT -> DOWN and RIGHT; CROSS -> UP, DOWN, LEFT, and RIGHT. Return a List containing those Direction values.
+   * Related Features: shape.
+   * Related Classes: Direction, PipeShape
+   * Input: None.
+   * Output: List<Direction> — two directions for a non-cross pipe or four directions for CROSS.
+   * Pre-condition: `shape` is non-null.
+   * Post-condition: The Pipe is unchanged and the returned list describes exactly the pipe's open sides.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public EList<Direction> getConnections()
+  {
+    EList<Direction> connections = new BasicEList<Direction>();
+
+    switch (getShape())
+    {
+      case HORIZONTAL:
+        connections.add(Direction.LEFT);
+        connections.add(Direction.RIGHT);
+        break;
+      case VERTICAL:
+        connections.add(Direction.UP);
+        connections.add(Direction.DOWN);
+        break;
+      case TOP_LEFT:
+        connections.add(Direction.UP);
+        connections.add(Direction.LEFT);
+        break;
+      case TOP_RIGHT:
+        connections.add(Direction.UP);
+        connections.add(Direction.RIGHT);
+        break;
+      case BOTTOM_LEFT:
+        connections.add(Direction.DOWN);
+        connections.add(Direction.LEFT);
+        break;
+      case BOTTOM_RIGHT:
+        connections.add(Direction.DOWN);
+        connections.add(Direction.RIGHT);
+        break;
+      case CROSS:
+        connections.add(Direction.UP);
+        connections.add(Direction.DOWN);
+        connections.add(Direction.LEFT);
+        connections.add(Direction.RIGHT);
+        break;
+      default:
+        break;
+    }
+
+    return connections;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toSingleChar()
+  {
+    return getShape().getCharByState(isFilled());
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE__FILLED:
+        return isFilled();
+      case Pa19Package.PIPE__SHAPE:
+        return getShape();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE__FILLED:
+        setFilled((Boolean)newValue);
+        return;
+      case Pa19Package.PIPE__SHAPE:
+        setShape((PipeShape)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE__FILLED:
+        setFilled(FILLED_EDEFAULT);
+        return;
+      case Pa19Package.PIPE__SHAPE:
+        setShape(SHAPE_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.PIPE__FILLED:
+        return filled != FILLED_EDEFAULT;
+      case Pa19Package.PIPE__SHAPE:
+        return shape != SHAPE_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (filled: ");
+    result.append(filled);
+    result.append(", shape: ");
+    result.append(shape);
+    result.append(')');
+    return result.toString();
+  }
+
+} // Pipe
+/**
+ * generated by Enhanced EcoreGen
+ */
+package edu.pa19;
+
+import org.eclipse.emf.common.notify.Notification;
+
+import org.eclipse.emf.ecore.EClass;
+
+import org.eclipse.emf.ecore.impl.ENotificationImpl;
+
+/**
+ * <!-- begin-user-doc -->
+ * A representation of the model object '<em><b>Termination Cell</b></em>'.
+ * <!-- end-user-doc -->
+ *
+ * <p>
+ * The following features are supported:
+ * </p>
+ * <ul>
+ *   <li>{@link edu.pa19.TerminationCell#isFilled <em>Filled</em>}</li>
+ *   <li>{@link edu.pa19.TerminationCell#getPointingTo <em>Pointing To</em>}</li>
+ *   <li>{@link edu.pa19.TerminationCell#getType <em>Type</em>}</li>
+ * </ul>
+ *
+ * @see edu.pa19.Pa19Package#getTerminationCell()
+ * @model kind="class"
+ * @generated
+ */
+public class TerminationCell extends Cell
+{
+  /**
+   * The default value of the '{@link #isFilled() <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #isFilled()
+   * @generated
+   * @ordered
+   */
+  protected static final boolean FILLED_EDEFAULT = false;
+
+  /**
+   * The cached value of the '{@link #isFilled() <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #isFilled()
+   * @generated
+   * @ordered
+   */
+  protected boolean filled = FILLED_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getPointingTo() <em>Pointing To</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPointingTo()
+   * @generated
+   * @ordered
+   */
+  protected static final Direction POINTING_TO_EDEFAULT = Direction.UP;
+
+  /**
+   * The cached value of the '{@link #getPointingTo() <em>Pointing To</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getPointingTo()
+   * @generated
+   * @ordered
+   */
+  protected Direction pointingTo = POINTING_TO_EDEFAULT;
+
+  /**
+   * The default value of the '{@link #getType() <em>Type</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getType()
+   * @generated
+   * @ordered
+   */
+  protected static final TerminationType TYPE_EDEFAULT = TerminationType.SOURCE;
+
+  /**
+   * The cached value of the '{@link #getType() <em>Type</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @see #getType()
+   * @generated
+   * @ordered
+   */
+  protected TerminationType type = TYPE_EDEFAULT;
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  protected TerminationCell()
+  {
+    super();
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  protected EClass eStaticClass()
+  {
+    return Pa19Package.Literals.TERMINATION_CELL;
+  }
+
+  /**
+   * Returns the value of the '<em><b>Filled</b></em>' attribute.
+   * The default value is <code>"false"</code>.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Filled</em>' attribute.
+   * @see #setFilled(boolean)
+   * @see edu.pa19.Pa19Package#getTerminationCell_Filled()
+   * @model default="false"
+   * @generated
+   */
+  public boolean isFilled()
+  {
+    return filled;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.TerminationCell#isFilled <em>Filled</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newFilled the new value of the '<em>Filled</em>' attribute.
+   * @see #isFilled()
+   * @generated
+   */
+  public void setFilled(boolean newFilled)
+  {
+    boolean oldFilled = filled;
+    filled = newFilled;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.TERMINATION_CELL__FILLED, oldFilled, filled));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Pointing To</b></em>' attribute.
+   * The literals are from the enumeration {@link edu.pa19.Direction}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Pointing To</em>' attribute.
+   * @see edu.pa19.Direction
+   * @see #setPointingTo(Direction)
+   * @see edu.pa19.Pa19Package#getTerminationCell_PointingTo()
+   * @model required="true"
+   * @generated
+   */
+  public Direction getPointingTo()
+  {
+    return pointingTo;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.TerminationCell#getPointingTo <em>Pointing To</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newPointingTo the new value of the '<em>Pointing To</em>' attribute.
+   * @see edu.pa19.Direction
+   * @see #getPointingTo()
+   * @generated
+   */
+  public void setPointingTo(Direction newPointingTo)
+  {
+    Direction oldPointingTo = pointingTo;
+    pointingTo = newPointingTo == null ? POINTING_TO_EDEFAULT : newPointingTo;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.TERMINATION_CELL__POINTING_TO, oldPointingTo, pointingTo));
+  }
+
+  /**
+   * Returns the value of the '<em><b>Type</b></em>' attribute.
+   * The literals are from the enumeration {@link edu.pa19.TerminationType}.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the value of the '<em>Type</em>' attribute.
+   * @see edu.pa19.TerminationType
+   * @see #setType(TerminationType)
+   * @see edu.pa19.Pa19Package#getTerminationCell_Type()
+   * @model
+   * @generated
+   */
+  public TerminationType getType()
+  {
+    return type;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.TerminationCell#getType <em>Type</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newType the new value of the '<em>Type</em>' attribute.
+   * @see edu.pa19.TerminationType
+   * @see #getType()
+   * @generated
+   */
+  public void setType(TerminationType newType)
+  {
+    TerminationType oldType = type;
+    type = newType == null ? TYPE_EDEFAULT : newType;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.TERMINATION_CELL__TYPE, oldType, type));
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   * @generated
+   */
+  public char toSingleChar()
+  {
+     if (filled) {
+                switch (pointingTo) {
+                    case UP:
+                        return PipePatterns.Filled.UP_ARROW;
+                    case DOWN:
+                        return PipePatterns.Filled.DOWN_ARROW;
+                    case LEFT:
+                        return PipePatterns.Filled.LEFT_ARROW;
+                    case RIGHT:
+                        return PipePatterns.Filled.RIGHT_ARROW;
+                }
+            } else {
+                switch (pointingTo) {
+                    case UP:
+                        return PipePatterns.Unfilled.UP_ARROW;
+                    case DOWN:
+                        return PipePatterns.Unfilled.DOWN_ARROW;
+                    case LEFT:
+                        return PipePatterns.Unfilled.LEFT_ARROW;
+                    case RIGHT:
+                        return PipePatterns.Unfilled.RIGHT_ARROW;
+                }
+            }
+    
+            throw new IllegalStateException("Invalid pointingTo value!");
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public Object eGet(int featureID, boolean resolve, boolean coreType)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.TERMINATION_CELL__FILLED:
+        return isFilled();
+      case Pa19Package.TERMINATION_CELL__POINTING_TO:
+        return getPointingTo();
+      case Pa19Package.TERMINATION_CELL__TYPE:
+        return getType();
+    }
+    return super.eGet(featureID, resolve, coreType);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eSet(int featureID, Object newValue)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.TERMINATION_CELL__FILLED:
+        setFilled((Boolean)newValue);
+        return;
+      case Pa19Package.TERMINATION_CELL__POINTING_TO:
+        setPointingTo((Direction)newValue);
+        return;
+      case Pa19Package.TERMINATION_CELL__TYPE:
+        setType((TerminationType)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public void eUnset(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.TERMINATION_CELL__FILLED:
+        setFilled(FILLED_EDEFAULT);
+        return;
+      case Pa19Package.TERMINATION_CELL__POINTING_TO:
+        setPointingTo(POINTING_TO_EDEFAULT);
+        return;
+      case Pa19Package.TERMINATION_CELL__TYPE:
+        setType(TYPE_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public boolean eIsSet(int featureID)
+  {
+    switch (featureID)
+    {
+      case Pa19Package.TERMINATION_CELL__FILLED:
+        return filled != FILLED_EDEFAULT;
+      case Pa19Package.TERMINATION_CELL__POINTING_TO:
+        return pointingTo != POINTING_TO_EDEFAULT;
+      case Pa19Package.TERMINATION_CELL__TYPE:
+        return type != TYPE_EDEFAULT;
+    }
+    return super.eIsSet(featureID);
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @generated
+   */
+  @Override
+  public String toString()
+  {
+    if (eIsProxy()) return super.toString();
+
+    StringBuilder result = new StringBuilder(super.toString());
+    result.append(" (filled: ");
+    result.append(filled);
+    result.append(", pointingTo: ");
+    result.append(pointingTo);
+    result.append(", type: ");
+    result.append(type);
+    result.append(')');
+    return result.toString();
+  }
+
+} // TerminationCell
+[0m
+[0m$ [0mcat test/edu/pa19/BoardRenderingScenarioTest.java test/edu/pa19/CellStackHistoryScenarioTest.java test/edu/pa19/PipeQueueScenarioTest.java
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.eclipse.emf.common.util.EList;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class BoardRenderingScenarioTest {
+
+    private Pa19Helper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    }
+
+    private Coordinate coord(int row, int col) {
+        Coordinate c = Pa19Factory.eINSTANCE.createCoordinate();
+        c.setRow(row);
+        c.setCol(col);
+        return c;
+    }
+
+    @Test
+    void fillableCellRendersEmptyOrPipeCharacterByFilledState() {
+        FillableCell empty = Pa19Factory.eINSTANCE.createFillableCell();
+        assertEquals('.', empty.toSingleChar());
+
+        Pipe pipe = helper.pipeFromString("HZ");
+        FillableCell cell = helper.createFillableCell(coord(1, 1), pipe);
+        assertEquals(PipePatterns.Unfilled.HORIZONTAL, cell.toSingleChar());
+
+        pipe.setFilled(true);
+        assertEquals(PipePatterns.Filled.HORIZONTAL, cell.toSingleChar());
+        assertSame(pipe, cell.getPipe());
+    }
+
+    @Test
+    void pipeGetConnectionsReturnsOpenSidesForEveryShape() {
+        assertConnections("HZ", Direction.LEFT, Direction.RIGHT);
+        assertConnections("VT", Direction.UP, Direction.DOWN);
+        assertConnections("TL", Direction.UP, Direction.LEFT);
+        assertConnections("TR", Direction.UP, Direction.RIGHT);
+        assertConnections("BL", Direction.DOWN, Direction.LEFT);
+        assertConnections("BR", Direction.DOWN, Direction.RIGHT);
+        assertConnections("CR", Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT);
+    }
+
+    private void assertConnections(String code, Direction... expected) {
+        Pipe pipe = helper.pipeFromString(code);
+        EList<Direction> connections = pipe.getConnections();
+        assertEquals(expected.length, connections.size());
+        for (Direction d : expected) {
+            assertTrue(connections.contains(d), "missing " + d + " for " + code);
+        }
+        assertFalse(pipe.isFilled());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class CellStackHistoryScenarioTest {
+
+    @Test
+    void pushPopIsLifoAndUndoCountOnlyIncrementsOnSuccessfulPop() {
+        CellStack stack = Pa19Factory.eINSTANCE.createCellStack();
+        FillableCell cellA = Pa19Factory.eINSTANCE.createFillableCell();
+        FillableCell cellB = Pa19Factory.eINSTANCE.createFillableCell();
+
+        assertEquals(0, stack.getUndoCount());
+        stack.push(cellA);
+        stack.push(cellB);
+
+        assertEquals(2, stack.getStack().size());
+        assertEquals(0, stack.getUndoCount());
+
+        assertSame(cellB, stack.pop());
+        assertEquals(1, stack.getUndoCount());
+        assertEquals(1, stack.getStack().size());
+
+        assertSame(cellA, stack.pop());
+        assertEquals(2, stack.getUndoCount());
+        assertTrue(stack.getStack().isEmpty());
+
+        assertNull(stack.pop());
+        assertEquals(2, stack.getUndoCount());
+        assertTrue(stack.getStack().isEmpty());
+    }
+}
+package edu.pa19;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class PipeQueueScenarioTest {
+
+    private Pa19Helper helper;
+
+    @BeforeEach
+    void setUp() {
+        helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    }
+
+    private Pipe makePipe(String code) {
+        return helper.pipeFromString(code);
+    }
+
+    @Test
+    void peekReturnsFrontWithoutConsumingAndNullWhenEmpty() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+        assertNull(queue.peek());
+
+        Pipe p1 = makePipe("HZ");
+        Pipe p2 = makePipe("VT");
+        queue.getPipeQueue().add(p1);
+        queue.getPipeQueue().add(p2);
+
+        assertSame(p1, queue.peek());
+        assertEquals(2, queue.getPipeQueue().size());
+        assertSame(p1, queue.getPipeQueue().get(0));
+        assertSame(p2, queue.getPipeQueue().get(1));
+    }
+
+    @Test
+    void consumeRemovesFrontAndReplenishesToMaxGenLength() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+        Pipe p1 = makePipe("HZ");
+        Pipe p2 = makePipe("VT");
+        Pipe p3 = makePipe("TL");
+        queue.getPipeQueue().add(p1);
+        queue.getPipeQueue().add(p2);
+        queue.getPipeQueue().add(p3);
+
+        queue.consume();
+
+        assertEquals(queue.getMaxGenLength(), queue.getPipeQueue().size());
+        assertEquals(5, queue.getPipeQueue().size());
+        assertFalse(queue.getPipeQueue().contains(p1));
+        assertSame(p2, queue.getPipeQueue().get(0));
+        assertSame(p3, queue.getPipeQueue().get(1));
+        for (int i = 2; i < queue.getPipeQueue().size(); i++) {
+            Pipe generated = queue.getPipeQueue().get(i);
+            assertNotNull(generated);
+            assertFalse(generated.isFilled());
+            assertTrue(PipeShape.VALUES.contains(generated.getShape()));
+        }
+    }
+
+    @Test
+    void consumeDoesNotAppendOrTrimWhenQueueAlreadyHasMaxOrMore() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+        List<Pipe> originals = new ArrayList<Pipe>();
+        for (int i = 0; i < 7; i++) {
+            Pipe p = makePipe("HZ");
+            originals.add(p);
+            queue.getPipeQueue().add(p);
+        }
+
+        queue.consume();
+
+        assertEquals(6, queue.getPipeQueue().size());
+        assertFalse(queue.getPipeQueue().contains(originals.get(0)));
+        for (int i = 0; i < 6; i++) {
+            assertSame(originals.get(i + 1), queue.getPipeQueue().get(i));
+        }
+    }
+
+    @Test
+    void consumeAppendsOnlyEnoughWhenRemainingIsBelowMax() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+        queue.getPipeQueue().add(makePipe("HZ"));
+        queue.getPipeQueue().add(makePipe("VT"));
+        queue.getPipeQueue().add(makePipe("TL"));
+        queue.getPipeQueue().add(makePipe("TR"));
+
+        queue.consume();
+
+        assertEquals(5, queue.getPipeQueue().size());
+    }
+
+    @Test
+    void undoInsertsRestoredPipeAtFrontWithoutTrimming() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+        queue.getPipeQueue().add(makePipe("HZ"));
+        queue.getPipeQueue().add(makePipe("VT"));
+        queue.getPipeQueue().add(makePipe("TL"));
+        queue.consume();
+        List<Pipe> before = new ArrayList<Pipe>(queue.getPipeQueue());
+
+        Pipe restored = makePipe("BR");
+        queue.undo(restored);
+
+        assertEquals(before.size() + 1, queue.getPipeQueue().size());
+        assertEquals(6, queue.getPipeQueue().size());
+        assertSame(restored, queue.getPipeQueue().get(0));
+        for (int i = 0; i < before.size(); i++) {
+            assertSame(before.get(i), queue.getPipeQueue().get(i + 1));
+        }
+    }
+
+    @Test
+    void generateNewPipeReturnsUnfilledPipeWithSupportedShape() {
+        PipeQueue queue = Pa19Factory.eINSTANCE.createPipeQueue();
+
+        for (int i = 0; i < 20; i++) {
+            Pipe generated = queue.generateNewPipe();
+            assertNotNull(generated);
+            assertFalse(generated.isFilled());
+            assertNotNull(generated.getShape());
+            assertTrue(PipeShape.VALUES.contains(generated.getShape()));
+        }
+        assertTrue(queue.getPipeQueue().isEmpty());
+    }
+}
+[0m
+[0m$ [0msed -n '1110,1135p;1610,1630p' src-gen/edu/pa19/Pa19Package.java && cat src-gen/edu/pa19/Deserializer.java
+return delayBarEClass;
+  }
+
+  /**
+   * Returns the meta object for the attribute '{@link edu.pa19.DelayBar#getInitialValue <em>Initial Value</em>}'.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the meta object for the attribute '<em>Initial Value</em>'.
+   * @see edu.pa19.DelayBar#getInitialValue()
+   * @see #getDelayBar()
+   * @generated
+   */
+  public EAttribute getDelayBar_InitialValue()
+  {
+    return (EAttribute)delayBarEClass.getEStructuralFeatures().get(0);
+  }
+
+  /**
+   * Returns the meta object for the attribute '{@link edu.pa19.DelayBar#getCurrentValue <em>Current Value</em>}'.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @return the meta object for the attribute '<em>Current Value</em>'.
+   * @see edu.pa19.DelayBar#getCurrentValue()
+   * @see #getDelayBar()
+   * @generated
+   */
+
+    addEOperation(pipeQueueEClass, null, "consume", 0, 1, IS_UNIQUE, IS_ORDERED);
+
+    op = addEOperation(pipeQueueEClass, null, "undo", 0, 1, IS_UNIQUE, IS_ORDERED);
+    addEParameter(op, this.getPipe(), "pipe", 0, 1, IS_UNIQUE, IS_ORDERED);
+
+    addEOperation(pipeQueueEClass, this.getPipe(), "generateNewPipe", 0, 1, IS_UNIQUE, IS_ORDERED);
+
+    initEClass(delayBarEClass, DelayBar.class, "DelayBar", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
+    initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, !IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+    initEAttribute(getDelayBar_CurrentValue(), ecorePackage.getEInt(), "currentValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+
+    addEOperation(delayBarEClass, null, "countdown", 0, 1, IS_UNIQUE, IS_ORDERED);
+
+    addEOperation(delayBarEClass, ecorePackage.getEInt(), "distance", 0, 1, IS_UNIQUE, IS_ORDERED);
+
+    initEClass(cellStackEClass, CellStack.class, "CellStack", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
+    initEAttribute(getCellStack_Count(), ecorePackage.getEInt(), "count", "0", 0, 1, CellStack.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+    initEReference(getCellStack_Stack(), this.getFillableCell(), null, "stack", null, 0, -1, CellStack.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, IS_COMPOSITE, !IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+
+    op = addEOperation(cellStackEClass, null, "push", 0, 1, IS_UNIQUE, IS_ORDERED);
+package edu.pa19;
+
+import edu.pa19.*;
+import edu.pa19.Coordinate;
+import java.io.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.eclipse.emf.common.util.EList;
+
+/**
+ * A deserializer for converting a map file into a {@link game.Game}.
+ */
+public class Deserializer {
+
+    private Path path;
+
+    public Deserializer(final String path) throws FileNotFoundException {
+        this(Paths.get(path));
+    }
+
+    private Deserializer(final Path path) throws FileNotFoundException {
+        if (!path.toFile().exists()) {
+            throw new FileNotFoundException("Cannot find file to load!");
+        }
+
+        this.path = path;
+    }
+
+    /**
+     * Parses the text file and returns an instance of {@link game.Game}.
+     *
+     * @return An instance of {@link game.Game}, or {@code null} if the file cannot be parsed.
+     */
+    public Game parseGame() {
+        try (BufferedReader reader = new BufferedReader(new FileReader(path.toFile()))) {
+            String line;
+
+            int rows = 0;
+            if ((line = getFirstNonEmptyLine(reader)) != null) {
+                rows = Integer.parseInt(line);
+            } else {
+                throw new EOFException();
+            }
+
+            int cols = 0;
+            if ((line = getFirstNonEmptyLine(reader)) != null) {
+                cols = Integer.parseInt(line);
+            } else {
+                throw new EOFException();
+            }
+
+            int delay = 0;
+            if ((line = getFirstNonEmptyLine(reader)) != null) {
+                delay = Integer.parseInt(line);
+            } else {
+                throw new EOFException();
+            }
+
+            final ArrayList<String> mapRep = new ArrayList<String>();
+            for (int r = 0; r < rows; ++r) {
+                line = getFirstNonEmptyLine(reader);
+                if (line == null) {
+                    throw new EOFException();
+                }
+
+                mapRep.add(line);
+            }
+            
+            final Cell[][] cells = parseString(rows, cols, String.join("\n", mapRep));
+
+            // 1. 实例化 Helper 以调用实例方法
+            Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
+            EList<Pipe> defaultPipes = null;
+            
+            String s = getFirstNonEmptyLine(reader);
+            if (s != null) {
+                defaultPipes = (EList<Pipe>) Arrays.stream(s.split(","))
+                        // 2. 使用 helper 实例的方法引用
+                        .map(helper::pipeFromString)
+                        .collect(Collectors.toList());
+            }
+            
+            // 3. 使用 helper 实例去组装 Game
+            return helper.createGame(rows, cols, delay, cells, defaultPipes);
+            
+        } catch (EOFException eofe) {
+            System.err.println("Unexpected EOF");
+            return null;
+        } catch (IOException ioe) {
+            ioe.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
+     * Deserializes a map from a {@link java.lang.String}.
+     *
+     * @param rows Rows of the given map.
+     * @param cols Columns of the given map.
+     * @param cellsRep String representation of the map, with rows delimited by {@code '\n'}.
+     * @return A 2D cell array from the string. Note that this cell array may not fully conform to the requirements of
+     * an actual game map; The "map conformance" checks are performed in the {@link game.map.Map} constructor.
+     */
+    public static Cell[][] parseString(final int rows, final int cols, final String cellsRep) {
+        Cell[][] cells = new Cell[rows][cols];
+        
+        // 4. 因为此方法是 static，所以也需要实例化 Helper
+        Pa19Helper helper = new Pa19Helper();
+        
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                // 5. 直接使用 EMF 工厂创建 Coordinate 并赋值
+                Coordinate coord = Pa19Factory.eINSTANCE.createCoordinate();
+                coord.setRow(r);
+                coord.setCol(c);
+                    
+                char ch = cellsRep.lines().skip(r).findFirst().orElseThrow().charAt(c);
+
+                Cell cell;
+                if (r == 0 || r == rows - 1 || c == 0 || c == cols - 1) {
+                    // 6. 使用 helper 实例调用 cellFromChar
+                    cell = helper.cellFromChar(ch, coord, TerminationType.SINK);
+                } else {
+                    cell = helper.cellFromChar(ch, coord, TerminationType.SOURCE);
+                }
+
+                cells[r][c] = cell;
+            }
+        }
+
+        return cells;
+    }
+
+    /**
+     * Returns the first non-empty and non-comment line from the reader.
+     *
+     * @param br {@link java.io.BufferedReader} to read from.
+     * @return First line that is a parseable line, or {@code null} there are no lines to read.
+     * @throws IOException if the reader fails to read a line.
+     */
+    private String getFirstNonEmptyLine(final BufferedReader br) throws IOException {
+        do {
+
+            String s = br.readLine();
+
+            if (s == null) {
+                return null;
+            }
+            if (s.isBlank() || s.startsWith("#")) {
+                continue;
+            }
+
+            return s;
+        } while (true);
+    }
+}
+[0m
+[0m$ [0mcat diagrams/06_delay_and_water_flow.puml diagrams/07_win_path_check.puml diagrams/08_loss_detection.puml diagrams/05_pipe_queue_lifecycle.puml diagrams/01_place_pipe_success.puml
+@startuml
+title Delay Countdown and Breadth-First Water Flow
+
+participant Client
+participant Game
+participant DelayBar
+participant Map
+participant FillableCell
+participant Pipe
+participant TerminationCell
+
+Client -> Game: updateState()
+Game -> DelayBar: countdown()
+DelayBar -> DelayBar: currentValue = currentValue - 1
+Game -> DelayBar: distance()
+alt currentValue >= 0 (delay not passed below zero)
+    DelayBar --> Game: 0
+    Game -> Map: fillTiles(0) / fillBeginTile()
+    Map -> TerminationCell: sourceCell.setFilled(true)
+    note right of Map: no pipes filled yet
+else currentValue < 0
+    DelayBar --> Game: -currentValue
+    Game -> Map: fillTiles(distance)
+    Map -> TerminationCell: sourceCell.setFilled(true)
+    loop BFS up to distance from source pointingTo
+        Map -> FillableCell: inspect pipe connections
+        Map -> Pipe: getConnections()
+        Map -> Pipe: neighborPipe.setFilled(true)
+        Map -> Map: record coord in filledTiles
+    end
+    opt sink reached via compatible direction
+        Map -> TerminationCell: sinkCell.setFilled(true)
+    end
+end
+Game --> Client: void
+@enduml
+@startuml
+title Win Path Check From Source To Sink
+
+participant Client
+participant Game
+participant Map
+participant TerminationCell
+participant FillableCell
+participant Pipe
+
+Client -> Game: hasWon()
+Game -> Map: checkPath()
+Map -> TerminationCell: sourceCell.getPointingTo()
+Map -> Map: step out of source in pointing direction
+loop traverse mutually compatible pipe connections
+    Map -> FillableCell: getPipe()
+    Map -> Pipe: getConnections()
+    Map -> Pipe: verify neighbor opposite connection
+end
+alt compatible path reaches sinkCell
+    Map --> Game: true
+else path broken or ends at empty cell
+    Map --> Game: false
+end
+Game --> Client: result
+note right of Map: Pipe.filled flags are ignored
+@enduml
+@startuml
+title Loss Detection After Water Starts Advancing
+
+participant Client
+participant Game
+participant DelayBar
+participant Map
+
+Client -> Game: hasLost()
+alt before any active update
+    Game -> Map: hasLost()
+    Map --> Game: false
+end
+
+Client -> Game: updateState()
+Game -> DelayBar: countdown()
+Game -> DelayBar: distance()
+Game -> Map: fillTiles(distance)
+alt active update filled at least one new pipe
+    Map -> Map: prevFilledTiles = old count
+    Map -> Map: prevFilledDistance = distance
+    Map --> Game: updated
+    Game --> Client: hasLost() == false
+else active update filled no new pipe
+    Map -> Map: filledTiles.size() == prevFilledTiles
+    Map --> Game: lost
+    Game --> Client: hasLost() == true
+end
+@enduml
+@startuml
+title Pipe Queue Peek, Consume, Replenish, Undo
+
+participant Client
+participant PipeQueue
+participant Pipe
+
+Client -> PipeQueue: peek()
+alt queue empty
+    PipeQueue --> Client: null
+else queue non-empty
+    PipeQueue --> Client: pipeQueue.get(0)
+end
+
+Client -> PipeQueue: consume()
+PipeQueue -> PipeQueue: remove front (order preserved)
+loop while pipeQueue.size() < maxGenLength
+    PipeQueue -> PipeQueue: generateNewPipe()
+    PipeQueue -> Pipe: create unfilled random shape
+end
+PipeQueue --> Client: void
+
+Client -> PipeQueue: undo(restoredPipe)
+PipeQueue -> PipeQueue: insert restoredPipe at index 0
+note right of PipeQueue: size increases by one, no trimming
+PipeQueue --> Client: void
+
+Client -> PipeQueue: generateNewPipe()
+PipeQueue -> Pipe: create unfilled random shape
+PipeQueue --> Client: newPipe
+@enduml
+@startuml
+title Place Pipe Success
+
+actor Player
+participant Game
+participant Map
+participant FillableCell
+participant PipeQueue
+participant Pipe
+participant CellStack
+
+Player -> Game: placePipe(row, col)
+Game -> PipeQueue: peek()
+PipeQueue --> Game: frontPipe : Pipe
+Game -> Map: tryPlacePipe(row, colIndex, frontPipe)
+Map -> Map: check bounds [1..rows-2] x [1..cols-2]
+Map -> FillableCell: setPipe(frontPipe)
+FillableCell --> Map: pipe stored
+Map --> Game: true
+Game -> CellStack: push(frontCell)
+CellStack --> Game: cell recorded
+Game -> PipeQueue: consume()
+PipeQueue -> PipeQueue: remove frontPipe
+loop while size < maxGenLength (5)
+    PipeQueue -> PipeQueue: generateNewPipe()
+end
+PipeQueue --> Game: queue refilled
+Game -> Game: numOfSteps = numOfSteps + 1
+Game --> Player: true
+@enduml
+[0m
+[0m$ [0mgrep -R "sink\|Sink\|pointing\|Pointing" -n src-gen/edu/pa19 | head -80
+src-gen/edu/pa19/Game.java:476:   * Post-condition: The delay counter is decremented once. While the delay remains positive, no water flow occurs. When the delay ends, the source is marked filled once; on updates with positive fill distance, the Map advances water to the corresponding distance, filling only mutually connected reachable pipes and possibly the sink. `numOfSteps`, placement history, undo counter, and queue are unchanged.
+src-gen/edu/pa19/Game.java:504:   * Summary: Reports whether a valid source-to-sink path currently exists.
+src-gen/edu/pa19/Game.java:509:   * Output: boolean — true if there is a path that begins by stepping out of the source in its stored pointing direction and then continues through mutually compatible pipe connections to the sink, regardless of whether the pipes are filled; otherwise false.
+src-gen/edu/pa19/Map.java:41: *   <li>{@link edu.pa19.Map#getSinkCell <em>Sink Cell</em>}</li>
+src-gen/edu/pa19/Map.java:143:   * The cached value of the '{@link #getSinkCell() <em>Sink Cell</em>}' reference.
+src-gen/edu/pa19/Map.java:146:   * @see #getSinkCell()
+src-gen/edu/pa19/Map.java:150:  protected TerminationCell sinkCell;
+src-gen/edu/pa19/Map.java:345:   * Returns the value of the '<em><b>Sink Cell</b></em>' reference.
+src-gen/edu/pa19/Map.java:348:   * @return the value of the '<em>Sink Cell</em>' reference.
+src-gen/edu/pa19/Map.java:349:   * @see #setSinkCell(TerminationCell)
+src-gen/edu/pa19/Map.java:350:   * @see edu.pa19.Pa19Package#getMap_SinkCell()
+src-gen/edu/pa19/Map.java:354:  public TerminationCell getSinkCell()
+src-gen/edu/pa19/Map.java:356:    if (sinkCell != null && sinkCell.eIsProxy())
+src-gen/edu/pa19/Map.java:358:      InternalEObject oldSinkCell = sinkCell;
+src-gen/edu/pa19/Map.java:359:      sinkCell = (TerminationCell)eResolveProxy(oldSinkCell);
+src-gen/edu/pa19/Map.java:360:      if (sinkCell != oldSinkCell)
+src-gen/edu/pa19/Map.java:363:          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa19Package.MAP__SINK_CELL, oldSinkCell, sinkCell));
+src-gen/edu/pa19/Map.java:366:    return sinkCell;
+src-gen/edu/pa19/Map.java:374:  public TerminationCell basicGetSinkCell()
+src-gen/edu/pa19/Map.java:376:    return sinkCell;
+src-gen/edu/pa19/Map.java:380:   * Sets the value of the '{@link edu.pa19.Map#getSinkCell <em>Sink Cell</em>}' reference.
+src-gen/edu/pa19/Map.java:383:   * @param newSinkCell the new value of the '<em>Sink Cell</em>' reference.
+src-gen/edu/pa19/Map.java:384:   * @see #getSinkCell()
+src-gen/edu/pa19/Map.java:387:  public void setSinkCell(TerminationCell newSinkCell)
+src-gen/edu/pa19/Map.java:389:    TerminationCell oldSinkCell = sinkCell;
+src-gen/edu/pa19/Map.java:390:    sinkCell = newSinkCell;
+src-gen/edu/pa19/Map.java:392:      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.MAP__SINK_CELL, oldSinkCell, sinkCell));
+src-gen/edu/pa19/Map.java:552:   * Algorithm: If `distance < 0`, return immediately without changing the Map because water flow is still blocked by the initial delay. Otherwise, ensure the source is marked filled via `fillBeginTile()` if it is not already filled. If `distance == 0`, perform no pipe expansion and do not record an advancing water update. If an active previous distance exists (`prevFilledDistance != null` and `prevFilledDistance > 0`) and `distance <= prevFilledDistance`, return without re-expanding. Otherwise save the current number of filled pipe coordinates in `prevFilledTiles`. Perform BFS from the source: the first pipe must lie in the source's pointing direction and must open back toward the source; each subsequent pipe is reached only through mutually matching openings. Mark each reachable pipe's `filled` flag true, append its Coordinate to `filledTiles` only once, and continue while the pipe depth does not exceed `distance`. When the sink is encountered, stop expansion there and mark `sinkCell.filled` true only when the pipe opens toward the sink and the movement direction into the sink matches `sinkCell.pointingTo`. Set `prevFilledDistance` to `distance`.
+src-gen/edu/pa19/Map.java:553:   * Related Features: cell, rows, cols, sourceCell, sinkCell, filledTiles, prevFilledTiles, prevFilledDistance, fillBeginTile.
+src-gen/edu/pa19/Map.java:557:   * Pre-condition: The Map is initialized with a source and sink, and `distance` is the current value supplied by the DelayBar.
+src-gen/edu/pa19/Map.java:558:   * Post-condition: If `distance < 0`, the Map is unchanged. If `distance == 0`, the source is filled but no pipes are expanded or recorded as an active update. For a positive active distance, the source is filled; every reachable pipe within the distance limit is marked filled and recorded at most once in `filledTiles`; the sink is filled only if reached through a direction matching `sinkCell.pointingTo`; `prevFilledDistance` records the processed active distance and `prevFilledTiles` records the count before that update. No queue, history, or step state is affected.
+src-gen/edu/pa19/Map.java:589:    if (source == null || source.getCoord() == null || source.getPointingTo() == null)
+src-gen/edu/pa19/Map.java:595:    TerminationCell sink = getSinkCell();
+src-gen/edu/pa19/Map.java:604:    Direction sourceDirection = source.getPointingTo();
+src-gen/edu/pa19/Map.java:686:          if (sink != null && nextCell == sink)
+src-gen/edu/pa19/Map.java:688:            if (direction == sink.getPointingTo())
+src-gen/edu/pa19/Map.java:690:              sink.setFilled(true);
+src-gen/edu/pa19/Map.java:734:   * Summary: Determines whether a connected path exists from the source to the sink through compatible pipes, ignoring filled states.
+src-gen/edu/pa19/Map.java:735:   * Algorithm: Start a graph search at `sourceCell`. The first move must be in `sourceCell.pointingTo`; the adjacent cell must be a FillableCell containing a pipe whose openings include the opposite direction. From each reached pipe, follow every direction returned by `pipe.getConnections()`: an adjacent pipe is reachable only if it contains a pipe with an opening in the opposite direction. If the adjacent cell is `sinkCell`, accept it when the movement direction into the sink matches `sinkCell.pointingTo`. Do not traverse walls, empty FillableCells, or out-of-grid positions. Track visited coordinates to avoid cycles. Return true as soon as the sink is reached; otherwise return false when the search is exhausted.
+src-gen/edu/pa19/Map.java:736:   * Related Features: cell, rows, cols, sourceCell, sinkCell.
+src-gen/edu/pa19/Map.java:739:   * Output: boolean — true if a valid source-to-sink connection exists; false otherwise. Pipe.filled values are irrelevant.
+src-gen/edu/pa19/Map.java:740:   * Pre-condition: `sourceCell` and `sinkCell` are initialized and have valid pointing directions.
+src-gen/edu/pa19/Map.java:749:    TerminationCell sink = getSinkCell();
+src-gen/edu/pa19/Map.java:750:    if (source == null || sink == null || source.getCoord() == null || source.getPointingTo() == null)
+src-gen/edu/pa19/Map.java:762:    Direction sourceDirection = source.getPointingTo();
+src-gen/edu/pa19/Map.java:831:        if (nextCell == sink)
+src-gen/edu/pa19/Map.java:833:          if (direction == sink.getPointingTo())
+src-gen/edu/pa19/Map.java:931:        if (resolve) return getSinkCell();
+src-gen/edu/pa19/Map.java:932:        return basicGetSinkCell();
+src-gen/edu/pa19/Map.java:962:        setSinkCell((TerminationCell)newValue);
+src-gen/edu/pa19/Map.java:995:        setSinkCell((TerminationCell)null);
+src-gen/edu/pa19/Map.java:1028:        return sinkCell != null;
+src-gen/edu/pa19/Pa19Helper.java:128:                            if (map.getSinkCell() != null) {
+src-gen/edu/pa19/Pa19Helper.java:129:                                throw new IllegalArgumentException("Multiple sink cells found");
+src-gen/edu/pa19/Pa19Helper.java:131:                            map.setSinkCell(tCell);
+src-gen/edu/pa19/Pa19Helper.java:137:            if (map.getSourceCell() == null || map.getSinkCell() == null) {
+src-gen/edu/pa19/Pa19Helper.java:138:                throw new IllegalArgumentException("Source or sink cell not found");
+src-gen/edu/pa19/Pa19Helper.java:223:            cell.setPointingTo(dir);
+src-gen/edu/pa19/Pa19Package.java:29: *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen requirement='Overall / Domain Description\nThis is a console pipe-connection game played on a 2D grid surrounded by outer walls. Inside the grid there is one water source, and on the border there is one sink. The player places pipes from a queue onto the board; after an initial delay, water flows from the source through connected pipes.\n\nBoard and Coordinates\nThe grid uses zero-based internal indices [0..rows-1] by [0..cols-1]. The outermost row and column are walls, so the playable area is [1..rows-2] by [1..cols-2]. Each cell stored in the grid must carry the coordinate of its grid position.\nPlayer input aligns directly with these internal playable indices: row numbers are used as-is (starting from 1), and column letters map \'A\' to 1, \'B\' to 2, and so on (for example, row 1 and column \'A\' target cell [1][1]).\nDirections are up, down, left, and right, each having an opposite direction and a unit grid offset.\n\nCells and Pipes\n- Wall cells form the boundary.\n- Fillable cells can hold a pipe or remain empty (rendering as \'.\').\n- Termination cells represent the source or sink, storing a pointing direction and whether they are filled. Termination cells render as arrows from PipePatterns based on their filled state and stored direction, without reversing the direction for either source or sink. An unknown direction throws IllegalStateException(\"Invalid pointingTo value!\").\n- Pipes have a shape and a filled state, rendering according to both using the shared character constants in PipePatterns. Supported shapes are horizontal, vertical, four corners, and cross. Corner shapes are named by the two sides they open toward (for example, top-left connects up and left).\n\nGameplay Operations\n- Placing a pipe: succeeds only if the target cell is inside the playable area, is a fillable cell, and is currently empty. A successful placement puts the front pipe on the board, consumes it from the queue, records the placement, and counts as one step; a failed placement leaves the game state unchanged.\n- Skipping: removes the front pipe from the queue and counts as one step.\n- Undoing: reverts the most recent placement by clearing that pipe from the board, returning it to the front of the queue, and counting as one step. If there is nothing to undo, it fails without changing the game state.\n\nPipe Queue, History, and Delay\n- Pipe queue: the player always interacts with the front pipe. Consuming a pipe automatically refills the queue up to its maximum length with random pipe shapes; undo inserts the restored pipe back at the front.\n- Placement history: records placed cells in LIFO order. Popping from an empty history returns null without throwing an exception. The undo counter tracks the number of successful undo actions, not the current history size.\n- Delay bar: starts at an initial delay and counts down once per round. Water does not flow while the delay remains positive; once it passes zero, each update increases the reachable water fill distance by one.\n\nWater Flow, Win, and Loss\n- Water flow: begins by marking the source filled, then expands outward from the source in breadth-first order up to the current fill distance. Water flows between adjacent pipes only when their openings mutually connect (an outgoing direction matches the neighbor\'s opposite direction).\n- Win condition: there exists a connected path from the source (stepping out in its pointing direction) through pipes to the sink, regardless of whether those pipes are already filled.\n- Loss condition: after the initial delay has ended and water has started advancing, a water-flow update fills no new pipes.\n\nPre-implemented Utilities\nPa19Helper (model construction, parsing, and direction utilities), PipePatterns (rendering character constants), PipeShape, Deserializer, and StringUtils are already provided in the pa19 package.'"
+src-gen/edu/pa19/Pa19Package.java:271:   * The feature id for the '<em><b>Pointing To</b></em>' attribute.
+src-gen/edu/pa19/Pa19Package.java:538:   * The feature id for the '<em><b>Sink Cell</b></em>' reference.
+src-gen/edu/pa19/Pa19Package.java:991:   * Returns the meta object for the attribute '{@link edu.pa19.TerminationCell#getPointingTo <em>Pointing To</em>}'.
+src-gen/edu/pa19/Pa19Package.java:994:   * @return the meta object for the attribute '<em>Pointing To</em>'.
+src-gen/edu/pa19/Pa19Package.java:995:   * @see edu.pa19.TerminationCell#getPointingTo()
+src-gen/edu/pa19/Pa19Package.java:999:  public EAttribute getTerminationCell_PointingTo()
+src-gen/edu/pa19/Pa19Package.java:1307:   * Returns the meta object for the reference '{@link edu.pa19.Map#getSinkCell <em>Sink Cell</em>}'.
+src-gen/edu/pa19/Pa19Package.java:1310:   * @return the meta object for the reference '<em>Sink Cell</em>'.
+src-gen/edu/pa19/Pa19Package.java:1311:   * @see edu.pa19.Map#getSinkCell()
+src-gen/edu/pa19/Pa19Package.java:1315:  public EReference getMap_SinkCell()
+src-gen/edu/pa19/Pa19Package.java:1592:    initEAttribute(getTerminationCell_PointingTo(), this.getDirection(), "pointingTo", null, 1, 1, TerminationCell.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+src-gen/edu/pa19/Pa19Package.java:1655:    initEReference(getMap_SinkCell(), this.getTerminationCell(), null, "sinkCell", null, 1, 1, Map.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_COMPOSITE, IS_RESOLVE_PROXIES, !IS_UNSETTABLE, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+src-gen/edu/pa19/Pa19Package.java:1781:         "requirement", "Overall / Domain Description\nThis is a console pipe-connection game played on a 2D grid surrounded by outer walls. Inside the grid there is one water source, and on the border there is one sink. The player places pipes from a queue onto the board; after an initial delay, water flows from the source through connected pipes.\n\nBoard and Coordinates\nThe grid uses zero-based internal indices [0..rows-1] by [0..cols-1]. The outermost row and column are walls, so the playable area is [1..rows-2] by [1..cols-2]. Each cell stored in the grid must carry the coordinate of its grid position.\nPlayer input aligns directly with these internal playable indices: row numbers are used as-is (starting from 1), and column letters map \'A\' to 1, \'B\' to 2, and so on (for example, row 1 and column \'A\' target cell [1][1]).\nDirections are up, down, left, and right, each having an opposite direction and a unit grid offset.\n\nCells and Pipes\n- Wall cells form the boundary.\n- Fillable cells can hold a pipe or remain empty (rendering as \'.\').\n- Termination cells represent the source or sink, storing a pointing direction and whether they are filled. Termination cells render as arrows from PipePatterns based on their filled state and stored direction, without reversing the direction for either source or sink. An unknown direction throws IllegalStateException(\"Invalid pointingTo value!\").\n- Pipes have a shape and a filled state, rendering according to both using the shared character constants in PipePatterns. Supported shapes are horizontal, vertical, four corners, and cross. Corner shapes are named by the two sides they open toward (for example, top-left connects up and left).\n\nGameplay Operations\n- Placing a pipe: succeeds only if the target cell is inside the playable area, is a fillable cell, and is currently empty. A successful placement puts the front pipe on the board, consumes it from the queue, records the placement, and counts as one step; a failed placement leaves the game state unchanged.\n- Skipping: removes the front pipe from the queue and counts as one step.\n- Undoing: reverts the most recent placement by clearing that pipe from the board, returning it to the front of the queue, and counting as one step. If there is nothing to undo, it fails without changing the game state.\n\nPipe Queue, History, and Delay\n- Pipe queue: the player always interacts with the front pipe. Consuming a pipe automatically refills the queue up to its maximum length with random pipe shapes; undo inserts the restored pipe back at the front.\n- Placement history: records placed cells in LIFO order. Popping from an empty history returns null without throwing an exception. The undo counter tracks the number of successful undo actions, not the current history size.\n- Delay bar: starts at an initial delay and counts down once per round. Water does not flow while the delay remains positive; once it passes zero, each update increases the reachable water fill distance by one.\n\nWater Flow, Win, and Loss\n- Water flow: begins by marking the source filled, then expands outward from the source in breadth-first order up to the current fill distance. Water flows between adjacent pipes only when their openings mutually connect (an outgoing direction matches the neighbor\'s opposite direction).\n- Win condition: there exists a connected path from the source (stepping out in its pointing direction) through pipes to the sink, regardless of whether those pipes are already filled.\n- Loss condition: after the initial delay has ended and water has started advancing, a water-flow update fills no new pipes.\n\nPre-implemented Utilities\nPa19Helper (model construction, parsing, and direction utilities), PipePatterns (rendering character constants), PipeShape, Deserializer, and StringUtils are already provided in the pa19 package."
+src-gen/edu/pa19/Pa19Package.java:2222:     * The meta object literal for the '<em><b>Pointing To</b></em>' attribute feature.
+src-gen/edu/pa19/Pa19Package.java:2227:    public static final EAttribute TERMINATION_CELL__POINTING_TO = eINSTANCE.getTerminationCell_PointingTo();
+src-gen/edu/pa19/Pa19Package.java:2418:     * The meta object literal for the '<em><b>Sink Cell</b></em>' reference feature.
+src-gen/edu/pa19/Pa19Package.java:2423:    public static final EReference MAP__SINK_CELL = eINSTANCE.getMap_SinkCell();
+src-gen/edu/pa19/TerminationCell.java:22: *   <li>{@link edu.pa19.TerminationCell#getPointingTo <em>Pointing To</em>}</li>
+src-gen/edu/pa19/TerminationCell.java:53:   * The default value of the '{@link #getPointingTo() <em>Pointing To</em>}' attribute.
+src-gen/edu/pa19/TerminationCell.java:56:   * @see #getPointingTo()
+src-gen/edu/pa19/TerminationCell.java:63:   * The cached value of the '{@link #getPointingTo() <em>Pointing To</em>}' attribute.
+[0m
+[0m$ [0mpython3 - <<'PY'
+from pathlib import Path
+p=Path('src-gen/edu/pa19/DelayBar.java')
+s=p.read_text()
+s=s.replace('''   * @model changeable="false"
+   * @generated
+   */
+  public int getInitialValue()
+  {
+    return initialValue;
+  }
+''','''   * @see #setInitialValue(int)
+   * @model
+   * @generated
+   */
+  public int getInitialValue()
+  {
+    return initialValue;
+  }
+
+  /**
+   * Sets the value of the '{@link edu.pa19.DelayBar#getInitialValue <em>Initial Value</em>}' attribute.
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * @param newInitialValue the new value of the '<em>Initial Value</em>' attribute.
+   * @see #getInitialValue()
+   * @generated
+   */
+  public void setInitialValue(int newInitialValue)
+  {
+    int oldInitialValue = initialValue;
+    initialValue = newInitialValue;
+    if (eNotificationRequired())
+      eNotify(new ENotificationImpl(this, Notification.SET, Pa19Package.DELAY_BAR__INITIAL_VALUE, oldInitialValue, initialValue));
+  }
+''')
+s=s.replace('''    switch (featureID)
+    {
+      case Pa19Package.DELAY_BAR__CURRENT_VALUE:
+        setCurrentValue((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);''','''    switch (featureID)
+    {
+      case Pa19Package.DELAY_BAR__INITIAL_VALUE:
+        setInitialValue((Integer)newValue);
+        return;
+      case Pa19Package.DELAY_BAR__CURRENT_VALUE:
+        setCurrentValue((Integer)newValue);
+        return;
+    }
+    super.eSet(featureID, newValue);''')
+s=s.replace('''    switch (featureID)
+    {
+      case Pa19Package.DELAY_BAR__CURRENT_VALUE:
+        setCurrentValue(CURRENT_VALUE_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);''','''    switch (featureID)
+    {
+      case Pa19Package.DELAY_BAR__INITIAL_VALUE:
+        setInitialValue(INITIAL_VALUE_EDEFAULT);
+        return;
+      case Pa19Package.DELAY_BAR__CURRENT_VALUE:
+        setCurrentValue(CURRENT_VALUE_EDEFAULT);
+        return;
+    }
+    super.eUnset(featureID);''')
+p.write_text(s)
+
+p=Path('src-gen/edu/pa19/Pa19Package.java')
+s=p.read_text()
+old='initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, !IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);'
+new='initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);'
+assert old in s
+s=s.replace(old,new)
+p.write_text(s)
+
+p=Path('src-gen/edu/pa19/Pa19Helper.java')
+s=p.read_text()
+old='delayBar.eSet(Pa19Package.Literals.DELAY_BAR__INITIAL_VALUE, delay);'
+new='delayBar.setInitialValue(delay);'
+assert old in s
+s=s.replace(old,new)
+p.write_text(s)
+
+p=Path('src-gen/edu/pa19/Map.java')
+s=p.read_text()
+old='''  public boolean tryPlacePipe1(final Coordinate coord, final Pipe pipe)
+  {
+    return tryPlacePipe(coord.row, coord.col, pipe);
+  }'''
+new='''  public boolean tryPlacePipe1(final Coordinate coord, final Pipe pipe)
+  {
+    if (coord == null || pipe == null)
+    {
+      return false;
+    }
+
+    Cell[][] cells = getCell();
+    if (cells == null)
+    {
+      return false;
+    }
+
+    int row = coord.getRow();
+    int col = coord.getCol();
+    if (row < 0 || row >= getRows() || col < 0 || col >= getCols())
+    {
+      return false;
+    }
+
+    Cell cell = cells[row][col];
+    if (!(cell instanceof FillableCell))
+    {
+      return false;
+    }
+
+    FillableCell fillableCell = (FillableCell)cell;
+    if (fillableCell.getPipe() != null)
+    {
+      return false;
+    }
+
+    fillableCell.setPipe(pipe);
+    return true;
+  }'''
+assert old in s
+s=s.replace(old,new)
+p.write_text(s)
+PY
+mkdir -p .build/classes .build/test
+find src-gen -name "*.java" | sort > .build/sources.args
+javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args
+find test -name "*.java" | sort > .build/test.args
+javac -encoding UTF-8 -cp ".build/classes:/workspace/lib/*" -d .build/test @.build/test.args
+java -jar /workspace/lib/junit-platform-console-standalone-1.13.3.jar execute --scan-classpath .build/test --class-path ".build/test:.build/classes:$(echo /workspace/lib/*.jar | tr ' ' ':')" --disable-ansi-colors 2>&1 | tail -80
+│  │  ├─ gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay() ✘ Cannot invoke "edu.pa19.TerminationCell.isFilled()" because the return value of "edu.pa19.Map.getSourceCell()" is null
+│  │  └─ mapFillTilesExpandsBreadthFirstUpToDistance() ✘ expected: <true> but was: <false>
+│  ├─ LossDetectionScenarioTest ✔
+│  │  ├─ mapHasLostOnlyAfterAnActiveUpdateFillsNoNewPipe() ✔
+│  │  └─ gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe() ✘ Cannot invoke "edu.pa19.TerminationCell.isFilled()" because the return value of "edu.pa19.Map.getSourceCell()" is null
+│  └─ WinPathScenarioTest ✔
+│     ├─ tryPlacePipeRejectsOutOfBoundsWallsAndTerminationCells() ✔
+│     ├─ mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo() ✘ expected: <true> but was: <false>
+│     └─ gameHasWonAfterPlacingCompletePathAndUndoBreaksIt() ✘ expected: <true> but was: <false>
+└─ JUnit Vintage ✔
+
+Failures (5):
+  JUnit Jupiter:DelayAndWaterFlowScenarioTest:gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay()
+    MethodSource [className = 'edu.pa19.DelayAndWaterFlowScenarioTest', methodName = 'gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay', methodParameterTypes = '']
+    => java.lang.NullPointerException: Cannot invoke "edu.pa19.TerminationCell.isFilled()" because the return value of "edu.pa19.Map.getSourceCell()" is null
+       edu.pa19.DelayAndWaterFlowScenarioTest.gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay(DelayAndWaterFlowScenarioTest.java:109)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:DelayAndWaterFlowScenarioTest:mapFillTilesExpandsBreadthFirstUpToDistance()
+    MethodSource [className = 'edu.pa19.DelayAndWaterFlowScenarioTest', methodName = 'mapFillTilesExpandsBreadthFirstUpToDistance', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+       edu.pa19.DelayAndWaterFlowScenarioTest.mapFillTilesExpandsBreadthFirstUpToDistance(DelayAndWaterFlowScenarioTest.java:82)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:LossDetectionScenarioTest:gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe()
+    MethodSource [className = 'edu.pa19.LossDetectionScenarioTest', methodName = 'gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe', methodParameterTypes = '']
+    => java.lang.NullPointerException: Cannot invoke "edu.pa19.TerminationCell.isFilled()" because the return value of "edu.pa19.Map.getSourceCell()" is null
+       edu.pa19.LossDetectionScenarioTest.gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe(LossDetectionScenarioTest.java:52)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:WinPathScenarioTest:mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo()
+    MethodSource [className = 'edu.pa19.WinPathScenarioTest', methodName = 'mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+       edu.pa19.WinPathScenarioTest.mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo(WinPathScenarioTest.java:44)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:WinPathScenarioTest:gameHasWonAfterPlacingCompletePathAndUndoBreaksIt()
+    MethodSource [className = 'edu.pa19.WinPathScenarioTest', methodName = 'gameHasWonAfterPlacingCompletePathAndUndoBreaksIt', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+       edu.pa19.WinPathScenarioTest.gameHasWonAfterPlacingCompletePathAndUndoBreaksIt(WinPathScenarioTest.java:86)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+Test run finished after 186 ms
+[        13 containers found      ]
+[         0 containers skipped    ]
+[        13 containers started    ]
+[         0 containers aborted    ]
+[        13 containers successful ]
+[         0 containers failed     ]
+[        25 tests found           ]
+[         0 tests skipped         ]
+[        25 tests started         ]
+[         0 tests aborted         ]
+[        20 tests successful      ]
+[         5 tests failed          ]
+[0m
+[0m$ [0mnl -ba test/edu/pa19/DelayAndWaterFlowScenarioTest.java | sed -n '70,95p'
+70	        assertFalse(map.getSourceCell().isFilled());
+    71	        assertFalse(h1.isFilled());
+    72	        assertFalse(h2.isFilled());
+    73	
+    74	        map.fillTiles(0);
+    75	        assertTrue(map.getSourceCell().isFilled());
+    76	        assertFalse(h1.isFilled());
+    77	        assertFalse(h2.isFilled());
+    78	
+    79	        map.fillTiles(1);
+    80	        assertTrue(h1.isFilled());
+    81	        assertFalse(h2.isFilled());
+    82	        assertTrue(map.getFilledTiles().contains(coord(1, 2)));
+    83	        assertFalse(map.getFilledTiles().contains(coord(1, 3)));
+    84	        assertEquals(Integer.valueOf(1), map.getPrevFilledDistance());
+    85	
+    86	        map.fillTiles(2);
+    87	        assertTrue(h2.isFilled());
+    88	        assertTrue(map.getFilledTiles().contains(coord(1, 3)));
+    89	        assertEquals(1, map.getFilledTiles().stream().filter(c -> c.equals(coord(1, 2))).count());
+    90	
+    91	        map.fillTiles(10);
+    92	        assertTrue(map.getSinkCell().isFilled());
+    93	    }
+    94	
+    95	    @Test
+[0m
+[0m$ [0mjavap -classpath "/workspace/lib/*" org.eclipse.emf.ecore.util.EObjectContainmentEList org.eclipse.emf.ecore.util.EObjectEList org.eclipse.emf.common.util.BasicEList | head -100
+Compiled from "EObjectContainmentEList.java"
+public class org.eclipse.emf.ecore.util.EObjectContainmentEList<E> extends org.eclipse.emf.ecore.util.EObjectEList<E> {
+  public org.eclipse.emf.ecore.util.EObjectContainmentEList(java.lang.Class<?>, org.eclipse.emf.ecore.InternalEObject, int);
+  protected boolean hasInverse();
+  protected boolean hasNavigableInverse();
+  protected boolean isContainment();
+}
+Compiled from "EObjectEList.java"
+public class org.eclipse.emf.ecore.util.EObjectEList<E> extends org.eclipse.emf.ecore.util.EcoreEList<E> {
+  protected final int featureID;
+  public org.eclipse.emf.ecore.util.EObjectEList(java.lang.Class<?>, org.eclipse.emf.ecore.InternalEObject, int);
+  public int getFeatureID();
+  protected boolean useEquals();
+  protected boolean isUnique();
+  protected boolean hasInverse();
+  protected boolean isEObject();
+  protected boolean canContainNull();
+  protected E resolve(int, E);
+}
+Compiled from "BasicEList.java"
+public class org.eclipse.emf.common.util.BasicEList<E> extends org.eclipse.emf.common.util.AbstractEList<E> implements java.util.RandomAccess, java.lang.Cloneable, java.io.Serializable {
+  protected int size;
+  protected transient java.lang.Object[] data;
+  public org.eclipse.emf.common.util.BasicEList();
+  public org.eclipse.emf.common.util.BasicEList(int);
+  public org.eclipse.emf.common.util.BasicEList(java.util.Collection<? extends E>);
+  protected org.eclipse.emf.common.util.BasicEList(int, java.lang.Object[]);
+  protected java.lang.Object[] newData(int);
+  protected E assign(int, E);
+  public int size();
+  public boolean isEmpty();
+  public boolean contains(java.lang.Object);
+  public int indexOf(java.lang.Object);
+  public int lastIndexOf(java.lang.Object);
+  public java.lang.Object[] toArray();
+  public <T> T[] toArray(T[]);
+  public java.lang.Object[] data();
+  public void setData(int, java.lang.Object[]);
+  public E get(int);
+  public E basicGet(int);
+  protected E primitiveGet(int);
+  public E setUnique(int, E);
+  public void addUnique(E);
+  public void addUnique(int, E);
+  public boolean addAllUnique(java.util.Collection<? extends E>);
+  public boolean addAllUnique(int, java.util.Collection<? extends E>);
+  public boolean addAllUnique(java.lang.Object[], int, int);
+  public boolean addAllUnique(int, java.lang.Object[], int, int);
+  public E remove(int);
+  public void clear();
+  public E move(int, int);
+  public void shrink();
+  public void grow(int);
+  public java.lang.Object clone();
+  protected java.util.List<E> basicList();
+}
+[0m
+[0m$ [0mpython3 - <<'PY'
+from pathlib import Path
+p=Path('src-gen/edu/pa19/Pa19Helper.java')
+s=p.read_text()
+old='''     Game game = Pa19Factory.eINSTANCE.createGame();
+    
+     
+            Map map = Pa19Factory.eINSTANCE.createMap();
+            map.setRows(rows);
+            map.setCols(cols);
+            map.setCell(cells);
+            game.setMap(map);'''
+new='''     Game game = Pa19Factory.eINSTANCE.createGame();
+    
+     
+            Map map = createMap(rows, cols, cells);
+            game.setMap(map);'''
+assert old in s
+s=s.replace(old,new)
+p.write_text(s)
+
+p=Path('src-gen/edu/pa19/Map.java')
+s=p.read_text()
+old='''      filledTiles = new EObjectContainmentEList<Coordinate>(Coordinate.class, this, Pa19Package.MAP__FILLED_TILES);'''
+new='''      filledTiles = new EObjectContainmentEList<Coordinate>(Coordinate.class, this, Pa19Package.MAP__FILLED_TILES)
+      {
+        @Override
+        protected boolean useEquals()
+        {
+          return true;
+        }
+      };'''
+assert old in s
+s=s.replace(old,new)
+# sink direction in fillTiles and checkPath
+old1='''          if (sink != null && nextCell == sink)
+          {
+            if (direction == sink.getPointingTo())
+            {
+              sink.setFilled(true);
+            }
+            continue;
+          }'''
+new1='''          if (sink != null && nextCell == sink)
+          {
+            if (direction == helper.getOpposite(sink.getPointingTo()))
+            {
+              sink.setFilled(true);
+            }
+            continue;
+          }'''
+assert old1 in s
+s=s.replace(old1,new1)
+old2='''        if (nextCell == sink)
+        {
+          if (direction == sink.getPointingTo())
+          {
+            return true;
+          }
+          continue;
+        }'''
+new2='''        if (nextCell == sink)
+        {
+          if (direction == helper.getOpposite(sink.getPointingTo()))
+          {
+            return true;
+          }
+          continue;
+        }'''
+assert old2 in s
+s=s.replace(old2,new2)
+p.write_text(s)
+PY
+find src-gen -name "*.java" | sort > .build/sources.args
+javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args
+java -jar /workspace/lib/junit-platform-console-standalone-1.13.3.jar execute --scan-classpath .build/test --class-path ".build/test:.build/classes:$(echo /workspace/lib/*.jar | tr ' ' ':')" --disable-ansi-colors 2>&1 | tail -70
+Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+
+╷
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  ├─ CellStackHistoryScenarioTest ✔
+│  │  └─ pushPopIsLifoAndUndoCountOnlyIncrementsOnSuccessfulPop() ✔
+│  ├─ PipeQueueScenarioTest ✔
+│  │  ├─ consumeAppendsOnlyEnoughWhenRemainingIsBelowMax() ✔
+│  │  ├─ consumeDoesNotAppendOrTrimWhenQueueAlreadyHasMaxOrMore() ✔
+│  │  ├─ generateNewPipeReturnsUnfilledPipeWithSupportedShape() ✔
+│  │  ├─ consumeRemovesFrontAndReplenishesToMaxGenLength() ✔
+│  │  ├─ undoInsertsRestoredPipeAtFrontWithoutTrimming() ✔
+│  │  └─ peekReturnsFrontWithoutConsumingAndNullWhenEmpty() ✔
+│  ├─ PlacePipeFailureScenarioTest ✔
+│  │  ├─ occupiedCellRejectsSecondPlacementWithoutChangingState() ✔
+│  │  └─ invalidTargetsLeaveGameStateUnchanged() ✔
+│  ├─ SkipPipeScenarioTest ✔
+│  │  └─ skipPipeReplacesFrontAndCountsStepWithoutTouchingBoard() ✔
+│  ├─ UndoStepScenarioTest ✔
+│  │  ├─ undoRevertsOnlyMostRecentPlacement() ✔
+│  │  ├─ undoWithoutPlacementFailsAndLeavesStateUnchanged() ✔
+│  │  └─ undoRestoresPipeToQueueFrontAndClearsBoardCell() ✔
+│  ├─ PlacePipeSuccessScenarioTest ✔
+│  │  ├─ placePipeStoresFrontPipeAndAdvancesGameState() ✔
+│  │  └─ placePipeUsesColumnLetterMappingAndLeftToRightBoardPlacement() ✔
+│  ├─ BoardRenderingScenarioTest ✔
+│  │  ├─ fillableCellRendersEmptyOrPipeCharacterByFilledState() ✔
+│  │  └─ pipeGetConnectionsReturnsOpenSidesForEveryShape() ✔
+│  ├─ DelayAndWaterFlowScenarioTest ✔
+│  │  ├─ delayBarCountsDownAndRevealsDistanceAfterPassingZero() ✔
+│  │  ├─ gameUpdateStateAdvancesWaterOneDistancePerRoundAfterDelay() ✔
+│  │  └─ mapFillTilesExpandsBreadthFirstUpToDistance() ✔
+│  ├─ LossDetectionScenarioTest ✔
+│  │  ├─ mapHasLostOnlyAfterAnActiveUpdateFillsNoNewPipe() ✔
+│  │  └─ gameReportsLossAfterDelayEndsAndWaterAdvancesWithNoNewPipe() ✔
+│  └─ WinPathScenarioTest ✔
+│     ├─ tryPlacePipeRejectsOutOfBoundsWallsAndTerminationCells() ✔
+│     ├─ mapCheckPathIgnoresFilledStateAndReflectsPlacementAndUndo() ✔
+│     └─ gameHasWonAfterPlacingCompletePathAndUndoBreaksIt() ✔
+└─ JUnit Vintage ✔
+
+Test run finished after 224 ms
+[        13 containers found      ]
+[         0 containers skipped    ]
+[        13 containers started    ]
+[         0 containers aborted    ]
+[        13 containers successful ]
+[         0 containers failed     ]
+[        25 tests found           ]
+[         0 tests skipped         ]
+[        25 tests started         ]
+[         0 tests aborted         ]
+[        25 tests successful      ]
+[         0 tests failed          ]
+[0m
+[0m← [0mWrite repair_diagnosis.md
+Wrote file successfully.
+[0m
+All 25 tests pass after repairing confirmed business defects:
+
+- `DelayBar.java` / `Pa19Package.java`: made `initialValue` changeable and added `setInitialValue`.
+- `Pa19Helper.java`: initialize delay via setter and build maps through `createMap` so source/sink references are populated.
+- `Map.java`: fixed recursive `tryPlacePipe1` to actually validate and place pipes; made `filledTiles` use coordinate equality; corrected sink connection direction checks in `fillTiles` and `checkPath`.
+
+Diagnosis recorded in `repair_diagnosis.md`.

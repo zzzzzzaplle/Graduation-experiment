@@ -1,0 +1,42 @@
+@startuml
+title Rule Validation Pipeline
+
+actor Caller
+participant "move : Move" as Move
+participant "game : JesonMor" as Game
+participant "nilRule : NilMoveRule" as Nil
+participant "boundaryRule : OutOfBoundaryRule" as Bound
+participant "occupiedRule : OccupiedRule" as Occ
+participant "vacantRule : VacantRule" as Vac
+participant "knightMoveRule : KnightMoveRule" as KMove
+participant "knightBlockRule : KnightBlockRule" as KBlock
+participant "protectionRule : FirstNMovesProtectionRule" as Prot
+participant "archerMoveRule : ArcherMoveRule" as AMove
+
+Caller -> Game : create Game with Configuration(size, players, numMovesProtection)
+Caller -> Game : setBoard(board) / setNumMoves(numMoves)
+Caller -> Nil : validate(game, move)
+Nil --> Caller : source != destination and non-null
+Caller -> Bound : validate(game, move)
+Bound --> Caller : all coordinates in [0, size)
+Caller -> Occ : validate(game, move)
+Occ --> Caller : source square contains a piece
+Caller -> Vac : validate(game, move)
+Vac --> Caller : destination empty or opponent piece
+Caller -> KMove : validate(game, move)
+KMove --> Caller : |dx|,|dy| is (2,1) or (1,2)
+Caller -> KBlock : validate(game, move)
+KBlock --> Caller : adjacent square on two-axis empty
+Caller -> Prot : validate(game, move)
+alt game.numMoves < protectionRule.numProtectedMoves
+  Prot --> Caller : false if destination is opponent piece
+else protection inactive
+  Prot --> Caller : true
+end
+Caller -> AMove : validate(game, move)
+alt destination empty
+  AMove --> Caller : orthogonal with clear path
+else destination occupied
+  AMove --> Caller : orthogonal with exactly one screen piece
+end
+@enduml

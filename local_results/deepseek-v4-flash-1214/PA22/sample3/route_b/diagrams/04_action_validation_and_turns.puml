@@ -1,0 +1,51 @@
+@startuml
+title Scenario 04: Action validation, exit flag, and failure isolation
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "Action" as Action
+participant "GameState" as State
+
+Caller -> Game : processAction(invalidInputAction)
+activate Game
+Game --> Caller : Failed(invalidInputAction, reason != empty)
+deactivate Game
+note over State : unchanged (entities, history, quota, isExitSpecified)
+
+Caller -> Game : processAction(exitAction)
+activate Game
+Game -> Game : isExitSpecified = true
+Game --> Caller : Success(exitAction)
+deactivate Game
+note over State : GameState unchanged
+
+Caller -> Game : processAction(moveAction for missing player)
+activate Game
+Game -> State : getPlayerPositionById(initiator)
+State --> Game : null
+Game --> Caller : Failed(null player, reason = PLAYER_NOT_FOUND)
+deactivate Game
+
+Caller -> Game : processAction(moveAction onto Wall)
+activate Game
+Game --> Caller : Failed(blocked, reason != empty)
+deactivate Game
+note over State : unchanged
+
+Caller -> Game : processAction(moveAction pushing other player's Box)
+activate Game
+Game --> Caller : Failed(unowned box, reason != empty)
+deactivate Game
+note over State : unchanged
+
+Caller -> Game : processAction(undoAction) with undoQuota == 0
+activate Game
+Game --> Caller : Failed(undoAction, reason = UNDO_QUOTA_RUN_OUT)
+deactivate Game
+note over State : unchanged, pending move not reverted
+
+Caller -> Game : shouldStop()
+activate Game
+Game --> Caller : isExitSpecified || isWin()
+deactivate Game
+@enduml

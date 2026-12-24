@@ -1,0 +1,32 @@
+@startuml
+title 03 Skip Pipe and Undo With Empty History
+
+actor Player
+participant Game
+participant PipeQueue
+participant CellStack
+
+Player -> Game : skipPipe()
+activate Game
+Game -> PipeQueue : consume()
+activate PipeQueue
+note right of PipeQueue : remove front; refill up to maxGenLength
+PipeQueue --> Game
+deactivate PipeQueue
+Game -> Game : setNumOfSteps(numOfSteps + 1)
+Game --> Player
+deactivate Game
+
+Player -> Game : undoStep()
+activate Game
+Game -> CellStack : pop()
+CellStack --> Game : null
+alt popped cell is null
+    Game --> Player : false
+    note over Game : no state change; numOfSteps unchanged
+else popped cell is not null
+    Game -> Game : revert placement and increment step
+    Game --> Player : true
+end
+deactivate Game
+@enduml

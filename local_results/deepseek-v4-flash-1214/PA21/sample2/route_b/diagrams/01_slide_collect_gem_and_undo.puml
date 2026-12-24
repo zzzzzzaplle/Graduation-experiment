@@ -1,0 +1,50 @@
+@startuml
+title 01 Slide, collect gem, win, score, and undo
+actor Player as User
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+
+User -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getPlayer() / getEntityCell1(pos)
+GameBoardController -> GameBoard : getNumRows() / getNumCols()
+GameBoardController -> GameBoard : getEntityCell2(row, col)
+note right of GameBoardController : slide until boundary, wall or StopCell;\ncollect Gem at (1,3)
+GameBoardController -> GameBoard : getEntityCell2(1,3).setentity(null)
+GameBoardController --> GameController : Alive(orig=(1,1), new=(1,4), collectedGems=[(1,3)])
+GameController -> GameState : incrementNumMoves()
+GameController -> MoveStack : push(Alive)
+GameController --> User : Alive
+
+User -> GameState : hasWon()
+GameState -> GameBoard : getNumGems()
+GameBoard --> GameState : 0
+GameState --> User : true
+User -> GameState : getScore()
+GameState --> User : 15 + 1*10 - 1*1 - 0*2 - 0*4 = 24
+
+User -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : false
+GameController -> MoveStack : pop()
+MoveStack -> MoveStack : popCount = popCount + 1
+MoveStack --> GameController : Alive
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : undoMove(Alive)
+GameBoardController -> GameBoard : getEntityCell1(new=(1,4)).setentity(null)
+GameBoardController -> GameBoard : getEntityCell1(orig=(1,1)).setentity(player)
+GameBoardController -> GameBoard : getEntityCell1((1,3)).setentity(Gem)
+GameController --> User : true
+
+User -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> User : false
+note right of User : board restored, numMoves unchanged (1),\npopCount = 1, score = 15 - 1 - 2 = 12
+@enduml

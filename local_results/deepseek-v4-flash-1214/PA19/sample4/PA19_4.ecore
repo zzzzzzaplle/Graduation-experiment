@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="utf8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="pa19" nsURI="http://www.example.org/pa19" nsPrefix="pa19">
+  <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+    <details key="requirement" value="Overall / Domain Description&#xA;This is a console pipe-connection game played on a 2D grid surrounded by outer walls. Inside the grid there is one water source, and on the border there is one sink. The player places pipes from a queue onto the board; after an initial delay, water flows from the source through connected pipes.&#xA;&#xA;Board and Coordinates&#xA;The grid uses zero-based internal indices [0..rows-1] by [0..cols-1]. The outermost row and column are walls, so the playable area is [1..rows-2] by [1..cols-2]. Each cell stored in the grid must carry the coordinate of its grid position.&#xA;Player input aligns directly with these internal playable indices: row numbers are used as-is (starting from 1), and column letters map 'A' to 1, 'B' to 2, and so on (for example, row 1 and column 'A' target cell [1][1]).&#xA;Directions are up, down, left, and right, each having an opposite direction and a unit grid offset.&#xA;&#xA;Cells and Pipes&#xA;- Wall cells form the boundary.&#xA;- Fillable cells can hold a pipe or remain empty (rendering as '.').&#xA;- Termination cells represent the source or sink, storing a pointing direction and whether they are filled. Termination cells render as arrows from PipePatterns based on their filled state and stored direction, without reversing the direction for either source or sink. An unknown direction throws IllegalStateException(&quot;Invalid pointingTo value!&quot;).&#xA;- Pipes have a shape and a filled state, rendering according to both using the shared character constants in PipePatterns. Supported shapes are horizontal, vertical, four corners, and cross. Corner shapes are named by the two sides they open toward (for example, top-left connects up and left).&#xA;&#xA;Gameplay Operations&#xA;- Placing a pipe: succeeds only if the target cell is inside the playable area, is a fillable cell, and is currently empty. A successful placement puts the front pipe on the board, consumes it from the queue, records the placement, and counts as one step; a failed placement leaves the game state unchanged.&#xA;- Skipping: removes the front pipe from the queue and counts as one step.&#xA;- Undoing: reverts the most recent placement by clearing that pipe from the board, returning it to the front of the queue, and counting as one step. If there is nothing to undo, it fails without changing the game state.&#xA;&#xA;Pipe Queue, History, and Delay&#xA;- Pipe queue: the player always interacts with the front pipe. Consuming a pipe automatically refills the queue up to its maximum length with random pipe shapes; undo inserts the restored pipe back at the front.&#xA;- Placement history: records placed cells in LIFO order. Popping from an empty history returns null without throwing an exception. The undo counter tracks the number of successful undo actions, not the current history size.&#xA;- Delay bar: starts at an initial delay and counts down once per round. Water does not flow while the delay remains positive; once it passes zero, each update increases the reachable water fill distance by one.&#xA;&#xA;Water Flow, Win, and Loss&#xA;- Water flow: begins by marking the source filled, then expands outward from the source in breadth-first order up to the current fill distance. Water flows between adjacent pipes only when their openings mutually connect (an outgoing direction matches the neighbor's opposite direction).&#xA;- Win condition: there exists a connected path from the source (stepping out in its pointing direction) through pipes to the sink, regardless of whether those pipes are already filled.&#xA;- Loss condition: after the initial delay has ended and water has started advancing, a water-flow update fills no new pipes.&#xA;&#xA;Pre-implemented Utilities&#xA;Pa19Helper (model construction, parsing, and direction utilities), PipePatterns (rendering character constants), PipeShape, Deserializer, and StringUtils are already provided in the pa19 package."/>
+  </eAnnotations>
+  <eClassifiers xsi:type="ecore:EClass" name="Game">
+    <eOperations name="placePipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Attempts to place the front pipe of the queue on the board at the cell specified by player input.&#xA;Algorithm:&#xA;  1) Obtain the front pipe using pipeQueue.peek(). If there is no front pipe, return false without changing state.&#xA;  2) Convert col from a column letter to the internal zero-based-style playable column index by colIndex = (col - 'A') + 1. Row is used as supplied.&#xA;  3) Call map.tryPlacePipe(row, colIndex, pipe).&#xA;  4) If placement fails, return false without changing any game state.&#xA;  5) If placement succeeds, push the corresponding FillableCell onto cellStack, call pipeQueue.consume(), increment numOfSteps by one, and return true.&#xA;Related Features: numOfSteps, cellStack, map, pipeQueue.&#xA;Related Classes: Map, PipeQueue, CellStack, FillableCell, Pipe.&#xA;Input:&#xA;  row: int, the playable row number as supplied by the player, normally in [1..rows-2].&#xA;  col: char, an uppercase column letter where 'A' maps to internal column 1, normally from 'A' through the letter for cols-2.&#xA;Output: true if the pipe was placed; false if the target was invalid, not fillable, occupied, or no pipe was available.&#xA;Pre-condition: The Game has been initialized and the input may be any row/char; invalid input is handled by returning false.&#xA;Post-condition:&#xA;  On true: the target FillableCell holds the former front pipe, that pipe has been consumed from the queue (which is refilled as needed), the cell has been recorded on cellStack, and numOfSteps has increased by one.&#xA;  On false: the board, queue, history, and numOfSteps are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="row">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="col">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="skipPipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Skips the current front pipe and counts the action as one step.&#xA;Algorithm: If the queue has a front pipe, call pipeQueue.consume() and increment numOfSteps by one. If the queue is empty, do nothing and do not count a step.&#xA;Related Features: pipeQueue, numOfSteps.&#xA;Related Classes: PipeQueue.&#xA;Input: None.&#xA;Output: None (void).&#xA;Pre-condition: The Game has been initialized; normally the queue is non-empty.&#xA;Post-condition: If a front pipe existed, it is removed, the queue is refilled up to its generation length, and numOfSteps is increased by one. The board and placement history are unchanged. If no pipe existed, the game state is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="undoStep">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Undoes the most recent successful pipe placement, if one exists.&#xA;Algorithm:&#xA;  1) Call cellStack.pop(). If it returns null, return false without changing the game.&#xA;  2) Let cell be the returned FillableCell, and save pipe = cell.pipe before modifying the board.&#xA;  3) Call map.undo(cell.coord) to clear that pipe from the board.&#xA;  4) Call pipeQueue.undo(pipe) to restore the saved pipe to the front of the queue.&#xA;  5) Increment numOfSteps by one and return true.&#xA;Related Features: numOfSteps, cellStack, map, pipeQueue.&#xA;Related Classes: CellStack, FillableCell, Coordinate, Map, Pipe, PipeQueue.&#xA;Input: None.&#xA;Output: true if a placement was undone; false if there was no placement to undo.&#xA;Pre-condition: The Game has been initialized.&#xA;Post-condition:&#xA;  On true: the most recent placement is removed from the board, its pipe is at the front of the queue, the history entry is removed, the successful-undo counter has increased by one through CellStack.pop(), and numOfSteps has increased by one.&#xA;  On false: the board, queue, history, undo counter, and numOfSteps are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="updateState">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Performs one round of delay countdown and, when active, one water-flow update.&#xA;Algorithm:&#xA;  1) Call delayBar.countdown().&#xA;  2) Let d = delayBar.distance().&#xA;  3) If d &lt;= 0, do not start or advance water flow during this round.&#xA;  4) If d > 0:&#xA;     a) If water flow has not yet started (map.prevFilledDistance is null), call map.fillBeginTile() to mark the source filled.&#xA;     b) Call map.fillTiles(d) to expand outward from the source in breadth-first order up to distance d.&#xA;Related Features: delayBar, map.&#xA;Related Classes: DelayBar, Map.&#xA;Input: None.&#xA;Output: None (void).&#xA;Pre-condition: The Game, DelayBar, and Map have been initialized.&#xA;Post-condition: The delay bar has advanced by one round. If the resulting distance is positive, the source is marked filled if necessary and all mutually connected pipes reachable within that distance are filled. Otherwise no water-flow change occurs. numOfSteps is not changed."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="hasWon">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reports whether a connected path currently exists from the source to the sink.&#xA;Algorithm: Delegate to map.checkPath(). The result is independent of whether the pipes on the path are already filled.&#xA;Related Features: map.&#xA;Related Classes: Map.&#xA;Input: None.&#xA;Output: true if a valid source-to-sink path exists; otherwise false.&#xA;Pre-condition: The Game and its Map have been initialized.&#xA;Post-condition: No game state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="hasLost">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reports whether the game has reached the loss condition.&#xA;Algorithm: Delegate to map.hasLost(). The Map determines whether an advancing water-flow update after the delay produced no newly filled pipe.&#xA;Related Features: map.&#xA;Related Classes: Map.&#xA;Input: None.&#xA;Output: true if the game has been lost; otherwise false.&#xA;Pre-condition: The Game and its Map have been initialized.&#xA;Post-condition: No game state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numOfSteps" unique="false" defaultValueLiteral="0">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="map" eType="//Map" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="pipeQueue" eType="//PipeQueue" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="delayBar" eType="//DelayBar" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="cellStack" eType="//CellStack" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Cell" abstract="true" eSuperTypes="//MapElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="coord" eType="//Coordinate" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="FillableCell" eSuperTypes="//Cell">
+    <eOperations name="toSingleChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Renders this fillable cell as a single character.&#xA;Algorithm: If pipe is null, return '.'. Otherwise delegate to pipe.toSingleChar(), which renders according to the pipe's filled state and shape.&#xA;Related Features: pipe.&#xA;Related Classes: Pipe.&#xA;Input: None.&#xA;Output: A char: '.' for an empty cell, otherwise the character returned by Pipe.toSingleChar().&#xA;Pre-condition: The FillableCell has been initialized; pipe may be null.&#xA;Post-condition: The FillableCell and its pipe are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="pipe" eType="//Pipe" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Wall" eSuperTypes="//Cell">
+    <eOperations name="toSingleChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return PipePatterns.WALL;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="TerminationCell" eSuperTypes="//Cell">
+    <eOperations name="toSingleChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" if (filled) {&#xA;            switch (pointingTo) {&#xA;                case UP:&#xA;                    return PipePatterns.Filled.UP_ARROW;&#xA;                case DOWN:&#xA;                    return PipePatterns.Filled.DOWN_ARROW;&#xA;                case LEFT:&#xA;                    return PipePatterns.Filled.LEFT_ARROW;&#xA;                case RIGHT:&#xA;                    return PipePatterns.Filled.RIGHT_ARROW;&#xA;            }&#xA;        } else {&#xA;            switch (pointingTo) {&#xA;                case UP:&#xA;                    return PipePatterns.Unfilled.UP_ARROW;&#xA;                case DOWN:&#xA;                    return PipePatterns.Unfilled.DOWN_ARROW;&#xA;                case LEFT:&#xA;                    return PipePatterns.Unfilled.LEFT_ARROW;&#xA;                case RIGHT:&#xA;                    return PipePatterns.Unfilled.RIGHT_ARROW;&#xA;            }&#xA;        }&#xA;&#xA;        throw new IllegalStateException(&quot;Invalid pointingTo value!&quot;);"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="filled" defaultValueLiteral="false">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="pointingTo" lowerBound="1" eType="//Direction"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="type" eType="//TerminationType"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Pipe" eSuperTypes="//MapElement">
+    <eOperations name="getConnections" upperBound="-1" eType="//Direction">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the directions in which this pipe is open.&#xA;Algorithm: Map shape to directions:&#xA;  HORIZONTAL -> LEFT, RIGHT;&#xA;  VERTICAL -> UP, DOWN;&#xA;  TOP_LEFT -> UP, LEFT;&#xA;  TOP_RIGHT -> UP, RIGHT;&#xA;  BOTTOM_LEFT -> DOWN, LEFT;&#xA;  BOTTOM_RIGHT -> DOWN, RIGHT;&#xA;  CROSS -> UP, DOWN, LEFT, RIGHT.&#xA;  Return the resulting list without duplicates; filled state does not affect connectivity.&#xA;Related Features: shape.&#xA;Related Classes: PipeShape, Direction.&#xA;Input: None.&#xA;Output: A List&lt;Direction> containing exactly the opening directions for shape; empty never occurs for a valid PipeShape.&#xA;Pre-condition: shape is a valid non-null PipeShape.&#xA;Post-condition: The Pipe is unchanged and the returned list describes its openings."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="toSingleChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return getShape().getCharByState(isFilled());"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="filled" defaultValueLiteral="false">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="shape" lowerBound="1" eType="//PipeShape"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="PipeQueue">
+    <eOperations name="peek" eType="//Pipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the front pipe without removing it.&#xA;Algorithm: Return the element at index 0 of pipeQueue.&#xA;Related Features: pipeQueue.&#xA;Related Classes: Pipe.&#xA;Input: None.&#xA;Output: The front Pipe.&#xA;Pre-condition: The PipeQueue has been initialized and pipeQueue is non-empty.&#xA;Post-condition: The queue contents and order are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="consume">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Removes the front pipe and refills the queue up to its maximum generation length.&#xA;Algorithm:&#xA;  1) Remove the first element of pipeQueue.&#xA;  2) While pipeQueue.size() &lt; maxGenLength, append generateNewPipe().&#xA;Related Features: pipeQueue, maxGenLength, generateNewPipe.&#xA;Related Classes: Pipe.&#xA;Input: None.&#xA;Output: None (void).&#xA;Pre-condition: pipeQueue is non-empty and maxGenLength >= 0.&#xA;Post-condition: The former front pipe is removed; remaining pipes retain their relative order; random new pipes are appended until size reaches maxGenLength if it was below that length. If the queue was longer than maxGenLength after removal, it is not truncated."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="undo">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Restores an undone pipe to the front of the queue.&#xA;Algorithm: Insert pipe at index 0 of pipeQueue, shifting existing elements one position toward the back. Do not generate or remove any other pipes.&#xA;Related Features: pipeQueue.&#xA;Related Classes: Pipe.&#xA;Input: pipe: the Pipe being restored; must be non-null.&#xA;Output: None (void).&#xA;Pre-condition: pipe is non-null.&#xA;Post-condition: pipe is the new front element, all previous elements retain their relative order, and the queue size has increased by one. The queue is not truncated even if its size exceeds maxGenLength."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="pipe" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="generateNewPipe" eType="//Pipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Creates a new, unfilled pipe with a randomly selected supported shape.&#xA;Algorithm: Select one PipeShape uniformly from the supported PipeShape values and construct a Pipe with filled = false and the selected shape.&#xA;Related Features: None.&#xA;Related Classes: Pipe, PipeShape.&#xA;Input: None.&#xA;Output: A new Pipe whose shape is one of HORIZONTAL, VERTICAL, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, CROSS and whose filled state is false.&#xA;Pre-condition: The random source and PipeShape enumeration are available.&#xA;Post-condition: A new independent Pipe is returned; the PipeQueue is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="maxGenLength" changeable="false" defaultValueLiteral="5">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="pipeQueue" upperBound="-1" eType="//Pipe" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="DelayBar">
+    <eOperations name="countdown">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Advances the delay bar by one round.&#xA;Algorithm: Decrement currentValue by one. The value is allowed to become zero or negative so that water-flow distance can subsequently increase.&#xA;Related Features: currentValue.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: None (void).&#xA;Pre-condition: The DelayBar has been initialized with a non-negative initial delay.&#xA;Post-condition: currentValue is one less than before the call; all other fields are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="distance">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the currently permitted water-fill distance.&#xA;Algorithm:&#xA;  1) If currentValue > 0, return 0 because the initial delay has not ended.&#xA;  2) Otherwise return -currentValue, which is zero at currentValue == 0 and increases by one for every subsequent countdown.&#xA;Related Features: currentValue.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: A non-negative int representing the maximum fill distance from the source; range 0..Integer.MAX_VALUE.&#xA;Pre-condition: The DelayBar has been initialized.&#xA;Post-condition: The DelayBar is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialValue" changeable="false">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="currentValue">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="CellStack">
+    <eOperations name="push">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Records a newly placed FillableCell at the top of the placement history.&#xA;Algorithm: Append cell to the end of stack. Do not modify count.&#xA;Related Features: stack.&#xA;Related Classes: FillableCell.&#xA;Input: cell: a non-null FillableCell representing a successful placement.&#xA;Output: None (void).&#xA;Pre-condition: cell is non-null.&#xA;Post-condition: stack has one additional element, whose last element is cell; the undo count is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="cell" eType="//FillableCell"/>
+    </eOperations>
+    <eOperations name="pop" eType="//FillableCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Removes and returns the most recently pushed FillableCell, if any, and records one successful undo action.&#xA;Algorithm:&#xA;  1) If stack is empty, return null without changing count.&#xA;  2) Otherwise remove the last element of stack, increment count by one, and return that element.&#xA;Related Features: stack, count.&#xA;Related Classes: FillableCell.&#xA;Input: None.&#xA;Output: The removed FillableCell, or null if the history is empty.&#xA;Pre-condition: The CellStack has been initialized.&#xA;Post-condition: If non-empty before the call, the last element is removed, count is incremented by one, and the removed cell is returned. If empty, the stack and count are unchanged and null is returned. No exception is thrown for an empty stack."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getUndoCount">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the cumulative number of successful undo actions recorded by this stack.&#xA;Algorithm: Return the value of count. The value is not derived from stack.size().&#xA;Related Features: count.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: An int equal to the number of successful pops/undo actions; range 0..Integer.MAX_VALUE.&#xA;Pre-condition: The CellStack has been initialized, with count initially zero.&#xA;Post-condition: The CellStack and its count are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="count" defaultValueLiteral="0">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="stack" upperBound="-1" eType="//FillableCell" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="Direction">
+    <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+      <details key="requirement" value="Enum Direction: Represents four grid-based directions.&#xA;Requirements for generated methods:&#xA;&#xA;Operation getOpposite():&#xA;&#xA;Logic: Return the logical inverse direction using a switch-case statement.&#xA;&#xA;Mapping: UP &lt;-> DOWN, LEFT &lt;-> RIGHT.&#xA;&#xA;Fallback: Throw IllegalStateException for unknown values.&#xA;&#xA;&#xA;Operation getOffset():&#xA;&#xA;Logic: Return a unit offset as a newly instantiated Coordinate object using the custom constructor Coordinate(int row, int col).&#xA;&#xA;Mapping: UP -> (-1, 0), DOWN -> (1, 0), LEFT -> (0, -1), RIGHT -> (0, 1).&#xA;&#xA;Fallback: Throw IllegalStateException for unknown values."/>
+    </eAnnotations>
+    <eLiterals name="UP"/>
+    <eLiterals name="DOWN" value="1"/>
+    <eLiterals name="LEFT" value="2"/>
+    <eLiterals name="RIGHT" value="3"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Coordinate">
+    <eOperations name="add" eType="//Coordinate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" Coordinate result = Pa19Factory.eINSTANCE.createCoordinate();&#xA;&#x9;  result.setRow(this.getRow() + other.getRow());&#xA;&#x9;  result.setCol(this.getCol() + other.getCol());&#xA;&#x9;  return result;"/>
+      </eAnnotations>
+      <eParameters name="other" eType="//Coordinate"/>
+    </eOperations>
+    <eOperations name="equals">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (this == obj) return true;&#xA;    if (!(obj instanceof Coordinate)) return false;&#xA;    if(obj==null) return false;&#xA;    Coordinate other = (Coordinate)obj;&#xA;    return this.row == other.row &amp;&amp; this.col == other.col;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="obj">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EJavaObject"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="hashCode">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return java.util.Objects.hash(this.row, this.col);"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="row">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="col">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Map">
+    <eOperations name="tryPlacePipe1">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return tryPlacePipe(coord.row, coord.col, pipe);"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="coord" eType="//Coordinate"/>
+      <eParameters name="pipe" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="tryPlacePipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Attempts to place a pipe at an internal grid coordinate.&#xA;Algorithm:&#xA;  1) If pipe is null, return false.&#xA;  2) Check that row is in [1..rows-2] and col is in [1..cols-2]. If not, return false.&#xA;  3) Obtain cell[row][col]. If it is not a FillableCell, return false.&#xA;  4) If the FillableCell already has a non-null pipe, return false.&#xA;  5) Set the FillableCell.pipe to pipe and return true.&#xA;Related Features: rows, cols, cell.&#xA;Related Classes: Cell, FillableCell, Pipe.&#xA;Input:&#xA;  row: int, internal row index; placement succeeds only when it is in [1..rows-2], otherwise false is returned.&#xA;  col: int, internal column index; placement succeeds only when it is in [1..cols-2], otherwise false is returned.&#xA;  pipe: Pipe to place; a null value is handled as a failed placement.&#xA;Output: true if placement succeeded; false otherwise.&#xA;Pre-condition: The Map grid has been initialized.&#xA;Post-condition: On true, the target FillableCell holds pipe and no other state changes. On false, the Map is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      <eParameters name="row">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="col">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="pipe" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="undo">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Clears the pipe from the specified board cell when undoing a placement.&#xA;Algorithm:&#xA;  1) If coord is null or its row/column are outside the grid bounds, do nothing.&#xA;  2) Obtain cell[coord.row][coord.col].&#xA;  3) If it is a FillableCell, set its pipe reference to null.&#xA;Related Features: rows, cols, cell.&#xA;Related Classes: Coordinate, Cell, FillableCell, Pipe.&#xA;Input: coord: Coordinate of the cell whose placement is being undone; normally the coordinate of a currently placed pipe. Null or out-of-grid coordinates are handled as a no-op.&#xA;Output: None (void).&#xA;Pre-condition: coord is normally a valid coordinate of a FillableCell containing a pipe; invalid coordinates are handled as a no-op.&#xA;Post-condition: If the target was a FillableCell, its pipe is null and the cell renders as empty. Other cells and water-fill bookkeeping are not rewound."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="coord" eType="//Coordinate"/>
+    </eOperations>
+    <eOperations name="fillBeginTile">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="if (this.getSourceCell() != null) {&#xA;            this.getSourceCell().setFilled(true);&#xA;        }&#xA;    "/>
+      </eAnnotations>
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="fillTiles">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Marks the source filled and expands water through mutually connected pipes up to the supplied distance.&#xA;Algorithm:&#xA;  1) If sourceCell.filled is false, call fillBeginTile(): set sourceCell.filled = true and add sourceCell.coord to filledTiles if absent.&#xA;  2) Determine whether this call advances the flow: it does when prevFilledDistance is null or distance is greater than prevFilledDistance. If it advances, record prevFilledTiles = filledTiles.size() after ensuring the source is filled. Otherwise, do not replace the existing loss-detection baseline.&#xA;  3) Run a breadth-first traversal from the source with depth 0, stopping expansion beyond the supplied distance. Track visited coordinates.&#xA;  4) The source can expand only in sourceCell.pointingTo. A pipe can expand in every direction returned by pipe.getConnections(). A sink is an endpoint.&#xA;  5) For outgoing direction d, the neighbor must exist inside the grid and must accept the connection in the opposite direction: a pipe must contain opposite(d) in its connections; a sink must point toward the current cell.&#xA;  6) For every reachable FillableCell containing a pipe, set pipe.filled = true and add its coordinate to filledTiles if absent. If the sink is reached, set sinkCell.filled = true and add its coordinate. Do not add duplicates.&#xA;  7) If this call advances the flow, set prevFilledDistance = distance after completing the update; otherwise leave prevFilledDistance unchanged.&#xA;  8) On a non-advancing call, do not record a new loss-detection baseline; the source may still be initialized.&#xA;Related Features: cell, rows, cols, sourceCell, sinkCell, filledTiles, prevFilledDistance, prevFilledTiles.&#xA;Related Classes: Cell, FillableCell, Pipe, TerminationCell, Coordinate, Direction, Pa19Helper.&#xA;Input: distance: int, the maximum number of pipe steps from the source; normally a non-negative value.&#xA;Output: None (void).&#xA;Pre-condition: distance >= 0; the Map has valid source/sink cells and grid dimensions.&#xA;Post-condition: The source is filled; all mutually connected pipes and the sink reachable within distance are marked filled and recorded without duplicate coordinates. prevFilledDistance and prevFilledTiles reflect the latest advancing update. Pipe shapes and cell occupancy are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="distance">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="checkPath">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Determines whether a connected path exists from the source to the sink, independently of filled states.&#xA;Algorithm:&#xA;  1) Start at sourceCell.coord. The only first direction is sourceCell.pointingTo.&#xA;  2) Perform BFS/DFS over grid cells, tracking visited coordinates to handle cycles.&#xA;  3) From a pipe, use pipe.getConnections() as outgoing directions. For each direction d, obtain the neighbor using the direction offset and require the neighbor to open in the opposite direction.&#xA;  4) A FillableCell is traversable only when it contains a pipe that mutually connects. Walls, empty cells, and the source are not traversable as intermediate cells.&#xA;  5) The sink is reachable when a neighbor connects toward it and its stored pointingTo is compatible with the incoming direction (the sink opens toward the connecting neighbor).&#xA;  6) Return true immediately when the sink coordinate is reached; return false when the search is exhausted.&#xA;Related Features: cell, rows, cols, sourceCell, sinkCell.&#xA;Related Classes: Cell, FillableCell, Pipe, TerminationCell, Coordinate, Direction, Pa19Helper.&#xA;Input: None.&#xA;Output: true if a valid path from source to sink exists; otherwise false.&#xA;Pre-condition: The Map has been initialized with valid source and sink TerminationCells and a valid grid.&#xA;Post-condition: No cell, pipe filled state, or other Map state is modified."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="hasLost">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reports whether the latest advancing water-flow update failed to fill any new pipe/cell.&#xA;Algorithm: Return true iff prevFilledDistance is non-null, prevFilledDistance > 0 (water has started advancing), and filledTiles.size() equals prevFilledTiles recorded before that advancing fill. Otherwise return false.&#xA;Related Features: prevFilledDistance, prevFilledTiles, filledTiles.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: true if an advancing flow update produced no new filled tile; otherwise false.&#xA;Pre-condition: The Map has been initialized; fillTiles may or may not have been called yet.&#xA;Post-condition: The Map is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="rows" lowerBound="1">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="cols" lowerBound="1">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="prevFilledTiles" changeable="false" transient="true">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="prevFilledDistance" changeable="false" transient="true">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EIntegerObject"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="sourceCell" lowerBound="1" eType="//TerminationCell"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="sinkCell" lowerBound="1" eType="//TerminationCell"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="filledTiles" upperBound="-1" eType="//Coordinate" transient="true" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="cell" eType="//cellarray"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="PipeShape">
+    <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+      <details key="requirement" value="{&#xA;  &quot;Operations&quot;: [&#xA;    {&#xA;      &quot;name&quot;: &quot;getCharByState&quot;,&#xA;      &quot;returnType&quot;: &quot;char&quot;,&#xA;      &quot;parameters&quot;: [{&quot;name&quot;: &quot;isFilled&quot;, &quot;type&quot;: &quot;boolean&quot;}],&#xA;      &quot;logic&quot;: &quot;Return 'this.filledChar' if isFilled is true, otherwise return 'this.unfilledChar'.&quot;&#xA;    }&#xA;  ],&#xA;  &quot;PipeShapeMapping&quot;: {&#xA;    &quot;HORIZONTAL&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_HZ&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.HORIZONTAL&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.HORIZONTAL&quot;&#xA;    },&#xA;    &quot;VERTICAL&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_VT&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.VERTICAL&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.VERTICAL&quot;&#xA;    },&#xA;    &quot;TOP_LEFT&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_TL&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.TOP_LEFT&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.TOP_LEFT&quot;&#xA;    },&#xA;    &quot;TOP_RIGHT&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_TR&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.TOP_RIGHT&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.TOP_RIGHT&quot;&#xA;    },&#xA;    &quot;BOTTOM_LEFT&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_BL&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.BOTTOM_LEFT&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.BOTTOM_LEFT&quot;&#xA;    },&#xA;    &quot;BOTTOM_RIGHT&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_BR&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.BOTTOM_RIGHT&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.BOTTOM_RIGHT&quot;&#xA;    },&#xA;    &quot;CROSS&quot;: {&#xA;      &quot;mapping_key&quot;: &quot;mapping_CROSS&quot;,&#xA;      &quot;filled&quot;: &quot;PipePatterns.Filled.CROSS&quot;,&#xA;      &quot;unfilled&quot;: &quot;PipePatterns.Unfilled.CROSS&quot;&#xA;    }&#xA;  }&#xA;}"/>
+    </eAnnotations>
+    <eLiterals name="HORIZONTAL"/>
+    <eLiterals name="VERTICAL" value="1"/>
+    <eLiterals name="TOP_LEFT" value="2"/>
+    <eLiterals name="TOP_RIGHT" value="3"/>
+    <eLiterals name="BOTTOM_LEFT" value="4"/>
+    <eLiterals name="BOTTOM_RIGHT" value="5"/>
+    <eLiterals name="CROSS" value="6"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="TerminationType">
+    <eLiterals name="SOURCE"/>
+    <eLiterals name="SINK" value="1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="cellarray" instanceClassName="edu.pa19.Cell[][]"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Pa19Helper">
+    <eOperations name="createGame" eType="//Game">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" Game game = Pa19Factory.eINSTANCE.createGame();&#xA;&#xA; &#xA;        Map map = Pa19Factory.eINSTANCE.createMap();&#xA;        map.setRows(rows);&#xA;        map.setCols(cols);&#xA;        map.setCell(cells);&#xA;        game.setMap(map);&#xA;&#xA;&#xA;        PipeQueue pq = Pa19Factory.eINSTANCE.createPipeQueue();&#xA;        EList&lt;Pipe> internalPipeList = pq.getPipeQueue(); &#xA;       &#xA;        if (pipes != null) {&#xA;            internalPipeList.addAll(pipes);&#xA;        }&#xA;&#xA;        while (internalPipeList.size() &lt; pq.getMaxGenLength()) {&#xA;            internalPipeList.add(pq.generateNewPipe());&#xA;        }&#xA;        game.setPipeQueue(pq);&#xA;&#xA; &#xA;        DelayBar delayBar = Pa19Factory.eINSTANCE.createDelayBar();&#xA;        delayBar.eSet(Pa19Package.Literals.DELAY_BAR__INITIAL_VALUE, delay);&#xA;        delayBar.setCurrentValue(delay);&#xA;        game.setDelayBar(delayBar);&#xA;&#xA;        game.setCellStack(Pa19Factory.eINSTANCE.createCellStack());&#xA;&#xA;        return game;"/>
+      </eAnnotations>
+      <eParameters name="rows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="delay">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cells" eType="//cellarray"/>
+      <eParameters name="pipes" upperBound="-1" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="gameFromString" eType="//Game">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  // 1. Use Deserializer to parse the text representation into a 2D Cell array (Cell[][])&#xA;        Cell[][] cells = Deserializer.parseString(rows, cols, cellsRep);&#xA;        // 2. Pass the parsed 2D array directly to createGame above for overall assembly&#xA;        return createGame(rows, cols, delay, cells, pipes);"/>
+      </eAnnotations>
+      <eParameters name="rows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="delay">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cellsRep">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+      <eParameters name="pipes" upperBound="-1" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="createMap" eType="//Map">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" Map map = Pa19Factory.eINSTANCE.createMap();&#xA;        map.setRows(rows);&#xA;        map.setCols(cols);&#xA;        map.setCell(cells);&#xA;&#xA;        for (int r = 0; r &lt; rows; ++r) {&#xA;            for (int c = 0; c &lt; cols; ++c) {&#xA;                Cell cell = cells[r][c];&#xA;                if (cell instanceof TerminationCell) {&#xA;                    TerminationCell tCell = (TerminationCell) cell;&#xA;                    if (tCell.getType() == TerminationType.SOURCE) {&#xA;                        if (map.getSourceCell() != null) {&#xA;                            throw new IllegalArgumentException(&quot;Multiple source cells found&quot;);&#xA;                        }&#xA;                        map.setSourceCell(tCell);&#xA;                    } else if (tCell.getType() == TerminationType.SINK) {&#xA;                        if (map.getSinkCell() != null) {&#xA;                            throw new IllegalArgumentException(&quot;Multiple sink cells found&quot;);&#xA;                        }&#xA;                        map.setSinkCell(tCell);&#xA;                    }&#xA;                }&#xA;            }&#xA;        }&#xA;&#xA;        if (map.getSourceCell() == null || map.getSinkCell() == null) {&#xA;            throw new IllegalArgumentException(&quot;Source or sink cell not found&quot;);&#xA;        }&#xA;&#xA;        return map;"/>
+      </eAnnotations>
+      <eParameters name="rows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cells" eType="//cellarray"/>
+    </eOperations>
+    <eOperations name="mapFromString" eType="//Map">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" Cell[][] cells = Deserializer.parseString(rows, cols, cellsRep);&#xA;        return createMap(rows, cols, cells);"/>
+      </eAnnotations>
+      <eParameters name="rows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="cellsRep">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="cellFromChar" eType="//Cell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  &#x9;switch (c) {&#xA;&#x9;    &#x9;case 'W':&#xA;&#x9;    &#x9;return createWall(coord);&#xA;&#x9;    &#x9;case '.':&#xA;&#x9;    &#x9;return createFillableCell(coord, null);&#xA;&#x9;    &#x9;case '^':&#xA;&#x9;    &#x9;return terminationType == null ? null : createTerminationCell(coord, terminationType, Direction.UP);&#xA;&#x9;    &#x9;case '>':&#xA;&#x9;    &#x9;return terminationType == null ? null : createTerminationCell(coord, terminationType, Direction.RIGHT);&#xA;&#x9;    &#x9;case '&lt;':&#xA;&#x9;    &#x9;return terminationType == null ? null : createTerminationCell(coord, terminationType, Direction.LEFT);&#xA;&#x9;    &#x9;case 'v':&#xA;&#x9;    &#x9;return terminationType == null ? null : createTerminationCell(coord, terminationType, Direction.DOWN);&#xA;&#x9;    &#x9;default:&#xA;&#x9;    &#x9;return null;&#xA;&#x9;    &#x9;}"/>
+      </eAnnotations>
+      <eParameters name="c">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+      </eParameters>
+      <eParameters name="coord" eType="//Coordinate"/>
+      <eParameters name="terminationType" eType="//TerminationType"/>
+    </eOperations>
+    <eOperations name="createWall" eType="//Wall">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  Wall wall = Pa19Factory.eINSTANCE.createWall();&#xA;        wall.setCoord(coord);&#xA;        return wall;"/>
+      </eAnnotations>
+      <eParameters name="coord" eType="//Coordinate"/>
+    </eOperations>
+    <eOperations name="createFillableCell" eType="//FillableCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  FillableCell cell = Pa19Factory.eINSTANCE.createFillableCell();&#xA;            cell.setCoord(coord);&#xA;            // If an initial pipe is provided, attach it&#xA;            if (pipes != null) {&#xA;                cell.setPipe(pipes);&#xA;            }&#xA;            return cell;"/>
+      </eAnnotations>
+      <eParameters name="coord" eType="//Coordinate"/>
+      <eParameters name="pipes" eType="//Pipe"/>
+    </eOperations>
+    <eOperations name="createTerminationCell" eType="//TerminationCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  TerminationCell cell = Pa19Factory.eINSTANCE.createTerminationCell();&#xA;        cell.setCoord(coord);&#xA;        cell.setType(type);&#xA;        cell.setPointingTo(dir);&#xA;        // The boolean attribute defaults to false in EMF, so setFilled(false) is not needed&#xA;        return cell;"/>
+      </eAnnotations>
+      <eParameters name="coord" eType="//Coordinate"/>
+      <eParameters name="type" eType="//TerminationType"/>
+      <eParameters name="dir" eType="//Direction"/>
+    </eOperations>
+    <eOperations name="pipeFromString" eType="//Pipe">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="  if (rep == null) {&#xA;            throw new IllegalArgumentException(&quot;Unknown shape&quot;);&#xA;        }&#xA;&#xA;        String actualRep = rep.trim();&#xA;&#xA;        PipeShape shape;&#xA;        switch (actualRep) {&#xA;            case &quot;HZ&quot;:&#xA;                shape = PipeShape.HORIZONTAL;&#xA;                break;&#xA;            case &quot;VT&quot;:&#xA;                shape = PipeShape.VERTICAL;&#xA;                break;&#xA;            case &quot;TL&quot;:&#xA;                shape = PipeShape.TOP_LEFT;&#xA;                break;&#xA;            case &quot;TR&quot;:&#xA;                shape = PipeShape.TOP_RIGHT;&#xA;                break;&#xA;            case &quot;BL&quot;:&#xA;                shape = PipeShape.BOTTOM_LEFT;&#xA;                break;&#xA;            case &quot;BR&quot;:&#xA;                shape = PipeShape.BOTTOM_RIGHT;&#xA;                break;&#xA;            case &quot;CR&quot;:&#xA;                shape = PipeShape.CROSS;&#xA;                break;&#xA;            default:&#xA;                throw new IllegalArgumentException(&quot;Unknown shape&quot;);&#xA;        }&#xA;&#xA;        Pipe pipe = Pa19Factory.eINSTANCE.createPipe();&#xA;        pipe.setShape(shape);&#xA;        return pipe;"/>
+      </eAnnotations>
+      <eParameters name="rep">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getOpposite" eType="//Direction">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" switch (dir) {&#xA;            case UP:&#xA;                return Direction.DOWN;&#xA;            case DOWN:&#xA;                return Direction.UP;&#xA;            case LEFT:&#xA;                return Direction.RIGHT;&#xA;            case RIGHT:&#xA;                return Direction.LEFT;&#xA;            default:&#xA;                throw new IllegalStateException(&quot;Unknown direction: &quot; + dir);&#xA;        }"/>
+      </eAnnotations>
+      <eParameters name="dir" eType="//Direction"/>
+    </eOperations>
+    <eOperations name="getOffset" eType="//Coordinate">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="Coordinate offset = Pa19Factory.eINSTANCE.createCoordinate();&#xA;        switch (dir) {&#xA;            case UP:&#xA;                offset.setRow(-1);&#xA;                offset.setCol(0);&#xA;                break;&#xA;            case DOWN:&#xA;                offset.setRow(1);&#xA;                offset.setCol(0);&#xA;                break;&#xA;            case LEFT:&#xA;                offset.setRow(0);&#xA;                offset.setCol(-1);&#xA;                break;&#xA;            case RIGHT:&#xA;                offset.setRow(0);&#xA;                offset.setCol(1);&#xA;                break;&#xA;            default:&#xA;                throw new IllegalStateException(&quot;Unknown direction: &quot; + dir);&#xA;        }&#xA;        return offset;"/>
+      </eAnnotations>
+      <eParameters name="dir" eType="//Direction"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="MapElement" abstract="true" interface="true">
+    <eOperations name="toSingleChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+</ecore:EPackage>

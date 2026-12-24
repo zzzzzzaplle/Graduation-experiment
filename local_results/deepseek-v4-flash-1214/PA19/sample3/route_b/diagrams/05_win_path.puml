@@ -1,0 +1,35 @@
+@startuml
+title 05 Win Path Detection
+
+actor Player
+participant Game
+participant Map
+participant FillableCell
+participant Pipe
+participant TerminationCell
+
+Player -> Game : hasWon()
+activate Game
+Game -> Map : checkPath()
+activate Map
+Map -> Map : getSourceCell()
+Map -> TerminationCell : getPointingTo()
+TerminationCell --> Map : sourceDir
+Map -> Map : getOffset(sourceDir)
+loop BFS over connected pipes from source
+    Map -> FillableCell : getPipe()
+    FillableCell --> Map : pipe
+    Map -> Pipe : getConnections()
+    Pipe --> Map : openings
+    alt reached sinkCell
+        Map --> Game : true
+    else continue through matching opening
+        Map -> Map : enqueue neighbor
+    end
+end
+Map --> Game : false
+deactivate Map
+Game --> Player : winResult
+deactivate Game
+note over Map : checkPath ignores whether pipes are filled
+@enduml

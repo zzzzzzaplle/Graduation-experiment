@@ -1,0 +1,4788 @@
+=== Feedback Repair Round 1/1 ===
+[0m
+> build · deepseek/deepseek-v4.1-flash-1214
+[0m
+[0m$ [0mls -la && cat requirement.txt && echo "=== FAILURES ===" && cat junit_failures.txt
+total 44
+drwxr-xr-x  5 root root  4096 Dec 24 10:21 .
+drwxr-xr-x 10 root root  4096 Dec 24 10:21 ..
+-r--r--r--  1 root root  3459 Dec 24 10:21 class_diagram.puml
+drwxr-xr-x  2 root root  4096 Dec 24 10:21 diagrams
+-rw-r--r--  1 root root 11974 Dec 24 10:21 junit_failures.txt
+-rw-r--r--  1 root root   528 Dec 24 10:21 opencode.json
+-r--r--r--  1 root root  3857 Dec 24 10:21 requirement.txt
+drwxr-xr-x  3 root root  4096 Dec 24 10:15 src-gen
+drwxr-xr-x  3 root root  4096 Dec 24 10:21 test
+1. Overview
+This project implements a multi-player variant of the grid-based puzzle game Sokoban. Up to 26 players move on a closed-boundary grid to push their own boxes onto designated destinations, with support for customizable undo quotas, action validation, and a terminal text user interface (TUI).
+
+2. Board, Coordinates, and Map Format
+Coordinates (x, y) are zero-based from the top-left corner, with x increasing rightward and y increasing downward.
+A text map begins with an undo limit on the first line (-1 for unlimited, 0 for disallowed, or a positive integer), followed by the grid lines using:
+- '#' for walls, '.' for empty spaces, '@' for destinations (whose underlying cell starts as Empty),
+- uppercase letters ('A'–'Z') for Players (IDs 0–25),
+- lowercase letters ('a'–'z') for Boxes owned by the matching player ID ('a' ↔ 'A', 'b' ↔ 'B', etc.).
+Map parsing and validation (undo limit >= -1, at least one unique player, equal box and destination counts, and matching player/box ID sets) are handled by PA22Helper.
+
+3. Actions, Movement, and Win Condition
+Each game action produces an ActionResult (Success, or Failed with a reason):
+- InvalidInput: fails with a reason.
+- Move (Up, Down, Left, Right): the initiating player (who must exist on the board) attempts to move one cell in that direction. A player may step into an Empty space or push an adjacent Box belonging to that same player if the space behind the box is Empty; movement is blocked by walls, other players, or unpushable boxes. A plain step applies one move through GameState without calling checkpoint; pushing a box applies two moves through GameState (the box and the player) and then calls GameState.checkpoint() once; a failed move calls neither.
+- Undo: fails if undoQuota is 0; otherwise delegates to GameState to undo and succeeds.
+- Exit: succeeds and marks the game to stop.
+The game should stop when an Exit action has been processed or when the game is won. A game is won when every destination position is currently occupied by a Box.
+
+4. State Transitions and Undo History
+GameState tracks entities, destinations, accumulated move transitions, and a checkpoint history stack. Checkpoints are recorded on history when triggered by box-pushing actions.
+When GameState performs an undo, it reverts using the transition and checkpoint history atomically so all affected entities end up in the correct positions. A finite undoQuota is decremented only when a checkpoint actually exists in history to undo.
+
+5. Terminal UI (Input, Rendering, and Loop)
+The terminal interface supports up to two players (Player 0 and Player 1) with case-insensitive input commands:
+- Player 0: W (up), A (left), S (down), D (right), and R for Undo (initiator 0).
+- Player 1: K (up), H (left), J (down), L (right), and U for Undo (initiator 1).
+- Exit: "exit".
+- Any other input produces an InvalidInput action with initiator -1.
+
+Rendering writes the board to the output stream as exactly boardHeight lines of boardWidth characters (with no column separators or extra header/footer lines), using the map symbols ('#', '.', '@', uppercase player letters, lowercase box letters) and a space ' ' for any absent (null) grid position. Printing a message outputs the given string followed by a newline.
+
+The terminal game loop renders the initial board, then repeatedly fetches an action, processes it, prints status or error messages (including exit or win feedback), and updates the rendered board until the game stops.
+
+6. Pre-implemented Utilities
+PA22Helper (map parsing and construction), Sokoban, SokobanGameFactory, StringResources (shared display message constants such as WIN_MESSAGE, INVALID_INPUT_MESSAGE, and UNDO_QUOTA_TEMPLATE), NotImplementedException, and ShouldNotReachException are already provided in the edu.pa22 package.=== FAILURES ===
+JUnit Execution Summary: total=24, passed=13, failures=10, errors=1, skipped=0
+
+=== Failure 1: edu.pa22.TerminalIoTest#renderWritesExactRectangularBoardAndPreservesExistingContent() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <HEADER
+#####
+#A.a 
+#@..#
+#####
+> but was: <HEADER
+#####
+#A.a 
+#...#
+#####
+>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <HEADER
+  #####
+  #A.a 
+  #@..#
+  #####
+  > but was: <HEADER
+  #####
+  #A.a 
+  #...#
+  #####
+  >
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+  	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+  	at edu.pa22.TerminalIoTest.renderWritesExactRectangularBoardAndPreservesExistingContent(TerminalIoTest.java:123)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 2: edu.pa22.UndoHistoryTest#unlimitedQuotaNeverChangesOnUndo() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <true> but was: <false>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+  	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+  	at edu.pa22.UndoHistoryTest.unlimitedQuotaNeverChangesOnUndo(UndoHistoryTest.java:220)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 3: edu.pa22.UndoHistoryTest#finiteQuotaExhaustionRejectsFurtherUndo() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <true> but was: <false>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+  	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+  	at edu.pa22.UndoHistoryTest.finiteQuotaExhaustionRejectsFurtherUndo(UndoHistoryTest.java:190)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 4: edu.pa22.MapAndStateQueryTest#parseUnevenMapTreatsAbsentCellsAsNull() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <null> but was: <edu.pa22.Wall@3a3e78f>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <null> but was: <edu.pa22.Wall@3a3e78f>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertNull.failNotNull(AssertNull.java:50)
+  	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:35)
+  	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:30)
+  	at org.junit.jupiter.api.Assertions.assertNull(Assertions.java:279)
+  	at edu.pa22.MapAndStateQueryTest.parseUnevenMapTreatsAbsentCellsAsNull(MapAndStateQueryTest.java:105)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 5: edu.pa22.UndoHistoryTest#directMoveCheckpointUndoRestoresAllEntitiesAtomically() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <true> but was: <false>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+  	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+  	at edu.pa22.UndoHistoryTest.directMoveCheckpointUndoRestoresAllEntitiesAtomically(UndoHistoryTest.java:99)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 6: edu.pa22.UndoHistoryTest#checkpointWithEmptyTransitionChangesNothing() [error] ===
+Exception type: java.lang.NullPointerException
+Message: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+Stack trace excerpt:
+  java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+  	at edu.pa22.GameState.checkpoint(GameState.java:442)
+  	at edu.pa22.UndoHistoryTest.checkpointWithEmptyTransitionChangesNothing(UndoHistoryTest.java:112)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 7: edu.pa22.TerminalIoTest#renderReflectsEntityStateAfterMove() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <#####
+#.Aa 
+#@..#
+#####
+> but was: <#####
+#.Aa 
+#...#
+#####
+>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <#####
+  #.Aa 
+  #@..#
+  #####
+  > but was: <#####
+  #.Aa 
+  #...#
+  #####
+  >
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+  	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+  	at edu.pa22.TerminalIoTest.renderReflectsEntityStateAfterMove(TerminalIoTest.java:154)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 8: edu.pa22.UndoHistoryTest#undoAfterPushRewindsStepAndPushTogetherThenNoCheckpointUndoIsFree() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <true> but was: <false>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+  	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+  	at edu.pa22.UndoHistoryTest.undoAfterPushRewindsStepAndPushTogetherThenNoCheckpointUndoIsFree(UndoHistoryTest.java:161)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 9: edu.pa22.TerminalGameLoopTest#runStopsOnWinAndDoesNotProcessTrailingInput() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: expected: <1> but was: <0>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: expected: <1> but was: <0>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:145)
+  	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:531)
+  	at edu.pa22.TerminalGameLoopTest.runStopsOnWinAndDoesNotProcessTrailingInput(TerminalGameLoopTest.java:110)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 10: edu.pa22.TerminalGameLoopTest#runRendersInitialBoardHandlesExitAndStopsBeforeNextAction() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: initial board plus board rendered after exit ==> expected: <2> but was: <0>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: initial board plus board rendered after exit ==> expected: <2> but was: <0>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+  	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+  	at edu.pa22.TerminalGameLoopTest.runRendersInitialBoardHandlesExitAndStopsBeforeNextAction(TerminalGameLoopTest.java:85)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+=== Failure 11: edu.pa22.TerminalGameLoopTest#runPrintsUndoQuotaAndFailureReasonThenExit() [failure] ===
+Exception type: org.opentest4j.AssertionFailedError
+Message: board re-rendered after undo, invalid input and exit ==> expected: <true> but was: <false>
+Stack trace excerpt:
+  org.opentest4j.AssertionFailedError: board re-rendered after undo, invalid input and exit ==> expected: <true> but was: <false>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+  	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+  	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+  	at edu.pa22.TerminalGameLoopTest.runPrintsUndoQuotaAndFailureReasonThenExit(TerminalGameLoopTest.java:143)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+[0m
+[0m$ [0mcat class_diagram.puml && echo "=== DIAGRAMS ===" && ls -la diagrams 2>/dev/null && echo "=== SRC ===" && find src-gen -type f && echo "=== TEST ===" && find test -type f
+@startuml
+
+title pa22 Model
+
+abstract class AbstractSokobanGame {
+    isExitSpecified : boolean
+    state : GameState
+    processAction(action : Action) : ActionResult
+    shouldStop() : boolean
+}
+
+abstract class Action {
+    initiator : int
+}
+
+class ActionResult {
+    action : Action
+}
+
+class Box {
+    playerId : int
+}
+
+class Down {
+    nextPosition(currentPosition : Position) : Position
+}
+
+class Empty {
+}
+
+abstract class Entity {
+}
+
+class Exit {
+}
+
+class Failed {
+    reason : String
+}
+
+class GameMap {
+    map : void
+    maxHeight : int
+    maxWidth : int
+    undoLimit : int
+    destinations : List<Position>
+    getPlayerIds() : List<Integer>
+    putEntity(position : Position, entity : Entity) : void
+}
+
+class GameState {
+    boardHeight : int
+    boardWidth : int
+    entities : void
+    history : java.util.Stack<GameStateTransition>
+    undoQuota : int
+    currentTransition : GameStateTransition
+    destinations : List<Position>
+    checkpoint() : void
+    getAllPlayerPositions() : List<Position>
+    getEntity(position : Position) : Entity
+    getPlayerPositionById(id : int) : Position
+    isWin() : boolean
+    move(from : Position, to : Position) : void
+    undo() : void
+}
+
+class GameStateTransition {
+    moves : void
+    add(from : Position, to : Position) : void
+    reverse() : GameStateTransition
+    toString() : String
+}
+
+abstract class InputEngine {
+    fetchAction() : Action
+}
+
+class InvalidInput {
+    message : String
+}
+
+class Left {
+    nextPosition(currentPosition : Position) : Position
+}
+
+abstract class Move {
+    nextPosition(currentPosition : Position) : Position
+}
+
+class PA22Helper {
+    createGameMap1(maxWidth : int, maxHeight : int, destinations : List<Position>, undoLimit : int) : GameMap
+    createGameMap2(destinations : List<Position>, undoLimit : int, map : void) : GameMap
+    parseGameMap(mapText : String) : GameMap
+}
+
+class Player {
+    id : int
+}
+
+class Position {
+    x : int
+    y : int
+    equals(o : Object) : boolean
+    hashCode() : int
+}
+
+abstract class RenderingEngine {
+    message(content : String) : void
+    render(state : GameState) : void
+}
+
+class Right {
+    nextPosition(currentPosition : Position) : Position
+}
+
+interface SokobanGame {
+    run() : void
+}
+
+class Success {
+}
+
+class TerminalInputEngine {
+    terminalScanner : java.util.Scanner
+    fetchAction() : Action
+}
+
+class TerminalRenderingEngine {
+    outputStream : java.io.PrintStream
+    message(content : String) : void
+    render(state : GameState) : void
+}
+
+class TerminalSokobanGame {
+    inputEngine : InputEngine
+    renderingEngine : RenderingEngine
+    run() : void
+}
+
+class Undo {
+}
+
+class Up {
+    nextPosition(currentPosition : Position) : Position
+}
+
+class Wall {
+}
+
+AbstractSokobanGame --|> SokobanGame
+AbstractSokobanGame --> GameState : state
+ActionResult --> Action : action
+Box --|> Entity
+Down --|> Move
+Empty --|> Entity
+Exit --|> Action
+Failed --|> ActionResult
+GameMap --> "*" Position : destinations
+GameState *-- GameStateTransition : currentTransition
+GameState --> "*" Position : destinations
+InvalidInput --|> Action
+Left --|> Move
+Move --|> Action
+Player --|> Entity
+Right --|> Move
+Success --|> ActionResult
+TerminalInputEngine --|> InputEngine
+TerminalRenderingEngine --|> RenderingEngine
+TerminalSokobanGame --|> AbstractSokobanGame
+TerminalSokobanGame --> InputEngine : inputEngine
+TerminalSokobanGame --> RenderingEngine : renderingEngine
+Undo --|> Action
+Up --|> Move
+Wall --|> Entity
+@enduml
+=== DIAGRAMS ===
+total 32
+drwxr-xr-x 2 root root 4096 Dec 24 10:21 .
+drwxr-xr-x 5 root root 4096 Dec 24 10:21 ..
+-r--r--r-- 1 root root 1750 Dec 24 10:21 01_parse_board_and_initialize_state.puml
+-r--r--r-- 1 root root 2004 Dec 24 10:21 02_move_push_win.puml
+-r--r--r-- 1 root root 1791 Dec 24 10:21 03_undo_checkpoint_history.puml
+-r--r--r-- 1 root root 1510 Dec 24 10:21 04_action_validation_and_turns.puml
+-r--r--r-- 1 root root 1472 Dec 24 10:21 05_terminal_input_and_rendering.puml
+-r--r--r-- 1 root root 1309 Dec 24 10:21 06_terminal_game_loop.puml
+=== SRC ===
+src-gen/edu/pa22/Exit.java
+src-gen/edu/pa22/InvalidInput.java
+src-gen/edu/pa22/RenderingEngine.java
+src-gen/edu/pa22/SokobanGameFactory.java
+src-gen/edu/pa22/GameStateTransition.java
+src-gen/edu/pa22/Move.java
+src-gen/edu/pa22/Up.java
+src-gen/edu/pa22/Position.java
+src-gen/edu/pa22/Pa22Package.java
+src-gen/edu/pa22/SokobanGame.java
+src-gen/edu/pa22/Undo.java
+src-gen/edu/pa22/Right.java
+src-gen/edu/pa22/AbstractSokobanGame.java
+src-gen/edu/pa22/ShouldNotReachException.java
+src-gen/edu/pa22/util/Pa22Switch.java
+src-gen/edu/pa22/util/Pa22AdapterFactory.java
+src-gen/edu/pa22/Box.java
+src-gen/edu/pa22/ActionResult.java
+src-gen/edu/pa22/NotImplementedException.java
+src-gen/edu/pa22/Entity.java
+src-gen/edu/pa22/StringResources.java
+src-gen/edu/pa22/TerminalRenderingEngine.java
+src-gen/edu/pa22/Action.java
+src-gen/edu/pa22/Failed.java
+src-gen/edu/pa22/TerminalInputEngine.java
+src-gen/edu/pa22/GameState.java
+src-gen/edu/pa22/Left.java
+src-gen/edu/pa22/Empty.java
+src-gen/edu/pa22/Player.java
+src-gen/edu/pa22/GameMap.java
+src-gen/edu/pa22/InputEngine.java
+src-gen/edu/pa22/Down.java
+src-gen/edu/pa22/Wall.java
+src-gen/edu/pa22/Pa22Factory.java
+src-gen/edu/pa22/Success.java
+src-gen/edu/pa22/Sokoban.java
+src-gen/edu/pa22/TerminalSokobanGame.java
+src-gen/edu/pa22/PA22Helper.java
+=== TEST ===
+test/edu/pa22/MovePushWinTest.java
+test/edu/pa22/MapAndStateQueryTest.java
+test/edu/pa22/TerminalGameLoopTest.java
+test/edu/pa22/UndoHistoryTest.java
+test/edu/pa22/ActionValidationTest.java
+test/edu/pa22/TerminalIoTest.java
+[0m
+[0m$ [0mfor f in test/edu/pa22/TerminalIoTest.java test/edu/pa22/UndoHistoryTest.java test/edu/pa22/MapAndStateQueryTest.java test/edu/pa22/TerminalGameLoopTest.java; do echo "=== $f ==="; cat -n "$f"; done
+=== test/edu/pa22/TerminalIoTest.java ===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.io.ByteArrayInputStream;
+     6	import java.io.ByteArrayOutputStream;
+     7	import java.io.PrintStream;
+     8	import java.nio.charset.StandardCharsets;
+     9	import java.util.HashMap;
+    10	import java.util.Scanner;
+    11	import java.util.Stack;
+    12	
+    13	import org.junit.jupiter.api.Test;
+    14	
+    15	class TerminalIoTest
+    16	{
+    17	  private static Position pos(final int x, final int y)
+    18	  {
+    19	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    20	    p.setX(x);
+    21	    p.setY(y);
+    22	    return p;
+    23	  }
+    24	
+    25	  private static GameState stateFrom(final String mapText)
+    26	  {
+    27	    final GameMap map = Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap(mapText);
+    28	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    29	    state.setUndoQuota(map.getUndoLimit());
+    30	    state.setBoardWidth(map.getMaxWidth());
+    31	    state.setBoardHeight(map.getMaxHeight());
+    32	    state.getDestinations().addAll(map.getDestinations());
+    33	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    34	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    35	    state.setHistory(new Stack<GameStateTransition>());
+    36	    return state;
+    37	  }
+    38	
+    39	  private static TerminalInputEngine inputFor(final String script)
+    40	  {
+    41	    final TerminalInputEngine engine = Pa22Factory.eINSTANCE.createTerminalInputEngine();
+    42	    engine.setTerminalScanner(new Scanner(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8))));
+    43	    return engine;
+    44	  }
+    45	
+    46	  @Test
+    47	  void fetchActionMapsAllCommandsCaseInsensitively()
+    48	  {
+    49	    final TerminalInputEngine input = inputFor("W\nA\nS\nD\nK\nH\nJ\nL\nr\nU\nExIt\nq\n");
+    50	
+    51	    final Action w = input.fetchAction();
+    52	    assertTrue(w instanceof Up);
+    53	    assertEquals(0, w.getInitiator());
+    54	
+    55	    final Action a = input.fetchAction();
+    56	    assertTrue(a instanceof Left);
+    57	    assertEquals(0, a.getInitiator());
+    58	
+    59	    final Action s = input.fetchAction();
+    60	    assertTrue(s instanceof Down);
+    61	    assertEquals(0, s.getInitiator());
+    62	
+    63	    final Action d = input.fetchAction();
+    64	    assertTrue(d instanceof Right);
+    65	    assertEquals(0, d.getInitiator());
+    66	
+    67	    final Action k = input.fetchAction();
+    68	    assertTrue(k instanceof Up);
+    69	    assertEquals(1, k.getInitiator());
+    70	
+    71	    final Action h = input.fetchAction();
+    72	    assertTrue(h instanceof Left);
+    73	    assertEquals(1, h.getInitiator());
+    74	
+    75	    final Action j = input.fetchAction();
+    76	    assertTrue(j instanceof Down);
+    77	    assertEquals(1, j.getInitiator());
+    78	
+    79	    final Action l = input.fetchAction();
+    80	    assertTrue(l instanceof Right);
+    81	    assertEquals(1, l.getInitiator());
+    82	
+    83	    final Action r = input.fetchAction();
+    84	    assertTrue(r instanceof Undo);
+    85	    assertEquals(0, r.getInitiator());
+    86	
+    87	    final Action u = input.fetchAction();
+    88	    assertTrue(u instanceof Undo);
+    89	    assertEquals(1, u.getInitiator());
+    90	
+    91	    final Action exit = input.fetchAction();
+    92	    assertTrue(exit instanceof Exit);
+    93	    assertEquals(-1, exit.getInitiator());
+    94	    assertFalse(exit instanceof InvalidInput);
+    95	
+    96	    final Action invalid = input.fetchAction();
+    97	    assertTrue(invalid instanceof InvalidInput);
+    98	    assertEquals(-1, invalid.getInitiator());
+    99	    assertEquals(StringResources.INVALID_INPUT_MESSAGE, ((InvalidInput) invalid).getMessage());
+   100	  }
+   101	
+   102	  @Test
+   103	  void renderWritesExactRectangularBoardAndPreservesExistingContent()
+   104	  {
+   105	    final GameState state = stateFrom("0\n#####\n#A.a\n#@..#\n#####\n");
+   106	    final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+   107	    final PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8);
+   108	    out.print("HEADER" + System.lineSeparator());
+   109	
+   110	    final TerminalRenderingEngine renderer = Pa22Factory.eINSTANCE.createTerminalRenderingEngine();
+   111	    renderer.setOutputStream(out);
+   112	    renderer.render(state);
+   113	    out.flush();
+   114	
+   115	    final String lineSep = System.lineSeparator();
+   116	    final String expectedBoard = String.join(lineSep,
+   117	        "#####",
+   118	        "#A.a ",
+   119	        "#@..#",
+   120	        "#####") + lineSep;
+   121	    final String actual = bytes.toString(StandardCharsets.UTF_8);
+   122	
+   123	    assertEquals("HEADER" + lineSep + expectedBoard, actual);
+   124	
+   125	    final String boardPart = actual.substring(("HEADER" + lineSep).length());
+   126	    final String[] lines = boardPart.split("\\R", -1);
+   127	    assertEquals(5, lines.length);
+   128	    for (int i = 0; i < 4; i++)
+   129	    {
+   130	      assertEquals(5, lines[i].length(), "row " + i + " width");
+   131	    }
+   132	    assertEquals("", lines[4], "only one trailing newline");
+   133	  }
+   134	
+   135	  @Test
+   136	  void renderReflectsEntityStateAfterMove()
+   137	  {
+   138	    final GameState state = stateFrom("0\n#####\n#A.a\n#@..#\n#####\n");
+   139	    state.move(pos(1, 1), pos(2, 1));
+   140	
+   141	    final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+   142	    final PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8);
+   143	    final TerminalRenderingEngine renderer = Pa22Factory.eINSTANCE.createTerminalRenderingEngine();
+   144	    renderer.setOutputStream(out);
+   145	    renderer.render(state);
+   146	    out.flush();
+   147	
+   148	    final String lineSep = System.lineSeparator();
+   149	    final String expected = String.join(lineSep,
+   150	        "#####",
+   151	        "#.Aa ",
+   152	        "#@..#",
+   153	        "#####") + lineSep;
+   154	    assertEquals(expected, bytes.toString(StandardCharsets.UTF_8));
+   155	  }
+   156	}
+=== test/edu/pa22/UndoHistoryTest.java ===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.util.HashMap;
+     6	import java.util.Stack;
+     7	
+     8	import org.junit.jupiter.api.Test;
+     9	
+    10	class UndoHistoryTest
+    11	{
+    12	  private static final String MAP_FINITE_2 = "2\n#########\n#A.a..@.#\n#########\n";
+    13	  private static final String MAP_FINITE_1 = "1\n#########\n#A.a..@.#\n#########\n";
+    14	  private static final String MAP_UNLIMITED = "-1\n#########\n#A.a..@.#\n#########\n";
+    15	  private static final String MAP_FINITE_5 = "5\n#########\n#A.a..@.#\n#########\n";
+    16	
+    17	  private static Position pos(final int x, final int y)
+    18	  {
+    19	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    20	    p.setX(x);
+    21	    p.setY(y);
+    22	    return p;
+    23	  }
+    24	
+    25	  private static GameState stateFrom(final String mapText)
+    26	  {
+    27	    final GameMap map = Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap(mapText);
+    28	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    29	    state.setUndoQuota(map.getUndoLimit());
+    30	    state.setBoardWidth(map.getMaxWidth());
+    31	    state.setBoardHeight(map.getMaxHeight());
+    32	    state.getDestinations().addAll(map.getDestinations());
+    33	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    34	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    35	    state.setHistory(new Stack<GameStateTransition>());
+    36	    return state;
+    37	  }
+    38	
+    39	  private static TerminalSokobanGame gameFor(final GameState state)
+    40	  {
+    41	    final TerminalSokobanGame game = Pa22Factory.eINSTANCE.createTerminalSokobanGame();
+    42	    game.setState(state);
+    43	    return game;
+    44	  }
+    45	
+    46	  private static Action action(final String className, final int initiator)
+    47	  {
+    48	    final Action a;
+    49	    if ("Right".equals(className))
+    50	    {
+    51	      a = Pa22Factory.eINSTANCE.createRight();
+    52	    }
+    53	    else
+    54	    {
+    55	      a = Pa22Factory.eINSTANCE.createUndo();
+    56	    }
+    57	    a.setInitiator(initiator);
+    58	    return a;
+    59	  }
+    60	
+    61	  private static boolean transitionEmpty(final GameStateTransition transition)
+    62	  {
+    63	    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+    64	  }
+    65	
+    66	  @Test
+    67	  void directMoveCheckpointUndoRestoresAllEntitiesAtomically()
+    68	  {
+    69	    final GameState state = stateFrom(MAP_FINITE_2);
+    70	    final Position p1 = pos(1, 1);
+    71	    final Position p2 = pos(2, 1);
+    72	    final Position b3 = pos(3, 1);
+    73	    final Position b4 = pos(4, 1);
+    74	
+    75	    state.move(p1, p2);
+    76	    assertTrue(state.getEntity(p2) instanceof Player);
+    77	    assertTrue(state.getEntity(p1) instanceof Empty);
+    78	    assertNotNull(state.getCurrentTransition());
+    79	    assertEquals(p2, state.getCurrentTransition().getMoves().get(p1));
+    80	    assertEquals(0, state.getHistory().size());
+    81	
+    82	    state.move(b3, b4);
+    83	    assertTrue(state.getEntity(b4) instanceof Box);
+    84	    assertTrue(state.getEntity(b3) instanceof Empty);
+    85	
+    86	    state.move(p2, b3);
+    87	    assertTrue(state.getEntity(b3) instanceof Player);
+    88	    assertTrue(state.getEntity(p2) instanceof Empty);
+    89	    assertEquals(0, state.getHistory().size());
+    90	
+    91	    state.checkpoint();
+    92	    assertEquals(1, state.getHistory().size());
+    93	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+    94	    assertEquals(2, state.getUndoQuota());
+    95	    assertTrue(state.getEntity(p1) instanceof Empty);
+    96	    assertTrue(state.getEntity(b4) instanceof Box);
+    97	
+    98	    state.undo();
+    99	    assertTrue(state.getEntity(p1) instanceof Player);
+   100	    assertTrue(state.getEntity(b3) instanceof Box);
+   101	    assertTrue(state.getEntity(p2) instanceof Empty);
+   102	    assertTrue(state.getEntity(b4) instanceof Empty);
+   103	    assertEquals(0, state.getHistory().size());
+   104	    assertEquals(1, state.getUndoQuota());
+   105	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   106	  }
+   107	
+   108	  @Test
+   109	  void checkpointWithEmptyTransitionChangesNothing()
+   110	  {
+   111	    final GameState state = stateFrom(MAP_FINITE_2);
+   112	    state.checkpoint();
+   113	    assertEquals(0, state.getHistory().size());
+   114	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   115	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   116	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   117	    assertEquals(2, state.getUndoQuota());
+   118	  }
+   119	
+   120	  @Test
+   121	  void plainMoveUndoWithoutCheckpointDoesNotDecrementQuota()
+   122	  {
+   123	    final GameState state = stateFrom(MAP_FINITE_5);
+   124	    final TerminalSokobanGame game = gameFor(state);
+   125	
+   126	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   127	    assertTrue(state.getEntity(pos(2, 1)) instanceof Player);
+   128	    assertTrue(state.getHistory().isEmpty());
+   129	    assertEquals(5, state.getUndoQuota());
+   130	
+   131	    final ActionResult firstUndo = game.processAction(action("Undo", 0));
+   132	    assertTrue(firstUndo instanceof Success);
+   133	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   134	    assertTrue(state.getEntity(pos(2, 1)) instanceof Empty);
+   135	    assertEquals(0, state.getHistory().size());
+   136	    assertEquals(5, state.getUndoQuota());
+   137	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   138	
+   139	    final ActionResult secondUndo = game.processAction(action("Undo", 0));
+   140	    assertTrue(secondUndo instanceof Success);
+   141	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   142	    assertEquals(5, state.getUndoQuota());
+   143	    assertTrue(state.getHistory().isEmpty());
+   144	  }
+   145	
+   146	  @Test
+   147	  void undoAfterPushRewindsStepAndPushTogetherThenNoCheckpointUndoIsFree()
+   148	  {
+   149	    final GameState state = stateFrom(MAP_FINITE_2);
+   150	    final TerminalSokobanGame game = gameFor(state);
+   151	
+   152	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   153	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   154	    assertTrue(state.getEntity(pos(3, 1)) instanceof Player);
+   155	    assertTrue(state.getEntity(pos(4, 1)) instanceof Box);
+   156	    assertEquals(1, state.getHistory().size());
+   157	    assertEquals(2, state.getUndoQuota());
+   158	
+   159	    final ActionResult undo = game.processAction(action("Undo", 0));
+   160	    assertTrue(undo instanceof Success);
+   161	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   162	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   163	    assertTrue(state.getEntity(pos(2, 1)) instanceof Empty);
+   164	    assertTrue(state.getEntity(pos(4, 1)) instanceof Empty);
+   165	    assertEquals(0, state.getHistory().size());
+   166	    assertEquals(1, state.getUndoQuota());
+   167	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   168	
+   169	    final ActionResult freeUndo = game.processAction(action("Undo", 0));
+   170	    assertTrue(freeUndo instanceof Success);
+   171	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   172	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   173	    assertEquals(1, state.getUndoQuota());
+   174	    assertTrue(state.getHistory().isEmpty());
+   175	  }
+   176	
+   177	  @Test
+   178	  void finiteQuotaExhaustionRejectsFurtherUndo()
+   179	  {
+   180	    final GameState state = stateFrom(MAP_FINITE_1);
+   181	    final TerminalSokobanGame game = gameFor(state);
+   182	
+   183	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   184	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   185	    assertEquals(1, state.getHistory().size());
+   186	
+   187	    final ActionResult undo = game.processAction(action("Undo", 0));
+   188	    assertTrue(undo instanceof Success);
+   189	    assertEquals(0, state.getUndoQuota());
+   190	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   191	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   192	    assertEquals(0, state.getHistory().size());
+   193	
+   194	    final Action rejected = action("Undo", 0);
+   195	    final ActionResult failed = game.processAction(rejected);
+   196	    assertTrue(failed instanceof Failed);
+   197	    assertSame(rejected, failed.getAction());
+   198	    assertNotNull(((Failed) failed).getReason());
+   199	    assertFalse(((Failed) failed).getReason().isBlank());
+   200	
+   201	    assertEquals(0, state.getUndoQuota());
+   202	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   203	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   204	    assertFalse(state.getEntity(pos(1, 1)) instanceof Empty);
+   205	  }
+   206	
+   207	  @Test
+   208	  void unlimitedQuotaNeverChangesOnUndo()
+   209	  {
+   210	    final GameState state = stateFrom(MAP_UNLIMITED);
+   211	    final TerminalSokobanGame game = gameFor(state);
+   212	
+   213	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   214	    assertTrue(game.processAction(action("Right", 0)) instanceof Success);
+   215	    assertEquals(1, state.getHistory().size());
+   216	
+   217	    final ActionResult undo = game.processAction(action("Undo", 0));
+   218	    assertTrue(undo instanceof Success);
+   219	    assertEquals(-1, state.getUndoQuota());
+   220	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   221	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   222	    assertEquals(0, state.getHistory().size());
+   223	  }
+   224	}
+=== test/edu/pa22/MapAndStateQueryTest.java ===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.util.HashMap;
+     6	import java.util.Stack;
+     7	
+     8	import org.eclipse.emf.common.util.BasicEList;
+     9	import org.eclipse.emf.common.util.EList;
+    10	import org.junit.jupiter.api.Test;
+    11	
+    12	class MapAndStateQueryTest
+    13	{
+    14	  private static Position pos(final int x, final int y)
+    15	  {
+    16	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    17	    p.setX(x);
+    18	    p.setY(y);
+    19	    return p;
+    20	  }
+    21	
+    22	  private static PA22Helper helper()
+    23	  {
+    24	    return Pa22Factory.eINSTANCE.createPA22Helper();
+    25	  }
+    26	
+    27	  private static GameState stateFrom(final String mapText)
+    28	  {
+    29	    final GameMap map = helper().parseGameMap(mapText);
+    30	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    31	    state.setUndoQuota(map.getUndoLimit());
+    32	    state.setBoardWidth(map.getMaxWidth());
+    33	    state.setBoardHeight(map.getMaxHeight());
+    34	    state.getDestinations().addAll(map.getDestinations());
+    35	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    36	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    37	    state.setHistory(new Stack<GameStateTransition>());
+    38	    return state;
+    39	  }
+    40	
+    41	  @Test
+    42	  void parseMapAndQueryEntities()
+    43	  {
+    44	    final GameMap map = helper().parseGameMap("2\n########\n#A.Ba@b@#\n########\n");
+    45	
+    46	    assertEquals(9, map.getMaxWidth());
+    47	    assertEquals(3, map.getMaxHeight());
+    48	    assertEquals(2, map.getUndoLimit());
+    49	    assertEquals(2, map.getDestinations().size());
+    50	
+    51	    final EList<Integer> playerIds = map.getPlayerIds();
+    52	    assertEquals(2, playerIds.size());
+    53	    assertTrue(playerIds.contains(Integer.valueOf(0)));
+    54	    assertTrue(playerIds.contains(Integer.valueOf(1)));
+    55	
+    56	    final GameState state = stateFrom("2\n########\n#A.Ba@b@#\n########\n");
+    57	
+    58	    final Entity playerA = state.getEntity(pos(1, 1));
+    59	    assertTrue(playerA instanceof Player);
+    60	    assertEquals(0, ((Player) playerA).getId());
+    61	
+    62	    final Entity playerB = state.getEntity(pos(3, 1));
+    63	    assertTrue(playerB instanceof Player);
+    64	    assertEquals(1, ((Player) playerB).getId());
+    65	
+    66	    final Entity boxA = state.getEntity(pos(4, 1));
+    67	    assertTrue(boxA instanceof Box);
+    68	    assertEquals(0, ((Box) boxA).getPlayerId());
+    69	
+    70	    final Entity boxB = state.getEntity(pos(6, 1));
+    71	    assertTrue(boxB instanceof Box);
+    72	    assertEquals(1, ((Box) boxB).getPlayerId());
+    73	
+    74	    assertTrue(state.getEntity(pos(0, 0)) instanceof Wall);
+    75	    assertTrue(state.getEntity(pos(5, 1)) instanceof Empty);
+    76	    assertNotNull(state.getEntity(pos(5, 1)), "destination cell is Empty, not null");
+    77	
+    78	    assertNull(state.getEntity(pos(-1, 0)));
+    79	    assertNull(state.getEntity(pos(9, 0)));
+    80	    assertNull(state.getEntity(pos(0, 3)));
+    81	
+    82	    assertEquals(pos(1, 1), state.getPlayerPositionById(0));
+    83	    assertEquals(pos(3, 1), state.getPlayerPositionById(1));
+    84	    assertNull(state.getPlayerPositionById(5));
+    85	    assertNull(state.getPlayerPositionById(-1));
+    86	    assertNull(state.getPlayerPositionById(26));
+    87	
+    88	    final EList<Position> allPlayers = state.getAllPlayerPositions();
+    89	    assertEquals(2, allPlayers.size());
+    90	    assertEquals(pos(1, 1), allPlayers.get(0));
+    91	    assertEquals(pos(3, 1), allPlayers.get(1));
+    92	
+    93	    assertFalse(state.isWin());
+    94	  }
+    95	
+    96	  @Test
+    97	  void parseUnevenMapTreatsAbsentCellsAsNull()
+    98	  {
+    99	    final GameMap map = helper().parseGameMap("0\n#####\n#A.a\n#@..#\n#####\n");
+   100	    assertEquals(5, map.getMaxWidth());
+   101	    assertEquals(4, map.getMaxHeight());
+   102	
+   103	    final GameState state = stateFrom("0\n#####\n#A.a\n#@..#\n#####\n");
+   104	    assertNull(state.getEntity(pos(4, 1)));
+   105	    assertNull(state.getEntity(pos(4, 2)));
+   106	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   107	    assertTrue(state.getEntity(pos(1, 2)) instanceof Empty);
+   108	
+   109	    final EList<Integer> ids = map.getPlayerIds();
+   110	    assertEquals(1, ids.size());
+   111	    assertEquals(Integer.valueOf(0), ids.get(0));
+   112	    assertEquals(1, state.getAllPlayerPositions().size());
+   113	    assertEquals(pos(1, 1), state.getPlayerPositionById(0));
+   114	  }
+   115	
+   116	  @Test
+   117	  void gameMapPutEntitySetsAndClearsCell()
+   118	  {
+   119	    final BasicEList<Position> destinations = new BasicEList<Position>();
+   120	    destinations.add(pos(2, 1));
+   121	    final GameMap map = helper().createGameMap1(3, 2, destinations, 1);
+   122	
+   123	    final Player p3a = Pa22Factory.eINSTANCE.createPlayer();
+   124	    p3a.setId(3);
+   125	    final Player p3b = Pa22Factory.eINSTANCE.createPlayer();
+   126	    p3b.setId(3);
+   127	    final Player p7 = Pa22Factory.eINSTANCE.createPlayer();
+   128	    p7.setId(7);
+   129	
+   130	    map.putEntity(pos(0, 0), p3a);
+   131	    map.putEntity(pos(1, 0), p3b);
+   132	    map.putEntity(pos(2, 0), p7);
+   133	
+   134	    assertSame(p3a, map.getMap().get(pos(0, 0)));
+   135	    assertSame(p3b, map.getMap().get(pos(1, 0)));
+   136	    assertSame(p7, map.getMap().get(pos(2, 0)));
+   137	
+   138	    final EList<Integer> ids = map.getPlayerIds();
+   139	    assertEquals(2, ids.size());
+   140	    assertTrue(ids.contains(Integer.valueOf(3)));
+   141	    assertTrue(ids.contains(Integer.valueOf(7)));
+   142	
+   143	    map.putEntity(pos(1, 0), null);
+   144	    assertNull(map.getMap().get(pos(1, 0)));
+   145	
+   146	    final EList<Integer> afterClear = map.getPlayerIds();
+   147	    assertEquals(2, afterClear.size());
+   148	    assertTrue(afterClear.contains(Integer.valueOf(3)));
+   149	    assertTrue(afterClear.contains(Integer.valueOf(7)));
+   150	
+   151	    map.putEntity(pos(2, 0), null);
+   152	    assertEquals(1, map.getPlayerIds().size());
+   153	    assertTrue(map.getPlayerIds().contains(Integer.valueOf(3)));
+   154	  }
+   155	}
+=== test/edu/pa22/TerminalGameLoopTest.java ===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.io.ByteArrayInputStream;
+     6	import java.io.ByteArrayOutputStream;
+     7	import java.io.PrintStream;
+     8	import java.nio.charset.StandardCharsets;
+     9	import java.util.HashMap;
+    10	import java.util.Scanner;
+    11	import java.util.Stack;
+    12	
+    13	import org.junit.jupiter.api.Test;
+    14	
+    15	class TerminalGameLoopTest
+    16	{
+    17	  private static Position pos(final int x, final int y)
+    18	  {
+    19	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    20	    p.setX(x);
+    21	    p.setY(y);
+    22	    return p;
+    23	  }
+    24	
+    25	  private static GameState stateFrom(final String mapText)
+    26	  {
+    27	    final GameMap map = Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap(mapText);
+    28	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    29	    state.setUndoQuota(map.getUndoLimit());
+    30	    state.setBoardWidth(map.getMaxWidth());
+    31	    state.setBoardHeight(map.getMaxHeight());
+    32	    state.getDestinations().addAll(map.getDestinations());
+    33	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    34	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    35	    state.setHistory(new Stack<GameStateTransition>());
+    36	    return state;
+    37	  }
+    38	
+    39	  private static TerminalSokobanGame buildGame(final GameState state, final String script, final ByteArrayOutputStream bytes)
+    40	  {
+    41	    final TerminalInputEngine input = Pa22Factory.eINSTANCE.createTerminalInputEngine();
+    42	    input.setTerminalScanner(new Scanner(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8))));
+    43	
+    44	    final TerminalRenderingEngine renderer = Pa22Factory.eINSTANCE.createTerminalRenderingEngine();
+    45	    renderer.setOutputStream(new PrintStream(bytes, true, StandardCharsets.UTF_8));
+    46	
+    47	    final TerminalSokobanGame game = Pa22Factory.eINSTANCE.createTerminalSokobanGame();
+    48	    game.setState(state);
+    49	    game.setInputEngine(input);
+    50	    game.setRenderingEngine(renderer);
+    51	    return game;
+    52	  }
+    53	
+    54	  private static int countOccurrences(final String haystack, final String needle)
+    55	  {
+    56	    int count = 0;
+    57	    int index = 0;
+    58	    while ((index = haystack.indexOf(needle, index)) >= 0)
+    59	    {
+    60	      count++;
+    61	      index += needle.length();
+    62	    }
+    63	    return count;
+    64	  }
+    65	
+    66	  private static String board(final String... rows)
+    67	  {
+    68	    return String.join(System.lineSeparator(), rows) + System.lineSeparator();
+    69	  }
+    70	
+    71	  @Test
+    72	  void runRendersInitialBoardHandlesExitAndStopsBeforeNextAction()
+    73	  {
+    74	    final GameState state = stateFrom("2\n#####\n#A..#\n#@a.#\n#####\n");
+    75	    final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    76	    final TerminalSokobanGame game = buildGame(state, "exit\ns\n", bytes);
+    77	
+    78	    game.run();
+    79	    final String output = bytes.toString(StandardCharsets.UTF_8);
+    80	
+    81	    assertTrue(game.isIsExitSpecified());
+    82	    assertTrue(game.shouldStop());
+    83	    assertTrue(output.contains(StringResources.GAME_EXIT_MESSAGE));
+    84	    final String initialBoard = board("#####", "#A..#", "#@a.#", "#####");
+    85	    assertEquals(2, countOccurrences(output, initialBoard),
+    86	        "initial board plus board rendered after exit");
+    87	
+    88	    assertEquals(pos(1, 1), state.getPlayerPositionById(0),
+    89	        "trailing move after exit must not be processed");
+    90	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+    91	    assertTrue(state.getEntity(pos(2, 2)) instanceof Box);
+    92	  }
+    93	
+    94	  @Test
+    95	  void runStopsOnWinAndDoesNotProcessTrailingInput()
+    96	  {
+    97	    final GameState state = stateFrom("1\n#####\n#Aa@#\n#####\n");
+    98	    final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    99	    final TerminalSokobanGame game = buildGame(state, "d\ns\n", bytes);
+   100	
+   101	    game.run();
+   102	    final String output = bytes.toString(StandardCharsets.UTF_8);
+   103	
+   104	    assertTrue(state.isWin());
+   105	    assertTrue(game.shouldStop());
+   106	    assertTrue(output.contains(StringResources.WIN_MESSAGE));
+   107	    assertFalse(output.contains(StringResources.GAME_EXIT_MESSAGE));
+   108	
+   109	    final String initialBoard = board("#####", "#Aa@#", "#####");
+   110	    assertEquals(1, countOccurrences(output, initialBoard));
+   111	
+   112	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box, "box pushed onto destination");
+   113	    assertTrue(state.getEntity(pos(2, 1)) instanceof Player, "player behind box");
+   114	    assertEquals(pos(2, 1), state.getPlayerPositionById(0),
+   115	        "trailing move after win must not be processed");
+   116	    assertEquals(1, state.getHistory().size());
+   117	  }
+   118	
+   119	  @Test
+   120	  void runPrintsUndoQuotaAndFailureReasonThenExit()
+   121	  {
+   122	    final GameState state = stateFrom("2\n######\n#Aa..#\n#..@.#\n######\n");
+   123	    final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+   124	    final TerminalSokobanGame game = buildGame(state, "d\nr\nz\nexit\n", bytes);
+   125	
+   126	    game.run();
+   127	    final String output = bytes.toString(StandardCharsets.UTF_8);
+   128	
+   129	    assertTrue(output.contains(String.format(StringResources.UNDO_QUOTA_TEMPLATE, 1)),
+   130	        "finite undo quota status after successful undo");
+   131	    assertTrue(output.contains(StringResources.INVALID_INPUT_MESSAGE),
+   132	        "failure reason for invalid input");
+   133	    assertTrue(output.contains(StringResources.GAME_EXIT_MESSAGE));
+   134	    assertTrue(game.isIsExitSpecified());
+   135	    assertTrue(game.shouldStop());
+   136	
+   137	    assertEquals(1, state.getUndoQuota());
+   138	    assertEquals(0, state.getHistory().size());
+   139	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player, "push undone");
+   140	    assertTrue(state.getEntity(pos(2, 1)) instanceof Box, "box restored after undo");
+   141	
+   142	    final String initialBoard = board("######", "#Aa..#", "#..@.#", "######");
+   143	    assertTrue(countOccurrences(output, initialBoard) >= 3,
+   144	        "board re-rendered after undo, invalid input and exit");
+   145	  }
+   146	}
+[0m
+[0m$ [0mfor f in src-gen/edu/pa22/GameState.java src-gen/edu/pa22/GameStateTransition.java src-gen/edu/pa22/GameMap.java src-gen/edu/pa22/PA22Helper.java src-gen/edu/pa22/TerminalRenderingEngine.java src-gen/edu/pa22/TerminalSokobanGame.java src-gen/edu/pa22/AbstractSokobanGame.java; do echo "=== $f ==="; cat -n "$f"; done
+...output truncated...
+
+Full output saved to: /tmp/opencode-home/repair_b/.local/share/opencode/tool-output/tool_2a791d5470018uZA33Fw0t6sIz
+
+   347	   * Output: None.
+   348	   * Pre-condition: map is initialized; position is non-null and within bounds.
+   349	   * Post-condition: The map cell at position contains exactly entity; if entity is null, the cell is absent/cleared.
+   350	   * <!-- end-model-doc -->
+   351	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   352	   * @generated NOT
+   353	   */
+   354	  public void putEntity(final Position position, final Entity entity)
+   355	  {
+   356	    if (position == null)
+   357	    {
+   358	      return;
+   359	    }
+   360	
+   361	    int x = position.getX();
+   362	    int y = position.getY();
+   363	    if (x >= 0 && x < getMaxWidth() && y >= 0 && y < getMaxHeight())
+   364	    {
+   365	      if (entity == null)
+   366	      {
+   367	        getMap().remove(position);
+   368	      }
+   369	      else
+   370	      {
+   371	        getMap().put(position, entity);
+   372	      }
+   373	    }
+   374	  }
+   375	
+   376	  /**
+   377	   * <!-- begin-user-doc -->
+   378	   * <!-- end-user-doc -->
+   379	   * @generated
+   380	   */
+   381	  @Override
+   382	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   383	  {
+   384	    switch (featureID)
+   385	    {
+   386	      case Pa22Package.GAME_MAP__MAX_WIDTH:
+   387	        return getMaxWidth();
+   388	      case Pa22Package.GAME_MAP__MAX_HEIGHT:
+   389	        return getMaxHeight();
+   390	      case Pa22Package.GAME_MAP__UNDO_LIMIT:
+   391	        return getUndoLimit();
+   392	      case Pa22Package.GAME_MAP__DESTINATIONS:
+   393	        return getDestinations();
+   394	      case Pa22Package.GAME_MAP__MAP:
+   395	        return getMap();
+   396	    }
+   397	    return super.eGet(featureID, resolve, coreType);
+   398	  }
+   399	
+   400	  /**
+   401	   * <!-- begin-user-doc -->
+   402	   * <!-- end-user-doc -->
+   403	   * @generated
+   404	   */
+   405	  @SuppressWarnings("unchecked")
+   406	  @Override
+   407	  public void eSet(int featureID, Object newValue)
+   408	  {
+   409	    switch (featureID)
+   410	    {
+   411	      case Pa22Package.GAME_MAP__MAX_WIDTH:
+   412	        setMaxWidth((Integer)newValue);
+   413	        return;
+   414	      case Pa22Package.GAME_MAP__MAX_HEIGHT:
+   415	        setMaxHeight((Integer)newValue);
+   416	        return;
+   417	      case Pa22Package.GAME_MAP__UNDO_LIMIT:
+   418	        setUndoLimit((Integer)newValue);
+   419	        return;
+   420	      case Pa22Package.GAME_MAP__DESTINATIONS:
+   421	        getDestinations().clear();
+   422	        getDestinations().addAll((Collection<? extends Position>)newValue);
+   423	        return;
+   424	      case Pa22Package.GAME_MAP__MAP:
+   425	        setMap((Map<Position, Entity>)newValue);
+   426	        return;
+   427	    }
+   428	    super.eSet(featureID, newValue);
+   429	  }
+   430	
+   431	  /**
+   432	   * <!-- begin-user-doc -->
+   433	   * <!-- end-user-doc -->
+   434	   * @generated
+   435	   */
+   436	  @Override
+   437	  public void eUnset(int featureID)
+   438	  {
+   439	    switch (featureID)
+   440	    {
+   441	      case Pa22Package.GAME_MAP__MAX_WIDTH:
+   442	        setMaxWidth(MAX_WIDTH_EDEFAULT);
+   443	        return;
+   444	      case Pa22Package.GAME_MAP__MAX_HEIGHT:
+   445	        setMaxHeight(MAX_HEIGHT_EDEFAULT);
+   446	        return;
+   447	      case Pa22Package.GAME_MAP__UNDO_LIMIT:
+   448	        setUndoLimit(UNDO_LIMIT_EDEFAULT);
+   449	        return;
+   450	      case Pa22Package.GAME_MAP__DESTINATIONS:
+   451	        getDestinations().clear();
+   452	        return;
+   453	      case Pa22Package.GAME_MAP__MAP:
+   454	        setMap((Map<Position, Entity>)null);
+   455	        return;
+   456	    }
+   457	    super.eUnset(featureID);
+   458	  }
+   459	
+   460	  /**
+   461	   * <!-- begin-user-doc -->
+   462	   * <!-- end-user-doc -->
+   463	   * @generated
+   464	   */
+   465	  @Override
+   466	  public boolean eIsSet(int featureID)
+   467	  {
+   468	    switch (featureID)
+   469	    {
+   470	      case Pa22Package.GAME_MAP__MAX_WIDTH:
+   471	        return maxWidth != MAX_WIDTH_EDEFAULT;
+   472	      case Pa22Package.GAME_MAP__MAX_HEIGHT:
+   473	        return maxHeight != MAX_HEIGHT_EDEFAULT;
+   474	      case Pa22Package.GAME_MAP__UNDO_LIMIT:
+   475	        return undoLimit != UNDO_LIMIT_EDEFAULT;
+   476	      case Pa22Package.GAME_MAP__DESTINATIONS:
+   477	        return destinations != null && !destinations.isEmpty();
+   478	      case Pa22Package.GAME_MAP__MAP:
+   479	        return map != null;
+   480	    }
+   481	    return super.eIsSet(featureID);
+   482	  }
+   483	
+   484	  /**
+   485	   * <!-- begin-user-doc -->
+   486	   * <!-- end-user-doc -->
+   487	   * @generated
+   488	   */
+   489	  @Override
+   490	  public String toString()
+   491	  {
+   492	    if (eIsProxy()) return super.toString();
+   493	
+   494	    StringBuilder result = new StringBuilder(super.toString());
+   495	    result.append(" (maxWidth: ");
+   496	    result.append(maxWidth);
+   497	    result.append(", maxHeight: ");
+   498	    result.append(maxHeight);
+   499	    result.append(", undoLimit: ");
+   500	    result.append(undoLimit);
+   501	    result.append(", map: ");
+   502	    result.append(map);
+   503	    result.append(')');
+   504	    return result.toString();
+   505	  }
+   506	
+   507	} // GameMap
+=== src-gen/edu/pa22/PA22Helper.java ===
+     1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import java.util.Map;
+     7	
+     8	import org.eclipse.emf.common.util.EList;
+     9	
+    10	import org.eclipse.emf.ecore.EClass;
+    11	import org.eclipse.emf.ecore.EObject;
+    12	
+    13	import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+    14	
+    15	/**
+    16	 * <!-- begin-user-doc -->
+    17	 * A representation of the model object '<em><b>PA22 Helper</b></em>'.
+    18	 * <!-- end-user-doc -->
+    19	 *
+    20	 *
+    21	 * @see edu.pa22.Pa22Package#getPA22Helper()
+    22	 * @model kind="class"
+    23	 * @generated
+    24	 */
+    25	public class PA22Helper extends MinimalEObjectImpl.Container implements EObject
+    26	{
+    27	  /**
+    28	   * <!-- begin-user-doc -->
+    29	   * <!-- end-user-doc -->
+    30	   * @generated
+    31	   */
+    32	  protected PA22Helper()
+    33	  {
+    34	    super();
+    35	  }
+    36	
+    37	  /**
+    38	   * <!-- begin-user-doc -->
+    39	   * <!-- end-user-doc -->
+    40	   * @generated
+    41	   */
+    42	  @Override
+    43	  protected EClass eStaticClass()
+    44	  {
+    45	    return Pa22Package.Literals.PA22_HELPER;
+    46	  }
+    47	
+    48	  /**
+    49	   * <!-- begin-user-doc -->
+    50	   * <!-- end-user-doc -->
+    51	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+    52	   * @generated
+    53	   */
+    54	  public GameMap parseGameMap(final String mapText)
+    55	  {
+    56	    if (mapText == null)
+    57	    {
+    58	      throw new IllegalArgumentException("Invalid map file.");
+    59	    }
+    60	    final java.util.List<String> lines  = java.util.Arrays.asList(mapText.split("\\R"));
+    61	    if (lines.isEmpty() || lines.get(0).trim().isEmpty())
+    62	    {
+    63	      throw new IllegalArgumentException("Invalid map file.");
+    64	    }
+    65	    
+    66	    final int undoLimit;
+    67	    try
+    68	    {
+    69	      undoLimit = Integer.parseInt(lines.get(0).trim());
+    70	    }
+    71	    catch (NumberFormatException e)
+    72	    {
+    73	      throw new IllegalArgumentException("Failed to parse undo limit.", e);
+    74	    }
+    75	    
+    76	    if (undoLimit < -1)
+    77	    {
+    78	      throw new IllegalArgumentException("invalid undo limit");
+    79	    }
+    80	    
+    81	    final java.util.List<String> mapLines= lines.subList(1, lines.size());
+    82	    if (mapLines.isEmpty())
+    83	    {
+    84	      throw new IllegalArgumentException("Invalid map file.");
+    85	    }
+    86	    
+    87	    int maxHeight = mapLines.size();
+    88	    int maxWidth = 0;
+    89	    for (String line : mapLines)
+    90	    {
+    91	      if (line.length() > maxWidth)
+    92	      {
+    93	        maxWidth = line.length();
+    94	      }
+    95	    }
+    96	    
+    97	    final java.util.Map<Position, Entity> entityMap = new java.util.HashMap<Position, Entity>();
+    98	    final EList<Position> destinations = new org.eclipse.emf.common.util.BasicEList<Position>();
+    99	    
+   100	    final java.util.Set<Integer> players = new java.util.HashSet<>();
+   101	    final java.util.Set<Integer> referencedPlayers = new java.util.HashSet<>();
+   102	    int boxCount = 0;
+   103	    
+   104	    for (int y = 0; y < mapLines.size(); y++)
+   105	    {
+   106	      String line = mapLines.get(y);
+   107	      for (int x = 0; x < line.length(); x++)
+   108	      {
+   109	        char ch = line.charAt(x);
+   110	    
+   111	        Position position = Pa22Factory.eINSTANCE.createPosition();
+   112	        position.setX(x);
+   113	        position.setY(y);
+   114	    
+   115	        switch (ch)
+   116	        {
+   117	          case '#':
+   118	            entityMap.put(position, Pa22Factory.eINSTANCE.createWall());
+   119	            break;
+   120	          case '.':
+   121	            entityMap.put(position, Pa22Factory.eINSTANCE.createEmpty());
+   122	            break;
+   123	          case '@':
+   124	            destinations.add(position);
+   125	            entityMap.put(position, Pa22Factory.eINSTANCE.createEmpty());
+   126	            break;
+   127	          default:
+   128	            if (ch >= 'A' && ch <= 'Z')
+   129	            {
+   130	              int playerId = ch - 'A';
+   131	              if (!players.add(playerId))
+   132	              {
+   133	                throw new IllegalArgumentException("duplicate players detected in the map");
+   134	              }
+   135	    
+   136	              Player player = Pa22Factory.eINSTANCE.createPlayer();
+   137	              player.setId(playerId);
+   138	              entityMap.put(position, player);
+   139	            }
+   140	            else if (ch >= 'a' && ch <= 'z')
+   141	            {
+   142	              int playerId = Character.toUpperCase(ch) - 'A';
+   143	              referencedPlayers.add(playerId);
+   144	              boxCount++;
+   145	    
+   146	              Box box = Pa22Factory.eINSTANCE.createBox();
+   147	              box.setPlayerId(playerId);
+   148	              entityMap.put(position, box);
+   149	            }
+   150	            break;
+   151	        }
+   152	      }
+   153	    }
+   154	    
+   155	    if (players.isEmpty())
+   156	    {
+   157	      throw new IllegalArgumentException("no player");
+   158	    }
+   159	    
+   160	    if (destinations.size() != boxCount)
+   161	    {
+   162	      throw new IllegalArgumentException("mismatch destinations");
+   163	    }
+   164	    
+   165	    if (!referencedPlayers.equals(players))
+   166	    {
+   167	      throw new IllegalArgumentException("unmatched players");
+   168	    }
+   169	    
+   170	    GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();
+   171	    gameMap.setMaxWidth(maxWidth);
+   172	    gameMap.setMaxHeight(maxHeight);
+   173	    gameMap.setUndoLimit(undoLimit);
+   174	    gameMap.getDestinations().addAll(destinations);
+   175	    gameMap.setMap(entityMap);
+   176	    return gameMap;
+   177	  }
+   178	
+   179	  /**
+   180	   * <!-- begin-user-doc -->
+   181	   * <!-- end-user-doc -->
+   182	   * @model destinationsMany="true"
+   183	   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   184	   * @generated
+   185	   */
+   186	  public GameMap createGameMap1(final int maxWidth, final int maxHeight, final EList<Position> destinations, final int undoLimit)
+   187	  {
+   188	    GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();
+   189	    gameMap.setMaxWidth(maxWidth);
+   190	    gameMap.setMaxHeight(maxHeight);
+   191	    gameMap.setUndoLimit(undoLimit);
+   192	    
+   193	    if (destinations != null) {
+   194	        gameMap.getDestinations().addAll(destinations);
+   195	    }
+   196	    
+   197	    // Initialize transient property map
+   198	    gameMap.setMap(new java.util.HashMap<>());
+   199	    
+   200	    return gameMap;
+   201	  }
+   202	
+   203	  /**
+   204	   * <!-- begin-user-doc -->
+   205	   * <!-- end-user-doc -->
+   206	   * @model destinationsMany="true" mapDataType="edu.pa22.EntityMap&lt;edu.pa22.Position, edu.pa22.Entity&gt;"
+   207	   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   208	   * @generated
+   209	   */
+   210	  public GameMap createGameMap2(final EList<Position> destinations, final int undoLimit, final Map<Position, Entity> map)
+   211	  {
+   212	    GameMap gameMap = Pa22Factory.eINSTANCE.createGameMap();
+   213	    
+   214	    // EMF interface access must use getX() and getY()
+   215	    int maxWidth = map.keySet().stream().mapToInt(Position::getX).max().orElse(0) + 1;
+   216	    int maxHeight = map.keySet().stream().mapToInt(Position::getY).max().orElse(0) + 1;
+   217	    
+   218	    gameMap.setMaxWidth(maxWidth);
+   219	    gameMap.setMaxHeight(maxHeight);
+   220	    gameMap.setUndoLimit(undoLimit);
+   221	    
+   222	    if (destinations != null) {
+   223	        gameMap.getDestinations().addAll(destinations);
+   224	    }
+   225	    
+   226	    // Set unmodifiable map
+   227	    gameMap.setMap(java.util.Collections.unmodifiableMap(map));
+   228	    
+   229	    return gameMap;
+   230	  }
+   231	
+   232	} // PA22Helper
+=== src-gen/edu/pa22/TerminalRenderingEngine.java ===
+     1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import java.io.PrintStream;
+     7	
+     8	import org.eclipse.emf.common.notify.Notification;
+     9	
+    10	import org.eclipse.emf.ecore.EClass;
+    11	
+    12	import org.eclipse.emf.ecore.impl.ENotificationImpl;
+    13	
+    14	/**
+    15	 * <!-- begin-user-doc -->
+    16	 * A representation of the model object '<em><b>Terminal Rendering Engine</b></em>'.
+    17	 * <!-- end-user-doc -->
+    18	 *
+    19	 * <p>
+    20	 * The following features are supported:
+    21	 * </p>
+    22	 * <ul>
+    23	 *   <li>{@link edu.pa22.TerminalRenderingEngine#getOutputStream <em>Output Stream</em>}</li>
+    24	 * </ul>
+    25	 *
+    26	 * @see edu.pa22.Pa22Package#getTerminalRenderingEngine()
+    27	 * @model kind="class"
+    28	 * @generated
+    29	 */
+    30	public class TerminalRenderingEngine extends RenderingEngine
+    31	{
+    32	  /**
+    33	   * The default value of the '{@link #getOutputStream() <em>Output Stream</em>}' attribute.
+    34	   * <!-- begin-user-doc -->
+    35	   * <!-- end-user-doc -->
+    36	   * @see #getOutputStream()
+    37	   * @generated
+    38	   * @ordered
+    39	   */
+    40	  protected static final PrintStream OUTPUT_STREAM_EDEFAULT = null;
+    41	
+    42	  /**
+    43	   * The cached value of the '{@link #getOutputStream() <em>Output Stream</em>}' attribute.
+    44	   * <!-- begin-user-doc -->
+    45	   * <!-- end-user-doc -->
+    46	   * @see #getOutputStream()
+    47	   * @generated
+    48	   * @ordered
+    49	   */
+    50	  protected PrintStream outputStream = OUTPUT_STREAM_EDEFAULT;
+    51	
+    52	  /**
+    53	   * <!-- begin-user-doc -->
+    54	   * <!-- end-user-doc -->
+    55	   * @generated
+    56	   */
+    57	  protected TerminalRenderingEngine()
+    58	  {
+    59	    super();
+    60	  }
+    61	
+    62	  /**
+    63	   * <!-- begin-user-doc -->
+    64	   * <!-- end-user-doc -->
+    65	   * @generated
+    66	   */
+    67	  @Override
+    68	  protected EClass eStaticClass()
+    69	  {
+    70	    return Pa22Package.Literals.TERMINAL_RENDERING_ENGINE;
+    71	  }
+    72	
+    73	  /**
+    74	   * Returns the value of the '<em><b>Output Stream</b></em>' attribute.
+    75	   * <!-- begin-user-doc -->
+    76	   * <!-- end-user-doc -->
+    77	   * @return the value of the '<em>Output Stream</em>' attribute.
+    78	   * @see #setOutputStream(PrintStream)
+    79	   * @see edu.pa22.Pa22Package#getTerminalRenderingEngine_OutputStream()
+    80	   * @model dataType="edu.pa22.PrintStream"
+    81	   * @generated
+    82	   */
+    83	  public PrintStream getOutputStream()
+    84	  {
+    85	    return outputStream;
+    86	  }
+    87	
+    88	  /**
+    89	   * Sets the value of the '{@link edu.pa22.TerminalRenderingEngine#getOutputStream <em>Output Stream</em>}' attribute.
+    90	   * <!-- begin-user-doc -->
+    91	   * <!-- end-user-doc -->
+    92	   * @param newOutputStream the new value of the '<em>Output Stream</em>' attribute.
+    93	   * @see #getOutputStream()
+    94	   * @generated
+    95	   */
+    96	  public void setOutputStream(PrintStream newOutputStream)
+    97	  {
+    98	    PrintStream oldOutputStream = outputStream;
+    99	    outputStream = newOutputStream;
+   100	    if (eNotificationRequired())
+   101	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.TERMINAL_RENDERING_ENGINE__OUTPUT_STREAM, oldOutputStream, outputStream));
+   102	  }
+   103	
+   104	  /**
+   105	   * <!-- begin-user-doc -->
+   106	   * <!-- end-user-doc -->
+   107	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   108	   * @generated
+   109	   */
+   110	  public void message(final String content)
+   111	  {
+   112	    outputStream.println(content);
+   113	    
+   114	  }
+   115	
+   116	  /**
+   117	   * <!-- begin-user-doc -->
+   118	   * <!-- end-user-doc -->
+   119	   * <!-- begin-model-doc -->
+   120	   * Summary: Renders the current game board to the output stream as a rectangular character grid.
+   121	   * Algorithm: For each y from 0 to state.boardHeight-1, build one line for x from 0 to state.boardWidth-1. For each Position, obtain entity=state.getEntity(position). Render null as ' ', Wall as '#', Player as uppercase 'A'+id, Box as lowercase 'a'+id, and Empty as '@' when the position is in state.destinations, otherwise '.'. Entity symbols take precedence over destination symbols. Write each completed line followed by a newline. Write no headers, footers, or column separators.
+   122	   * Related Features: outputStream
+   123	   * Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
+   124	   * Input: state: non-null GameState with initialized board dimensions and entities.
+   125	   * Output: None directly; appends exactly boardHeight lines of boardWidth characters to outputStream.
+   126	   * Pre-condition: state is non-null and initialized; outputStream is non-null.
+   127	   * Post-condition: This render call has appended exactly boardHeight lines, each with exactly boardWidth characters, to outputStream using the required symbols; null cells render as spaces; no headers, footers, column separators, or other extra text are written by this operation, and any existing stream content is preserved.
+   128	   * <!-- end-model-doc -->
+   129	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   130	   * @generated NOT
+   131	   */
+   132	  public void render(final GameState state)
+   133	  {
+   134	    for (int y = 0; y < state.getBoardHeight(); y++)
+   135	    {
+   136	      final StringBuilder line = new StringBuilder();
+   137	      for (int x = 0; x < state.getBoardWidth(); x++)
+   138	      {
+   139	        final Position position = Pa22Factory.eINSTANCE.createPosition();
+   140	        position.setX(x);
+   141	        position.setY(y);
+   142	
+   143	        final Entity entity = state.getEntity(position);
+   144	        char symbol;
+   145	        if (entity == null)
+   146	        {
+   147	          symbol = ' ';
+   148	        }
+   149	        else if (entity instanceof Wall)
+   150	        {
+   151	          symbol = '#';
+   152	        }
+   153	        else if (entity instanceof Player)
+   154	        {
+   155	          symbol = (char) ('A' + ((Player) entity).getId());
+   156	        }
+   157	        else if (entity instanceof Box)
+   158	        {
+   159	          symbol = (char) ('a' + ((Box) entity).getPlayerId());
+   160	        }
+   161	        else if (entity instanceof Empty)
+   162	        {
+   163	          if (state.getDestinations().contains(position))
+   164	          {
+   165	            symbol = '@';
+   166	          }
+   167	          else
+   168	          {
+   169	            symbol = '.';
+   170	          }
+   171	        }
+   172	        else
+   173	        {
+   174	          symbol = ' ';
+   175	        }
+   176	
+   177	        line.append(symbol);
+   178	      }
+   179	
+   180	      outputStream.print(line.toString());
+   181	      outputStream.print('\n');
+   182	    }
+   183	  }
+   184	
+   185	  /**
+   186	   * <!-- begin-user-doc -->
+   187	   * <!-- end-user-doc -->
+   188	   * @generated
+   189	   */
+   190	  @Override
+   191	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   192	  {
+   193	    switch (featureID)
+   194	    {
+   195	      case Pa22Package.TERMINAL_RENDERING_ENGINE__OUTPUT_STREAM:
+   196	        return getOutputStream();
+   197	    }
+   198	    return super.eGet(featureID, resolve, coreType);
+   199	  }
+   200	
+   201	  /**
+   202	   * <!-- begin-user-doc -->
+   203	   * <!-- end-user-doc -->
+   204	   * @generated
+   205	   */
+   206	  @Override
+   207	  public void eSet(int featureID, Object newValue)
+   208	  {
+   209	    switch (featureID)
+   210	    {
+   211	      case Pa22Package.TERMINAL_RENDERING_ENGINE__OUTPUT_STREAM:
+   212	        setOutputStream((PrintStream)newValue);
+   213	        return;
+   214	    }
+   215	    super.eSet(featureID, newValue);
+   216	  }
+   217	
+   218	  /**
+   219	   * <!-- begin-user-doc -->
+   220	   * <!-- end-user-doc -->
+   221	   * @generated
+   222	   */
+   223	  @Override
+   224	  public void eUnset(int featureID)
+   225	  {
+   226	    switch (featureID)
+   227	    {
+   228	      case Pa22Package.TERMINAL_RENDERING_ENGINE__OUTPUT_STREAM:
+   229	        setOutputStream(OUTPUT_STREAM_EDEFAULT);
+   230	        return;
+   231	    }
+   232	    super.eUnset(featureID);
+   233	  }
+   234	
+   235	  /**
+   236	   * <!-- begin-user-doc -->
+   237	   * <!-- end-user-doc -->
+   238	   * @generated
+   239	   */
+   240	  @Override
+   241	  public boolean eIsSet(int featureID)
+   242	  {
+   243	    switch (featureID)
+   244	    {
+   245	      case Pa22Package.TERMINAL_RENDERING_ENGINE__OUTPUT_STREAM:
+   246	        return OUTPUT_STREAM_EDEFAULT == null ? outputStream != null : !OUTPUT_STREAM_EDEFAULT.equals(outputStream);
+   247	    }
+   248	    return super.eIsSet(featureID);
+   249	  }
+   250	
+   251	  /**
+   252	   * <!-- begin-user-doc -->
+   253	   * <!-- end-user-doc -->
+   254	   * @generated
+   255	   */
+   256	  @Override
+   257	  public String toString()
+   258	  {
+   259	    if (eIsProxy()) return super.toString();
+   260	
+   261	    StringBuilder result = new StringBuilder(super.toString());
+   262	    result.append(" (outputStream: ");
+   263	    result.append(outputStream);
+   264	    result.append(')');
+   265	    return result.toString();
+   266	  }
+   267	
+   268	} // TerminalRenderingEngine
+=== src-gen/edu/pa22/TerminalSokobanGame.java ===
+     1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import org.eclipse.emf.common.notify.Notification;
+     7	
+     8	import org.eclipse.emf.ecore.EClass;
+     9	import org.eclipse.emf.ecore.InternalEObject;
+    10	
+    11	import org.eclipse.emf.ecore.impl.ENotificationImpl;
+    12	
+    13	/**
+    14	 * <!-- begin-user-doc -->
+    15	 * A representation of the model object '<em><b>Terminal Sokoban Game</b></em>'.
+    16	 * <!-- end-user-doc -->
+    17	 *
+    18	 * <p>
+    19	 * The following features are supported:
+    20	 * </p>
+    21	 * <ul>
+    22	 *   <li>{@link edu.pa22.TerminalSokobanGame#getInputEngine <em>Input Engine</em>}</li>
+    23	 *   <li>{@link edu.pa22.TerminalSokobanGame#getRenderingEngine <em>Rendering Engine</em>}</li>
+    24	 * </ul>
+    25	 *
+    26	 * @see edu.pa22.Pa22Package#getTerminalSokobanGame()
+    27	 * @model kind="class"
+    28	 * @generated
+    29	 */
+    30	public class TerminalSokobanGame extends AbstractSokobanGame
+    31	{
+    32	  /**
+    33	   * The cached value of the '{@link #getInputEngine() <em>Input Engine</em>}' reference.
+    34	   * <!-- begin-user-doc -->
+    35	   * <!-- end-user-doc -->
+    36	   * @see #getInputEngine()
+    37	   * @generated
+    38	   * @ordered
+    39	   */
+    40	  protected InputEngine inputEngine;
+    41	
+    42	  /**
+    43	   * The cached value of the '{@link #getRenderingEngine() <em>Rendering Engine</em>}' reference.
+    44	   * <!-- begin-user-doc -->
+    45	   * <!-- end-user-doc -->
+    46	   * @see #getRenderingEngine()
+    47	   * @generated
+    48	   * @ordered
+    49	   */
+    50	  protected RenderingEngine renderingEngine;
+    51	
+    52	  /**
+    53	   * <!-- begin-user-doc -->
+    54	   * <!-- end-user-doc -->
+    55	   * @generated
+    56	   */
+    57	  protected TerminalSokobanGame()
+    58	  {
+    59	    super();
+    60	  }
+    61	
+    62	  /**
+    63	   * <!-- begin-user-doc -->
+    64	   * <!-- end-user-doc -->
+    65	   * @generated
+    66	   */
+    67	  @Override
+    68	  protected EClass eStaticClass()
+    69	  {
+    70	    return Pa22Package.Literals.TERMINAL_SOKOBAN_GAME;
+    71	  }
+    72	
+    73	  /**
+    74	   * Returns the value of the '<em><b>Input Engine</b></em>' reference.
+    75	   * <!-- begin-user-doc -->
+    76	   * <!-- end-user-doc -->
+    77	   * @return the value of the '<em>Input Engine</em>' reference.
+    78	   * @see #setInputEngine(InputEngine)
+    79	   * @see edu.pa22.Pa22Package#getTerminalSokobanGame_InputEngine()
+    80	   * @model
+    81	   * @generated
+    82	   */
+    83	  public InputEngine getInputEngine()
+    84	  {
+    85	    if (inputEngine != null && inputEngine.eIsProxy())
+    86	    {
+    87	      InternalEObject oldInputEngine = inputEngine;
+    88	      inputEngine = (InputEngine)eResolveProxy(oldInputEngine);
+    89	      if (inputEngine != oldInputEngine)
+    90	      {
+    91	        if (eNotificationRequired())
+    92	          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE, oldInputEngine, inputEngine));
+    93	      }
+    94	    }
+    95	    return inputEngine;
+    96	  }
+    97	
+    98	  /**
+    99	   * <!-- begin-user-doc -->
+   100	   * <!-- end-user-doc -->
+   101	   * @generated
+   102	   */
+   103	  public InputEngine basicGetInputEngine()
+   104	  {
+   105	    return inputEngine;
+   106	  }
+   107	
+   108	  /**
+   109	   * Sets the value of the '{@link edu.pa22.TerminalSokobanGame#getInputEngine <em>Input Engine</em>}' reference.
+   110	   * <!-- begin-user-doc -->
+   111	   * <!-- end-user-doc -->
+   112	   * @param newInputEngine the new value of the '<em>Input Engine</em>' reference.
+   113	   * @see #getInputEngine()
+   114	   * @generated
+   115	   */
+   116	  public void setInputEngine(InputEngine newInputEngine)
+   117	  {
+   118	    InputEngine oldInputEngine = inputEngine;
+   119	    inputEngine = newInputEngine;
+   120	    if (eNotificationRequired())
+   121	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE, oldInputEngine, inputEngine));
+   122	  }
+   123	
+   124	  /**
+   125	   * Returns the value of the '<em><b>Rendering Engine</b></em>' reference.
+   126	   * <!-- begin-user-doc -->
+   127	   * <!-- end-user-doc -->
+   128	   * @return the value of the '<em>Rendering Engine</em>' reference.
+   129	   * @see #setRenderingEngine(RenderingEngine)
+   130	   * @see edu.pa22.Pa22Package#getTerminalSokobanGame_RenderingEngine()
+   131	   * @model
+   132	   * @generated
+   133	   */
+   134	  public RenderingEngine getRenderingEngine()
+   135	  {
+   136	    if (renderingEngine != null && renderingEngine.eIsProxy())
+   137	    {
+   138	      InternalEObject oldRenderingEngine = renderingEngine;
+   139	      renderingEngine = (RenderingEngine)eResolveProxy(oldRenderingEngine);
+   140	      if (renderingEngine != oldRenderingEngine)
+   141	      {
+   142	        if (eNotificationRequired())
+   143	          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE, oldRenderingEngine, renderingEngine));
+   144	      }
+   145	    }
+   146	    return renderingEngine;
+   147	  }
+   148	
+   149	  /**
+   150	   * <!-- begin-user-doc -->
+   151	   * <!-- end-user-doc -->
+   152	   * @generated
+   153	   */
+   154	  public RenderingEngine basicGetRenderingEngine()
+   155	  {
+   156	    return renderingEngine;
+   157	  }
+   158	
+   159	  /**
+   160	   * Sets the value of the '{@link edu.pa22.TerminalSokobanGame#getRenderingEngine <em>Rendering Engine</em>}' reference.
+   161	   * <!-- begin-user-doc -->
+   162	   * <!-- end-user-doc -->
+   163	   * @param newRenderingEngine the new value of the '<em>Rendering Engine</em>' reference.
+   164	   * @see #getRenderingEngine()
+   165	   * @generated
+   166	   */
+   167	  public void setRenderingEngine(RenderingEngine newRenderingEngine)
+   168	  {
+   169	    RenderingEngine oldRenderingEngine = renderingEngine;
+   170	    renderingEngine = newRenderingEngine;
+   171	    if (eNotificationRequired())
+   172	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE, oldRenderingEngine, renderingEngine));
+   173	  }
+   174	
+   175	  /**
+   176	   * <!-- begin-user-doc -->
+   177	   * <!-- end-user-doc -->
+   178	   * <!-- begin-model-doc -->
+   179	   * Summary: Runs the terminal Sokoban game loop until exit or win.
+   180	   * Algorithm: Render the initial board via renderingEngine.render(state). While shouldStop() is false: fetch an Action via inputEngine.fetchAction(); process it via processAction(); if the result is Failed, print its reason via renderingEngine.message(); otherwise, if the action is Undo and state.undoQuota >= 0, print StringResources.UNDO_QUOTA_TEMPLATE formatted with the remaining quota; then render the updated board via renderingEngine.render(state). After the loop terminates, print WIN_MESSAGE when state.isWin(), otherwise print exit feedback when isExitSpecified is true; then terminate.
+   181	   * Related Features: inputEngine, renderingEngine; inherited state, isExitSpecified, processAction(), shouldStop()
+   182	   * Related Classes: InputEngine, RenderingEngine, Action, ActionResult, Failed, Undo, GameState
+   183	   * Input: None.
+   184	   * Output: None directly; writes board renderings and status/error/feedback messages to the rendering engine.
+   185	   * Pre-condition: inputEngine, renderingEngine, and state are initialized and non-null.
+   186	   * Post-condition: The loop terminates when an Exit action has been processed or the game is won; the initial board and the updated board after every processed action, including the terminating action, are rendered; failure reasons, finite undo-quota status after a successful Undo, win feedback, and exit feedback are printed as applicable; no actions are processed after stopping.
+   187	   * <!-- end-model-doc -->
+   188	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   189	   * @generated NOT
+   190	   */
+   191	  public void run()
+   192	  {
+   193	    getRenderingEngine().render(getState());
+   194	
+   195	    while (!shouldStop())
+   196	    {
+   197	      final Action action = getInputEngine().fetchAction();
+   198	      final ActionResult result = processAction(action);
+   199	
+   200	      if (result instanceof Failed)
+   201	      {
+   202	        getRenderingEngine().message(((Failed) result).getReason());
+   203	      }
+   204	      else if (action instanceof Undo && getState().getUndoQuota() >= 0)
+   205	      {
+   206	        getRenderingEngine().message(String.format(
+   207	            StringResources.UNDO_QUOTA_TEMPLATE,
+   208	            getState().getUndoQuota()));
+   209	      }
+   210	
+   211	      getRenderingEngine().render(getState());
+   212	    }
+   213	
+   214	    if (getState().isWin())
+   215	    {
+   216	      getRenderingEngine().message(StringResources.WIN_MESSAGE);
+   217	    }
+   218	    else if (isIsExitSpecified())
+   219	    {
+   220	      getRenderingEngine().message(StringResources.GAME_EXIT_MESSAGE);
+   221	    }
+   222	  }
+   223	
+   224	  /**
+   225	   * <!-- begin-user-doc -->
+   226	   * <!-- end-user-doc -->
+   227	   * @generated
+   228	   */
+   229	  @Override
+   230	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   231	  {
+   232	    switch (featureID)
+   233	    {
+   234	      case Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE:
+   235	        if (resolve) return getInputEngine();
+   236	        return basicGetInputEngine();
+   237	      case Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE:
+   238	        if (resolve) return getRenderingEngine();
+   239	        return basicGetRenderingEngine();
+   240	    }
+   241	    return super.eGet(featureID, resolve, coreType);
+   242	  }
+   243	
+   244	  /**
+   245	   * <!-- begin-user-doc -->
+   246	   * <!-- end-user-doc -->
+   247	   * @generated
+   248	   */
+   249	  @Override
+   250	  public void eSet(int featureID, Object newValue)
+   251	  {
+   252	    switch (featureID)
+   253	    {
+   254	      case Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE:
+   255	        setInputEngine((InputEngine)newValue);
+   256	        return;
+   257	      case Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE:
+   258	        setRenderingEngine((RenderingEngine)newValue);
+   259	        return;
+   260	    }
+   261	    super.eSet(featureID, newValue);
+   262	  }
+   263	
+   264	  /**
+   265	   * <!-- begin-user-doc -->
+   266	   * <!-- end-user-doc -->
+   267	   * @generated
+   268	   */
+   269	  @Override
+   270	  public void eUnset(int featureID)
+   271	  {
+   272	    switch (featureID)
+   273	    {
+   274	      case Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE:
+   275	        setInputEngine((InputEngine)null);
+   276	        return;
+   277	      case Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE:
+   278	        setRenderingEngine((RenderingEngine)null);
+   279	        return;
+   280	    }
+   281	    super.eUnset(featureID);
+   282	  }
+   283	
+   284	  /**
+   285	   * <!-- begin-user-doc -->
+   286	   * <!-- end-user-doc -->
+   287	   * @generated
+   288	   */
+   289	  @Override
+   290	  public boolean eIsSet(int featureID)
+   291	  {
+   292	    switch (featureID)
+   293	    {
+   294	      case Pa22Package.TERMINAL_SOKOBAN_GAME__INPUT_ENGINE:
+   295	        return inputEngine != null;
+   296	      case Pa22Package.TERMINAL_SOKOBAN_GAME__RENDERING_ENGINE:
+   297	        return renderingEngine != null;
+   298	    }
+   299	    return super.eIsSet(featureID);
+   300	  }
+   301	
+   302	} // TerminalSokobanGame
+=== src-gen/edu/pa22/AbstractSokobanGame.java ===
+     1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import org.eclipse.emf.common.notify.Notification;
+     7	
+     8	import org.eclipse.emf.ecore.EClass;
+     9	import org.eclipse.emf.ecore.InternalEObject;
+    10	
+    11	import org.eclipse.emf.ecore.impl.ENotificationImpl;
+    12	import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+    13	
+    14	/**
+    15	 * <!-- begin-user-doc -->
+    16	 * A representation of the model object '<em><b>Abstract Sokoban Game</b></em>'.
+    17	 * <!-- end-user-doc -->
+    18	 *
+    19	 * <p>
+    20	 * The following features are supported:
+    21	 * </p>
+    22	 * <ul>
+    23	 *   <li>{@link edu.pa22.AbstractSokobanGame#isIsExitSpecified <em>Is Exit Specified</em>}</li>
+    24	 *   <li>{@link edu.pa22.AbstractSokobanGame#getState <em>State</em>}</li>
+    25	 * </ul>
+    26	 *
+    27	 * @see edu.pa22.Pa22Package#getAbstractSokobanGame()
+    28	 * @model kind="class" abstract="true"
+    29	 * @generated
+    30	 */
+    31	public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container implements SokobanGame
+    32	{
+    33	  /**
+    34	   * The default value of the '{@link #isIsExitSpecified() <em>Is Exit Specified</em>}' attribute.
+    35	   * <!-- begin-user-doc -->
+    36	   * <!-- end-user-doc -->
+    37	   * @see #isIsExitSpecified()
+    38	   * @generated
+    39	   * @ordered
+    40	   */
+    41	  protected static final boolean IS_EXIT_SPECIFIED_EDEFAULT = false;
+    42	
+    43	  /**
+    44	   * The cached value of the '{@link #isIsExitSpecified() <em>Is Exit Specified</em>}' attribute.
+    45	   * <!-- begin-user-doc -->
+    46	   * <!-- end-user-doc -->
+    47	   * @see #isIsExitSpecified()
+    48	   * @generated
+    49	   * @ordered
+    50	   */
+    51	  protected boolean isExitSpecified = IS_EXIT_SPECIFIED_EDEFAULT;
+    52	
+    53	  /**
+    54	   * The cached value of the '{@link #getState() <em>State</em>}' reference.
+    55	   * <!-- begin-user-doc -->
+    56	   * <!-- end-user-doc -->
+    57	   * @see #getState()
+    58	   * @generated
+    59	   * @ordered
+    60	   */
+    61	  protected GameState state;
+    62	
+    63	  /**
+    64	   * <!-- begin-user-doc -->
+    65	   * <!-- end-user-doc -->
+    66	   * @generated
+    67	   */
+    68	  protected AbstractSokobanGame()
+    69	  {
+    70	    super();
+    71	  }
+    72	
+    73	  /**
+    74	   * <!-- begin-user-doc -->
+    75	   * <!-- end-user-doc -->
+    76	   * @generated
+    77	   */
+    78	  @Override
+    79	  protected EClass eStaticClass()
+    80	  {
+    81	    return Pa22Package.Literals.ABSTRACT_SOKOBAN_GAME;
+    82	  }
+    83	
+    84	  /**
+    85	   * Returns the value of the '<em><b>Is Exit Specified</b></em>' attribute.
+    86	   * The default value is <code>"false"</code>.
+    87	   * <!-- begin-user-doc -->
+    88	   * <!-- end-user-doc -->
+    89	   * @return the value of the '<em>Is Exit Specified</em>' attribute.
+    90	   * @see #setIsExitSpecified(boolean)
+    91	   * @see edu.pa22.Pa22Package#getAbstractSokobanGame_IsExitSpecified()
+    92	   * @model default="false"
+    93	   * @generated
+    94	   */
+    95	  public boolean isIsExitSpecified()
+    96	  {
+    97	    return isExitSpecified;
+    98	  }
+    99	
+   100	  /**
+   101	   * Sets the value of the '{@link edu.pa22.AbstractSokobanGame#isIsExitSpecified <em>Is Exit Specified</em>}' attribute.
+   102	   * <!-- begin-user-doc -->
+   103	   * <!-- end-user-doc -->
+   104	   * @param newIsExitSpecified the new value of the '<em>Is Exit Specified</em>' attribute.
+   105	   * @see #isIsExitSpecified()
+   106	   * @generated
+   107	   */
+   108	  public void setIsExitSpecified(boolean newIsExitSpecified)
+   109	  {
+   110	    boolean oldIsExitSpecified = isExitSpecified;
+   111	    isExitSpecified = newIsExitSpecified;
+   112	    if (eNotificationRequired())
+   113	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.ABSTRACT_SOKOBAN_GAME__IS_EXIT_SPECIFIED, oldIsExitSpecified, isExitSpecified));
+   114	  }
+   115	
+   116	  /**
+   117	   * Returns the value of the '<em><b>State</b></em>' reference.
+   118	   * <!-- begin-user-doc -->
+   119	   * <!-- end-user-doc -->
+   120	   * @return the value of the '<em>State</em>' reference.
+   121	   * @see #setState(GameState)
+   122	   * @see edu.pa22.Pa22Package#getAbstractSokobanGame_State()
+   123	   * @model
+   124	   * @generated
+   125	   */
+   126	  public GameState getState()
+   127	  {
+   128	    if (state != null && state.eIsProxy())
+   129	    {
+   130	      InternalEObject oldState = state;
+   131	      state = (GameState)eResolveProxy(oldState);
+   132	      if (state != oldState)
+   133	      {
+   134	        if (eNotificationRequired())
+   135	          eNotify(new ENotificationImpl(this, Notification.RESOLVE, Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE, oldState, state));
+   136	      }
+   137	    }
+   138	    return state;
+   139	  }
+   140	
+   141	  /**
+   142	   * <!-- begin-user-doc -->
+   143	   * <!-- end-user-doc -->
+   144	   * @generated
+   145	   */
+   146	  public GameState basicGetState()
+   147	  {
+   148	    return state;
+   149	  }
+   150	
+   151	  /**
+   152	   * Sets the value of the '{@link edu.pa22.AbstractSokobanGame#getState <em>State</em>}' reference.
+   153	   * <!-- begin-user-doc -->
+   154	   * <!-- end-user-doc -->
+   155	   * @param newState the new value of the '<em>State</em>' reference.
+   156	   * @see #getState()
+   157	   * @generated
+   158	   */
+   159	  public void setState(GameState newState)
+   160	  {
+   161	    GameState oldState = state;
+   162	    state = newState;
+   163	    if (eNotificationRequired())
+   164	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE, oldState, state));
+   165	  }
+   166	
+   167	  /**
+   168	   * <!-- begin-user-doc -->
+   169	   * <!-- end-user-doc -->
+   170	   * <!-- begin-model-doc -->
+   171	   * Summary: Determines whether the game should stop.
+   172	   * Algorithm: Return isExitSpecified OR state.isWin().
+   173	   * Related Features: isExitSpecified, state
+   174	   * Related Classes: GameState
+   175	   * Input: None.
+   176	   * Output: boolean: true if the game should stop, false otherwise.
+   177	   * Pre-condition: state is initialized and non-null.
+   178	   * Post-condition: Returns true exactly when an Exit action has been processed or every destination is occupied by a Box.
+   179	   * <!-- end-model-doc -->
+   180	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   181	   * @generated NOT
+   182	   */
+   183	  public boolean shouldStop()
+   184	  {
+   185	    return isIsExitSpecified() || getState().isWin();
+   186	  }
+   187	
+   188	  /**
+   189	   * <!-- begin-user-doc -->
+   190	   * <!-- end-user-doc -->
+   191	   * <!-- begin-model-doc -->
+   192	   * Summary: Validates and applies one game action, updating exit state and returning an ActionResult.
+   193	   * Algorithm: If action is Exit, set isExitSpecified=true, leave GameState unchanged, and return Success(action). If InvalidInput, return Failed(action, action.message). If Undo, fail when state.undoQuota==0; otherwise call state.undo() (which atomically reverts using transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists) and return Success(action). If Move, obtain the initiator's position via state.getPlayerPositionById(action.initiator); fail if absent. Compute target=action.nextPosition(playerPosition). If target contains Empty, call state.move(playerPosition,target) once and return Success(action). If target contains a Box owned by the initiator, compute behind=action.nextPosition(target); if behind contains Empty, call state.move(target,behind), then state.move(playerPosition,target), then state.checkpoint(), and return Success(action); otherwise fail. Any other target is blocked. Failed moves perform no move and no checkpoint. Unknown action types return Failed with a reason.
+   194	   * Related Features: isExitSpecified, state
+   195	   * Related Classes: Action, ActionResult, Success, Failed, Exit, InvalidInput, Undo, Move, GameState, Position, Entity, Empty, Box
+   196	   * Input: action: a non-null Action object (Exit, InvalidInput, Undo, or a Move subclass).
+   197	   * Output: ActionResult: Success containing the action, or Failed containing the action and a non-empty reason string.
+   198	   * Pre-condition: state is initialized and non-null; action is non-null.
+   199	   * Post-condition: Exit sets isExitSpecified and leaves GameState unchanged; InvalidInput and failed actions leave GameState and isExitSpecified unchanged; isExitSpecified is set only by Exit; a valid plain step performs exactly one GameState.move without checkpoint; a valid push performs exactly two GameState.move calls followed by one GameState.checkpoint; a valid Undo delegates to GameState.undo, which atomically restores affected entities using transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists (no decrement when no checkpoint exists), and still returns Success when no checkpoint exists; the returned ActionResult corresponds to the outcome.
+   200	   * <!-- end-model-doc -->
+   201	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   202	   * @generated NOT
+   203	   */
+   204	  public ActionResult processAction(final Action action)
+   205	  {
+   206	    if (action instanceof Exit)
+   207	    {
+   208	      setIsExitSpecified(true);
+   209	      Success success = Pa22Factory.eINSTANCE.createSuccess();
+   210	      success.setAction(action);
+   211	      return success;
+   212	    }
+   213	    if (action instanceof InvalidInput)
+   214	    {
+   215	      Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   216	      failed.setAction(action);
+   217	      failed.setReason(((InvalidInput) action).getMessage());
+   218	      return failed;
+   219	    }
+   220	    if (action instanceof Undo)
+   221	    {
+   222	      if (getState().getUndoQuota() == 0)
+   223	      {
+   224	        Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   225	        failed.setAction(action);
+   226	        failed.setReason("Undo quota exhausted");
+   227	        return failed;
+   228	      }
+   229	      getState().undo();
+   230	      Success success = Pa22Factory.eINSTANCE.createSuccess();
+   231	      success.setAction(action);
+   232	      return success;
+   233	    }
+   234	    if (action instanceof Move)
+   235	    {
+   236	      Move move = (Move) action;
+   237	      Position playerPosition = getState().getPlayerPositionById(action.getInitiator());
+   238	      if (playerPosition == null)
+   239	      {
+   240	        Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   241	        failed.setAction(action);
+   242	        failed.setReason("Player position not found");
+   243	        return failed;
+   244	      }
+   245	      Position target = move.nextPosition(playerPosition);
+   246	      Entity targetEntity = getState().getEntity(target);
+   247	      if (targetEntity instanceof Empty)
+   248	      {
+   249	        getState().move(playerPosition, target);
+   250	        Success success = Pa22Factory.eINSTANCE.createSuccess();
+   251	        success.setAction(action);
+   252	        return success;
+   253	      }
+   254	      if (targetEntity instanceof Box && ((Box) targetEntity).getPlayerId() == action.getInitiator())
+   255	      {
+   256	        Position behind = move.nextPosition(target);
+   257	        Entity behindEntity = getState().getEntity(behind);
+   258	        if (behindEntity instanceof Empty)
+   259	        {
+   260	          getState().move(target, behind);
+   261	          getState().move(playerPosition, target);
+   262	          getState().checkpoint();
+   263	          Success success = Pa22Factory.eINSTANCE.createSuccess();
+   264	          success.setAction(action);
+   265	          return success;
+   266	        }
+   267	        Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   268	        failed.setAction(action);
+   269	        failed.setReason("Box cannot be pushed to the target position");
+   270	        return failed;
+   271	      }
+   272	      Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   273	      failed.setAction(action);
+   274	      failed.setReason("Target position is blocked");
+   275	      return failed;
+   276	    }
+   277	    Failed failed = Pa22Factory.eINSTANCE.createFailed();
+   278	    failed.setAction(action);
+   279	    failed.setReason("Unknown action type");
+   280	    return failed;
+   281	  }
+   282	
+   283	  /**
+   284	   * <!-- begin-user-doc -->
+   285	   * <!-- end-user-doc -->
+   286	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   287	   * @generated
+   288	   */
+   289	  public void run()
+   290	  {
+   291	    // TODO: implement this method
+   292	    // Ensure that you remove @generated or mark it @generated NOT
+   293	    throw new UnsupportedOperationException();
+   294	  }
+   295	
+   296	  /**
+   297	   * <!-- begin-user-doc -->
+   298	   * <!-- end-user-doc -->
+   299	   * @generated
+   300	   */
+   301	  @Override
+   302	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   303	  {
+   304	    switch (featureID)
+   305	    {
+   306	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__IS_EXIT_SPECIFIED:
+   307	        return isIsExitSpecified();
+   308	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE:
+   309	        if (resolve) return getState();
+   310	        return basicGetState();
+   311	    }
+   312	    return super.eGet(featureID, resolve, coreType);
+   313	  }
+   314	
+   315	  /**
+   316	   * <!-- begin-user-doc -->
+   317	   * <!-- end-user-doc -->
+   318	   * @generated
+   319	   */
+   320	  @Override
+   321	  public void eSet(int featureID, Object newValue)
+   322	  {
+   323	    switch (featureID)
+   324	    {
+   325	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__IS_EXIT_SPECIFIED:
+   326	        setIsExitSpecified((Boolean)newValue);
+   327	        return;
+   328	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE:
+   329	        setState((GameState)newValue);
+   330	        return;
+   331	    }
+   332	    super.eSet(featureID, newValue);
+   333	  }
+   334	
+   335	  /**
+   336	   * <!-- begin-user-doc -->
+   337	   * <!-- end-user-doc -->
+   338	   * @generated
+   339	   */
+   340	  @Override
+   341	  public void eUnset(int featureID)
+   342	  {
+   343	    switch (featureID)
+   344	    {
+   345	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__IS_EXIT_SPECIFIED:
+   346	        setIsExitSpecified(IS_EXIT_SPECIFIED_EDEFAULT);
+   347	        return;
+   348	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE:
+   349	        setState((GameState)null);
+   350	        return;
+   351	    }
+   352	    super.eUnset(featureID);
+   353	  }
+   354	
+   355	  /**
+   356	   * <!-- begin-user-doc -->
+   357	   * <!-- end-user-doc -->
+   358	   * @generated
+   359	   */
+   360	  @Override
+   361	  public boolean eIsSet(int featureID)
+   362	  {
+   363	    switch (featureID)
+   364	    {
+   365	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__IS_EXIT_SPECIFIED:
+   366	        return isExitSpecified != IS_EXIT_SPECIFIED_EDEFAULT;
+   367	      case Pa22Package.ABSTRACT_SOKOBAN_GAME__STATE:
+   368	        return state != null;
+   369	    }
+   370	    return super.eIsSet(featureID);
+   371	  }
+   372	
+   373	  /**
+   374	   * <!-- begin-user-doc -->
+   375	   * <!-- end-user-doc -->
+   376	   * @generated
+   377	   */
+   378	  @Override
+   379	  public String toString()
+   380	  {
+   381	    if (eIsProxy()) return super.toString();
+   382	
+   383	    StringBuilder result = new StringBuilder(super.toString());
+   384	    result.append(" (isExitSpecified: ");
+   385	    result.append(isExitSpecified);
+   386	    result.append(')');
+   387	    return result.toString();
+   388	  }
+   389	
+   390	} // AbstractSokobanGame
+[0m
+[0m$ [0mfor f in diagrams/*.puml; do echo "=== $f ==="; cat "$f"; done
+=== diagrams/01_parse_board_and_initialize_state.puml ===
+@startuml
+title Scenario 01: Parse map and initialize GameState, then query state
+
+actor Caller
+participant "PA22Helper" as Helper
+participant "GameMap" as Map
+participant "GameState" as State
+participant "Position" as Pos
+
+Caller -> Helper : parseGameMap(mapText)
+activate Helper
+Helper -> Helper : validate undoLimit >= -1,\nplayers, boxes, destinations
+Helper -> Map : createGameMap()
+Helper -> Map : setMaxWidth / setMaxHeight / setUndoLimit
+Helper -> Map : getDestinations().addAll(destinations)
+Helper -> Map : setMap(entityMap)
+Helper --> Caller : GameMap
+deactivate Helper
+
+Caller -> Map : getPlayerIds()
+activate Map
+Map -> Map : iterate map values, collect distinct Player.id
+Map --> Caller : EList<Integer>
+deactivate Map
+
+Caller -> Map : putEntity(position, entity)
+activate Map
+alt entity != null
+  Map -> Map : map.put(position, entity)
+else entity == null
+  Map -> Map : map.remove(position)
+end
+deactivate Map
+
+Caller -> State : setUndoQuota / setBoardWidth / setBoardHeight
+Caller -> State : getDestinations().addAll(map.getDestinations())
+Caller -> State : setEntities(map.getMap())
+Caller -> State : setCurrentTransition(createGameStateTransition())
+Caller -> State : setHistory(new Stack())
+
+Caller -> State : getEntity(position)
+activate State
+alt in bounds and present
+  State --> Caller : Entity (Wall/Player/Box/Empty)
+else out of bounds or absent
+  State --> Caller : null
+end
+deactivate State
+
+Caller -> State : getPlayerPositionById(id)
+activate State
+State -> State : scan entities for Player with id
+State --> Caller : Position or null
+deactivate State
+
+Caller -> State : getAllPlayerPositions()
+activate State
+State -> State : scan entities in row-major order
+State --> Caller : EList<Position>
+deactivate State
+@enduml
+=== diagrams/02_move_push_win.puml ===
+@startuml
+title Scenario 02: Plain move, push box, checkpoint, and win detection
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "Move (Right)" as Move
+participant "GameState" as State
+participant "Position" as Pos
+participant "GameStateTransition" as Transition
+
+Caller -> Move : nextPosition(currentPosition)
+Move --> Caller : Position(x+1, y)
+
+Caller -> Game : processAction(rightAction)
+activate Game
+
+Game -> State : getPlayerPositionById(initiator)
+activate State
+State --> Game : playerPos
+deactivate State
+
+alt player missing
+  Game --> Caller : Failed(reason = PLAYER_NOT_FOUND)
+else target contains Empty
+  Game -> Move : nextPosition(playerPos)
+  Move --> Game : targetPos
+  Game -> State : move(playerPos, targetPos)
+  activate State
+  State -> State : entities[target] = entities[from]; entities[from] = Empty
+  State -> Transition : add(playerPos, targetPos)
+  State --> Game
+  deactivate State
+  Game --> Caller : Success(action)
+else target contains Box owned by same player
+  Game -> Move : nextPosition(playerPos)
+  Move --> Game : boxPos
+  Game -> Move : nextPosition(boxPos)
+  Move --> Game : behindBoxPos
+  alt behindBoxPos contains Empty
+    Game -> State : move(boxPos, behindBoxPos)
+    Game -> State : move(playerPos, boxPos)
+    Game -> State : checkpoint()
+    activate State
+    State -> State : history.push(currentTransition)
+    State -> State : currentTransition = new empty transition
+    State --> Game
+    deactivate State
+    Game --> Caller : Success(action)
+  else behindBoxPos blocked (Wall/Player/Box)
+    Game --> Caller : Failed(reason != empty)
+  end
+else target blocked (Wall/Player/other player's Box)
+  Game --> Caller : Failed(reason != empty)
+end
+deactivate Game
+
+Caller -> State : isWin()
+activate State
+State -> State : every destination holds a Box ?
+State --> Caller : boolean
+deactivate State
+
+Caller -> Game : shouldStop()
+activate Game
+Game -> State : isWin()
+Game --> Caller : isExitSpecified || isWin()
+deactivate Game
+@enduml
+=== diagrams/03_undo_checkpoint_history.puml ===
+@startuml
+title Scenario 03: Checkpoint history, undo of push/plain moves, and quota rules
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "GameState" as State
+participant "GameStateTransition" as Transition
+
+== Direct GameState move/checkpoint/undo ==
+Caller -> State : move(p1, p2)
+activate State
+State -> Transition : add(p1, p2)
+State --> Caller
+deactivate State
+
+Caller -> State : move(boxFrom, boxTo)
+Caller -> State : move(p2, boxFrom)
+Caller -> State : checkpoint()
+activate State
+alt currentTransition non-empty
+  State -> State : history.push(currentTransition)
+  State -> State : currentTransition = new empty transition
+else currentTransition empty
+  State -> State : no changes
+end
+State --> Caller
+deactivate State
+
+Caller -> State : undo()
+activate State
+State -> State : revert currentTransition (pending moves)
+alt history non-empty
+  State -> State : popped = history.pop()
+  State -> Transition : popped.reverse()
+  State -> State : apply reversed moves to entities
+  State -> State : if undoQuota > 0 then undoQuota--
+else history empty
+  State -> State : undoQuota unchanged
+end
+State -> State : currentTransition = new empty transition
+State --> Caller
+deactivate State
+
+== Undo via processAction ==
+Caller -> Game : processAction(undoAction)
+activate Game
+alt undoQuota == 0
+  Game --> Caller : Failed(reason = UNDO_QUOTA_RUN_OUT)
+else undoQuota != 0
+  Game -> State : undo()
+  activate State
+  State --> Game
+  deactivate State
+  Game --> Caller : Success(undoAction)
+end
+deactivate Game
+
+note over State
+  Plain step before a push is part of the same
+  currentTransition, so one Undo after the push
+  rewinds both the push and the preceding step.
+  Undo with no checkpoint still succeeds and
+  does not decrement a finite quota.
+end note
+@enduml
+=== diagrams/04_action_validation_and_turns.puml ===
+@startuml
+title Scenario 04: Action validation, exit flag, and failure isolation
+
+actor Caller
+participant "AbstractSokobanGame" as Game
+participant "Action" as Action
+participant "GameState" as State
+
+Caller -> Game : processAction(invalidInputAction)
+activate Game
+Game --> Caller : Failed(invalidInputAction, reason != empty)
+deactivate Game
+note over State : unchanged (entities, history, quota, isExitSpecified)
+
+Caller -> Game : processAction(exitAction)
+activate Game
+Game -> Game : isExitSpecified = true
+Game --> Caller : Success(exitAction)
+deactivate Game
+note over State : GameState unchanged
+
+Caller -> Game : processAction(moveAction for missing player)
+activate Game
+Game -> State : getPlayerPositionById(initiator)
+State --> Game : null
+Game --> Caller : Failed(null player, reason = PLAYER_NOT_FOUND)
+deactivate Game
+
+Caller -> Game : processAction(moveAction onto Wall)
+activate Game
+Game --> Caller : Failed(blocked, reason != empty)
+deactivate Game
+note over State : unchanged
+
+Caller -> Game : processAction(moveAction pushing other player's Box)
+activate Game
+Game --> Caller : Failed(unowned box, reason != empty)
+deactivate Game
+note over State : unchanged
+
+Caller -> Game : processAction(undoAction) with undoQuota == 0
+activate Game
+Game --> Caller : Failed(undoAction, reason = UNDO_QUOTA_RUN_OUT)
+deactivate Game
+note over State : unchanged, pending move not reverted
+
+Caller -> Game : shouldStop()
+activate Game
+Game --> Caller : isExitSpecified || isWin()
+deactivate Game
+@enduml
+=== diagrams/05_terminal_input_and_rendering.puml ===
+@startuml
+title Scenario 05: Terminal input mapping and board rendering
+
+actor User
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "Entity" as Entity
+participant "Position" as Pos
+
+loop for each input line
+  User -> Input : command line
+  Input -> Input : fetchAction() reads one line, trims, lowercases
+  alt "w"/"a"/"s"/"d"
+    Input --> User : Up/Left/Down/Right(initiator = 0)
+  else "k"/"h"/"j"/"l"
+    Input --> User : Up/Left/Down/Right(initiator = 1)
+  else "r"
+    Input --> User : Undo(initiator = 0)
+  else "u"
+    Input --> User : Undo(initiator = 1)
+  else "exit"
+    Input --> User : Exit(initiator = -1)
+  else anything else
+    Input --> User : InvalidInput(initiator = -1,\nmessage = INVALID_INPUT_MESSAGE)
+  end
+end
+
+User -> Render : render(state)
+activate Render
+loop y = 0 .. boardHeight-1
+  loop x = 0 .. boardWidth-1
+    Render -> State : getEntity(Position(x, y))
+    State --> Render : Entity or null
+    alt Wall
+      Render -> Render : '#'
+    else Player
+      Render -> Render : (char)('A' + id)
+    else Box
+      Render -> Render : (char)('a' + playerId)
+    else Empty at a destination
+      Render -> Render : '@'
+    else Empty
+      Render -> Render : '.'
+    else null absent grid position
+      Render -> Render : ' '
+    end
+  end
+  Render -> Render : newline
+end
+Render --> User : boardHeight lines x boardWidth chars
+deactivate Render
+@enduml
+=== diagrams/06_terminal_game_loop.puml ===
+@startuml
+title Scenario 06: TerminalSokobanGame.run game loop
+
+actor User
+participant "TerminalSokobanGame" as Game
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "AbstractSokobanGame" as Base
+participant "GameState" as State
+
+User -> Game : run()
+activate Game
+
+Game -> Render : render(state)
+activate Render
+Render --> Game
+deactivate Render
+
+loop while !shouldStop()
+  Game -> Input : fetchAction()
+  activate Input
+  Input --> Game : Action
+  deactivate Input
+
+  Game -> Base : processAction(action)
+  activate Base
+  Base --> Game : ActionResult
+  deactivate Base
+
+  alt Failed
+    Game -> Render : message(failed.getReason())
+  else action instanceof Undo and Success
+    alt undoQuota == -1
+      Game -> Render : message(UNDO_QUOTA_TEMPLATE formatted "Unlimited")
+    else finite quota
+      Game -> Render : message(UNDO_QUOTA_TEMPLATE formatted quota)
+    end
+  else action instanceof Exit
+    Game -> Render : message(GAME_EXIT_MESSAGE)
+  end
+
+  Game -> Game : shouldStop() = isExitSpecified || state.isWin()
+  alt won after action
+    Game -> Render : message(WIN_MESSAGE)
+  end
+
+  Game -> Render : render(state)
+  activate Render
+  Render --> Game
+  deactivate Render
+end
+
+Game --> User : returns after exit or win
+deactivate Game
+@enduml
+[0m
+[0m$ [0mcat -n src-gen/edu/pa22/GameState.java | sed -n '200,520p'
+200	
+   201	  /**
+   202	   * Returns the value of the '<em><b>Board Width</b></em>' attribute.
+   203	   * <!-- begin-user-doc -->
+   204	   * <!-- end-user-doc -->
+   205	   * @return the value of the '<em>Board Width</em>' attribute.
+   206	   * @see #setBoardWidth(int)
+   207	   * @see edu.pa22.Pa22Package#getGameState_BoardWidth()
+   208	   * @model
+   209	   * @generated
+   210	   */
+   211	  public int getBoardWidth()
+   212	  {
+   213	    return boardWidth;
+   214	  }
+   215	
+   216	  /**
+   217	   * Sets the value of the '{@link edu.pa22.GameState#getBoardWidth <em>Board Width</em>}' attribute.
+   218	   * <!-- begin-user-doc -->
+   219	   * <!-- end-user-doc -->
+   220	   * @param newBoardWidth the new value of the '<em>Board Width</em>' attribute.
+   221	   * @see #getBoardWidth()
+   222	   * @generated
+   223	   */
+   224	  public void setBoardWidth(int newBoardWidth)
+   225	  {
+   226	    int oldBoardWidth = boardWidth;
+   227	    boardWidth = newBoardWidth;
+   228	    if (eNotificationRequired())
+   229	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__BOARD_WIDTH, oldBoardWidth, boardWidth));
+   230	  }
+   231	
+   232	  /**
+   233	   * Returns the value of the '<em><b>Board Height</b></em>' attribute.
+   234	   * <!-- begin-user-doc -->
+   235	   * <!-- end-user-doc -->
+   236	   * @return the value of the '<em>Board Height</em>' attribute.
+   237	   * @see #setBoardHeight(int)
+   238	   * @see edu.pa22.Pa22Package#getGameState_BoardHeight()
+   239	   * @model
+   240	   * @generated
+   241	   */
+   242	  public int getBoardHeight()
+   243	  {
+   244	    return boardHeight;
+   245	  }
+   246	
+   247	  /**
+   248	   * Sets the value of the '{@link edu.pa22.GameState#getBoardHeight <em>Board Height</em>}' attribute.
+   249	   * <!-- begin-user-doc -->
+   250	   * <!-- end-user-doc -->
+   251	   * @param newBoardHeight the new value of the '<em>Board Height</em>' attribute.
+   252	   * @see #getBoardHeight()
+   253	   * @generated
+   254	   */
+   255	  public void setBoardHeight(int newBoardHeight)
+   256	  {
+   257	    int oldBoardHeight = boardHeight;
+   258	    boardHeight = newBoardHeight;
+   259	    if (eNotificationRequired())
+   260	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__BOARD_HEIGHT, oldBoardHeight, boardHeight));
+   261	  }
+   262	
+   263	  /**
+   264	   * Returns the value of the '<em><b>Destinations</b></em>' reference list.
+   265	   * The list contents are of type {@link edu.pa22.Position}.
+   266	   * <!-- begin-user-doc -->
+   267	   * <!-- end-user-doc -->
+   268	   * @return the value of the '<em>Destinations</em>' reference list.
+   269	   * @see edu.pa22.Pa22Package#getGameState_Destinations()
+   270	   * @model
+   271	   * @generated
+   272	   */
+   273	  public EList<Position> getDestinations()
+   274	  {
+   275	    if (destinations == null)
+   276	    {
+   277	      destinations = new EObjectResolvingEList<Position>(Position.class, this, Pa22Package.GAME_STATE__DESTINATIONS);
+   278	    }
+   279	    return destinations;
+   280	  }
+   281	
+   282	  /**
+   283	   * Returns the value of the '<em><b>Current Transition</b></em>' containment reference.
+   284	   * <!-- begin-user-doc -->
+   285	   * <!-- end-user-doc -->
+   286	   * @return the value of the '<em>Current Transition</em>' containment reference.
+   287	   * @see #setCurrentTransition(GameStateTransition)
+   288	   * @see edu.pa22.Pa22Package#getGameState_CurrentTransition()
+   289	   * @model containment="true"
+   290	   * @generated
+   291	   */
+   292	  public GameStateTransition getCurrentTransition()
+   293	  {
+   294	    return currentTransition;
+   295	  }
+   296	
+   297	  /**
+   298	   * <!-- begin-user-doc -->
+   299	   * <!-- end-user-doc -->
+   300	   * @generated
+   301	   */
+   302	  public NotificationChain basicSetCurrentTransition(GameStateTransition newCurrentTransition, NotificationChain msgs)
+   303	  {
+   304	    GameStateTransition oldCurrentTransition = currentTransition;
+   305	    currentTransition = newCurrentTransition;
+   306	    if (eNotificationRequired())
+   307	    {
+   308	      ENotificationImpl notification = new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__CURRENT_TRANSITION, oldCurrentTransition, newCurrentTransition);
+   309	      if (msgs == null) msgs = notification; else msgs.add(notification);
+   310	    }
+   311	    return msgs;
+   312	  }
+   313	
+   314	  /**
+   315	   * Sets the value of the '{@link edu.pa22.GameState#getCurrentTransition <em>Current Transition</em>}' containment reference.
+   316	   * <!-- begin-user-doc -->
+   317	   * <!-- end-user-doc -->
+   318	   * @param newCurrentTransition the new value of the '<em>Current Transition</em>' containment reference.
+   319	   * @see #getCurrentTransition()
+   320	   * @generated
+   321	   */
+   322	  public void setCurrentTransition(GameStateTransition newCurrentTransition)
+   323	  {
+   324	    if (newCurrentTransition != currentTransition)
+   325	    {
+   326	      NotificationChain msgs = null;
+   327	      if (currentTransition != null)
+   328	        msgs = currentTransition.eInverseRemove(this, EOPPOSITE_FEATURE_BASE - Pa22Package.GAME_STATE__CURRENT_TRANSITION, null, msgs);
+   329	      if (newCurrentTransition != null)
+   330	        msgs = newCurrentTransition.eInverseAdd(this, EOPPOSITE_FEATURE_BASE - Pa22Package.GAME_STATE__CURRENT_TRANSITION, null, msgs);
+   331	      msgs = basicSetCurrentTransition(newCurrentTransition, msgs);
+   332	      if (msgs != null) msgs.dispatch();
+   333	    }
+   334	    else if (eNotificationRequired())
+   335	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__CURRENT_TRANSITION, newCurrentTransition, newCurrentTransition));
+   336	  }
+   337	
+   338	  /**
+   339	   * Returns the value of the '<em><b>History</b></em>' attribute.
+   340	   * <!-- begin-user-doc -->
+   341	   * <!-- end-user-doc -->
+   342	   * @return the value of the '<em>History</em>' attribute.
+   343	   * @see #setHistory(Stack)
+   344	   * @see edu.pa22.Pa22Package#getGameState_History()
+   345	   * @model dataType="edu.pa22.TransitionStack" transient="true"
+   346	   * @generated
+   347	   */
+   348	  public Stack<GameStateTransition> getHistory()
+   349	  {
+   350	    return history;
+   351	  }
+   352	
+   353	  /**
+   354	   * Sets the value of the '{@link edu.pa22.GameState#getHistory <em>History</em>}' attribute.
+   355	   * <!-- begin-user-doc -->
+   356	   * <!-- end-user-doc -->
+   357	   * @param newHistory the new value of the '<em>History</em>' attribute.
+   358	   * @see #getHistory()
+   359	   * @generated
+   360	   */
+   361	  public void setHistory(Stack<GameStateTransition> newHistory)
+   362	  {
+   363	    Stack<GameStateTransition> oldHistory = history;
+   364	    history = newHistory;
+   365	    if (eNotificationRequired())
+   366	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__HISTORY, oldHistory, history));
+   367	  }
+   368	
+   369	  /**
+   370	   * Returns the value of the '<em><b>Entities</b></em>' attribute.
+   371	   * <!-- begin-user-doc -->
+   372	   * <!-- end-user-doc -->
+   373	   * @return the value of the '<em>Entities</em>' attribute.
+   374	   * @see #setEntities(Map)
+   375	   * @see edu.pa22.Pa22Package#getGameState_Entities()
+   376	   * @model dataType="edu.pa22.EntityMap&lt;edu.pa22.Position, edu.pa22.Entity&gt;" transient="true"
+   377	   * @generated
+   378	   */
+   379	  public Map<Position, Entity> getEntities()
+   380	  {
+   381	    return entities;
+   382	  }
+   383	
+   384	  /**
+   385	   * Sets the value of the '{@link edu.pa22.GameState#getEntities <em>Entities</em>}' attribute.
+   386	   * <!-- begin-user-doc -->
+   387	   * <!-- end-user-doc -->
+   388	   * @param newEntities the new value of the '<em>Entities</em>' attribute.
+   389	   * @see #getEntities()
+   390	   * @generated
+   391	   */
+   392	  public void setEntities(Map<Position, Entity> newEntities)
+   393	  {
+   394	    Map<Position, Entity> oldEntities = entities;
+   395	    entities = newEntities;
+   396	    if (eNotificationRequired())
+   397	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__ENTITIES, oldEntities, entities));
+   398	  }
+   399	
+   400	  /**
+   401	   * <!-- begin-user-doc -->
+   402	   * <!-- end-user-doc -->
+   403	   * <!-- begin-model-doc -->
+   404	   * Summary: Moves an entity from one cell to another and records the transition.
+   405	   * Algorithm: Read entity=getEntity(from). Put entity at to. Put an Empty entity at from. Append the move from->to to currentTransition.
+   406	   * Related Features: entities, currentTransition, getEntity
+   407	   * Related Classes: Position, Entity, Empty, GameStateTransition
+   408	   * Input: from: non-null Position containing a non-Empty Entity; to: non-null Position containing Empty and distinct from from.
+   409	   * Output: None.
+   410	   * Pre-condition: state is initialized; from and to are in bounds and distinct; from contains a non-Empty Entity; to contains Empty.
+   411	   * Post-condition: The moved entity is at to; from contains Empty; currentTransition records from->to; no checkpoint is performed and history is unchanged.
+   412	   * <!-- end-model-doc -->
+   413	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   414	   * @generated NOT
+   415	   */
+   416	  public void move(final Position from, final Position to)
+   417	  {
+   418	    Entity entity = getEntity(from);
+   419	    getEntities().put(to, entity);
+   420	    getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
+   421	    getCurrentTransition().add(from, to);
+   422	  }
+   423	
+   424	  /**
+   425	   * <!-- begin-user-doc -->
+   426	   * <!-- end-user-doc -->
+   427	   * <!-- begin-model-doc -->
+   428	   * Summary: Records the currently accumulated transition as a checkpoint and starts a new transition.
+   429	   * Algorithm: If currentTransition contains at least one recorded move, push currentTransition onto history and replace currentTransition with a new empty GameStateTransition. If currentTransition is empty, do nothing.
+   430	   * Related Features: currentTransition, history
+   431	   * Related Classes: GameStateTransition
+   432	   * Input: None.
+   433	   * Output: None.
+   434	   * Pre-condition: state is initialized; history and currentTransition are non-null.
+   435	   * Post-condition: If currentTransition was non-empty, history gains one transition and currentTransition is empty; otherwise neither changes. Entity positions are unchanged.
+   436	   * <!-- end-model-doc -->
+   437	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   438	   * @generated NOT
+   439	   */
+   440	  public void checkpoint()
+   441	  {
+   442	    if (!getCurrentTransition().getMoves().isEmpty())
+   443	    {
+   444	      getHistory().push(getCurrentTransition());
+   445	      setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+   446	    }
+   447	  }
+   448	
+   449	  /**
+   450	   * <!-- begin-user-doc -->
+   451	   * <!-- end-user-doc -->
+   452	   * <!-- begin-model-doc -->
+   453	   * Summary: Atomically reverts pending moves and, when available, the most recent checkpointed transition.
+   454	   * Algorithm: First reverse and apply currentTransition to the entities, undoing all moves after the last checkpoint. If history is non-empty, pop its top transition, reverse and apply it to the entities, and decrement undoQuota by 1 when undoQuota>0 (leave -1 unchanged). If history is empty, do not pop or decrement. Finally reset currentTransition to an empty GameStateTransition. All inverse moves are applied in reverse chronological order so chained box/player moves remain consistent.
+   455	   * Related Features: entities, history, currentTransition, undoQuota
+   456	   * Related Classes: GameStateTransition, Position, Entity, Empty
+   457	   * Input: None.
+   458	   * Output: None.
+   459	   * Pre-condition: state is initialized; undoQuota != 0; history and currentTransition are non-null.
+   460	   * Post-condition: Pending moves and, if present, the latest checkpointed transition are fully reverted atomically; history is popped only when it was non-empty; currentTransition is empty; a finite positive undoQuota is decremented if and only if a checkpoint existed in history; unlimited quota (-1) is unchanged.
+   461	   * <!-- end-model-doc -->
+   462	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   463	   * @generated NOT
+   464	   */
+   465	  public void undo()
+   466	  {
+   467	    GameStateTransition reversedCurrent = getCurrentTransition().reverse();
+   468	    for (Map.Entry<Position, Position> entry : reversedCurrent.getMoves().entrySet())
+   469	    {
+   470	      Position from = entry.getKey();
+   471	      Position to = entry.getValue();
+   472	      Entity entity = getEntity(from);
+   473	      getEntities().put(to, entity);
+   474	      getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
+   475	    }
+   476	
+   477	    if (!getHistory().isEmpty())
+   478	    {
+   479	      GameStateTransition last = getHistory().pop();
+   480	      GameStateTransition reversedLast = last.reverse();
+   481	      for (Map.Entry<Position, Position> entry : reversedLast.getMoves().entrySet())
+   482	      {
+   483	        Position from = entry.getKey();
+   484	        Position to = entry.getValue();
+   485	        Entity entity = getEntity(from);
+   486	        getEntities().put(to, entity);
+   487	        getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
+   488	      }
+   489	      if (getUndoQuota() > 0)
+   490	      {
+   491	        setUndoQuota(getUndoQuota() - 1);
+   492	      }
+   493	    }
+   494	
+   495	    setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+   496	  }
+   497	
+   498	  /**
+   499	   * <!-- begin-user-doc -->
+   500	   * <!-- end-user-doc -->
+   501	   * <!-- begin-model-doc -->
+   502	   * Summary: Checks whether the game is won.
+   503	   * Algorithm: For each Position in destinations, obtain getEntity(position). If any entity is not a Box, return false. Return true after all destinations have been checked.
+   504	   * Related Features: destinations, getEntity
+   505	   * Related Classes: Position, Box, Entity
+   506	   * Input: None.
+   507	   * Output: boolean: true if every destination currently contains a Box, false otherwise.
+   508	   * Pre-condition: state is initialized; destinations is non-null.
+   509	   * Post-condition: Returns true exactly when every destination position is occupied by a Box, regardless of box owner.
+   510	   * <!-- end-model-doc -->
+   511	   * @model kind="operation"
+   512	   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   513	   * @generated NOT
+   514	   */
+   515	  public boolean isWin()
+   516	  {
+   517	    for (Position position : getDestinations())
+   518	    {
+   519	      if (!(getEntity(position) instanceof Box))
+   520	      {
+[0m
+[0m$ [0mcat -n src-gen/edu/pa22/GameStateTransition.java && echo "=== GameMap 200-360 ===" && cat -n src-gen/edu/pa22/GameMap.java | sed -n '200,360p' && echo "=== StringResources ===" && cat -n src-gen/edu/pa22/StringResources.java
+1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import java.util.Map;
+     7	
+     8	import org.eclipse.emf.common.notify.Notification;
+     9	
+    10	import org.eclipse.emf.ecore.EClass;
+    11	import org.eclipse.emf.ecore.EObject;
+    12	
+    13	import org.eclipse.emf.ecore.impl.ENotificationImpl;
+    14	import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+    15	
+    16	/**
+    17	 * <!-- begin-user-doc -->
+    18	 * A representation of the model object '<em><b>Game State Transition</b></em>'.
+    19	 * <!-- end-user-doc -->
+    20	 *
+    21	 * <p>
+    22	 * The following features are supported:
+    23	 * </p>
+    24	 * <ul>
+    25	 *   <li>{@link edu.pa22.GameStateTransition#getMoves <em>Moves</em>}</li>
+    26	 * </ul>
+    27	 *
+    28	 * @see edu.pa22.Pa22Package#getGameStateTransition()
+    29	 * @model kind="class"
+    30	 * @generated
+    31	 */
+    32	public class GameStateTransition extends MinimalEObjectImpl.Container implements EObject
+    33	{
+    34	  /**
+    35	   * The cached value of the '{@link #getMoves() <em>Moves</em>}' attribute.
+    36	   * <!-- begin-user-doc -->
+    37	   * <!-- end-user-doc -->
+    38	   * @see #getMoves()
+    39	   * @generated
+    40	   * @ordered
+    41	   */
+    42	  protected Map<Position, Position> moves;
+    43	
+    44	  /**
+    45	   * <!-- begin-user-doc -->
+    46	   * <!-- end-user-doc -->
+    47	   * @generated
+    48	   */
+    49	  protected GameStateTransition()
+    50	  {
+    51	    super();
+    52	  }
+    53	
+    54	  /**
+    55	   * <!-- begin-user-doc -->
+    56	   * <!-- end-user-doc -->
+    57	   * @generated
+    58	   */
+    59	  @Override
+    60	  protected EClass eStaticClass()
+    61	  {
+    62	    return Pa22Package.Literals.GAME_STATE_TRANSITION;
+    63	  }
+    64	
+    65	  /**
+    66	   * Returns the value of the '<em><b>Moves</b></em>' attribute.
+    67	   * <!-- begin-user-doc -->
+    68	   * <!-- end-user-doc -->
+    69	   * @return the value of the '<em>Moves</em>' attribute.
+    70	   * @see #setMoves(Map)
+    71	   * @see edu.pa22.Pa22Package#getGameStateTransition_Moves()
+    72	   * @model dataType="edu.pa22.PositionMap&lt;edu.pa22.Position, edu.pa22.Position&gt;" transient="true"
+    73	   * @generated
+    74	   */
+    75	  public Map<Position, Position> getMoves()
+    76	  {
+    77	    return moves;
+    78	  }
+    79	
+    80	  /**
+    81	   * Sets the value of the '{@link edu.pa22.GameStateTransition#getMoves <em>Moves</em>}' attribute.
+    82	   * <!-- begin-user-doc -->
+    83	   * <!-- end-user-doc -->
+    84	   * @param newMoves the new value of the '<em>Moves</em>' attribute.
+    85	   * @see #getMoves()
+    86	   * @generated
+    87	   */
+    88	  public void setMoves(Map<Position, Position> newMoves)
+    89	  {
+    90	    Map<Position, Position> oldMoves = moves;
+    91	    moves = newMoves;
+    92	    if (eNotificationRequired())
+    93	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE_TRANSITION__MOVES, oldMoves, moves));
+    94	  }
+    95	
+    96	  /**
+    97	   * <!-- begin-user-doc -->
+    98	   * <!-- end-user-doc -->
+    99	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   100	   * @generated
+   101	   */
+   102	  public void add(final Position from, final Position to)
+   103	  {
+   104	    java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
+   105	            if (movesMap == null) {
+   106	                movesMap = new java.util.HashMap<>();
+   107	                this.setMoves(movesMap);
+   108	            }
+   109	    
+   110	            final edu.pa22.Position key = movesMap.entrySet().stream()
+   111	                    .filter(e -> e.getValue().equals(from))
+   112	                    .map(java.util.Map.Entry::getKey)
+   113	                    .findFirst().orElse(from);
+   114	            
+   115	            movesMap.put(key, to);
+   116	  }
+   117	
+   118	  /**
+   119	   * <!-- begin-user-doc -->
+   120	   * <!-- end-user-doc -->
+   121	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   122	   * @generated
+   123	   */
+   124	  public GameStateTransition reverse()
+   125	  {
+   126	    java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
+   127	            if (movesMap == null) {
+   128	                movesMap = new java.util.HashMap<>();
+   129	            }
+   130	    
+   131	            final java.util.Map<edu.pa22.Position, edu.pa22.Position> reversedMoves = movesMap.entrySet().stream()
+   132	                    .collect(java.util.stream.Collectors.toMap(
+   133	                            java.util.Map.Entry::getValue, 
+   134	                            java.util.Map.Entry::getKey
+   135	                    ));
+   136	    
+   137	            edu.pa22.GameStateTransition reversedTransition = edu.pa22.Pa22Factory.eINSTANCE.createGameStateTransition();
+   138	            reversedTransition.setMoves(reversedMoves);
+   139	            
+   140	            return reversedTransition;
+   141	  }
+   142	
+   143	  /**
+   144	   * <!-- begin-user-doc -->
+   145	   * <!-- end-user-doc -->
+   146	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   147	   * @generated
+   148	   */
+   149	  public String toString()
+   150	  {
+   151	    return "GameStateTransition(moves=" + moves + ")";
+   152	  }
+   153	
+   154	  /**
+   155	   * <!-- begin-user-doc -->
+   156	   * <!-- end-user-doc -->
+   157	   * @generated
+   158	   */
+   159	  @Override
+   160	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   161	  {
+   162	    switch (featureID)
+   163	    {
+   164	      case Pa22Package.GAME_STATE_TRANSITION__MOVES:
+   165	        return getMoves();
+   166	    }
+   167	    return super.eGet(featureID, resolve, coreType);
+   168	  }
+   169	
+   170	  /**
+   171	   * <!-- begin-user-doc -->
+   172	   * <!-- end-user-doc -->
+   173	   * @generated
+   174	   */
+   175	  @SuppressWarnings("unchecked")
+   176	  @Override
+   177	  public void eSet(int featureID, Object newValue)
+   178	  {
+   179	    switch (featureID)
+   180	    {
+   181	      case Pa22Package.GAME_STATE_TRANSITION__MOVES:
+   182	        setMoves((Map<Position, Position>)newValue);
+   183	        return;
+   184	    }
+   185	    super.eSet(featureID, newValue);
+   186	  }
+   187	
+   188	  /**
+   189	   * <!-- begin-user-doc -->
+   190	   * <!-- end-user-doc -->
+   191	   * @generated
+   192	   */
+   193	  @Override
+   194	  public void eUnset(int featureID)
+   195	  {
+   196	    switch (featureID)
+   197	    {
+   198	      case Pa22Package.GAME_STATE_TRANSITION__MOVES:
+   199	        setMoves((Map<Position, Position>)null);
+   200	        return;
+   201	    }
+   202	    super.eUnset(featureID);
+   203	  }
+   204	
+   205	  /**
+   206	   * <!-- begin-user-doc -->
+   207	   * <!-- end-user-doc -->
+   208	   * @generated
+   209	   */
+   210	  @Override
+   211	  public boolean eIsSet(int featureID)
+   212	  {
+   213	    switch (featureID)
+   214	    {
+   215	      case Pa22Package.GAME_STATE_TRANSITION__MOVES:
+   216	        return moves != null;
+   217	    }
+   218	    return super.eIsSet(featureID);
+   219	  }
+   220	
+   221	} // GameStateTransition
+=== GameMap 200-360 ===
+   200	  {
+   201	    int oldMaxHeight = maxHeight;
+   202	    maxHeight = newMaxHeight;
+   203	    if (eNotificationRequired())
+   204	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_MAP__MAX_HEIGHT, oldMaxHeight, maxHeight));
+   205	  }
+   206	
+   207	  /**
+   208	   * Returns the value of the '<em><b>Undo Limit</b></em>' attribute.
+   209	   * <!-- begin-user-doc -->
+   210	   * <!-- end-user-doc -->
+   211	   * @return the value of the '<em>Undo Limit</em>' attribute.
+   212	   * @see #setUndoLimit(int)
+   213	   * @see edu.pa22.Pa22Package#getGameMap_UndoLimit()
+   214	   * @model
+   215	   * @generated
+   216	   */
+   217	  public int getUndoLimit()
+   218	  {
+   219	    return undoLimit;
+   220	  }
+   221	
+   222	  /**
+   223	   * Sets the value of the '{@link edu.pa22.GameMap#getUndoLimit <em>Undo Limit</em>}' attribute.
+   224	   * <!-- begin-user-doc -->
+   225	   * <!-- end-user-doc -->
+   226	   * @param newUndoLimit the new value of the '<em>Undo Limit</em>' attribute.
+   227	   * @see #getUndoLimit()
+   228	   * @generated
+   229	   */
+   230	  public void setUndoLimit(int newUndoLimit)
+   231	  {
+   232	    int oldUndoLimit = undoLimit;
+   233	    undoLimit = newUndoLimit;
+   234	    if (eNotificationRequired())
+   235	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_MAP__UNDO_LIMIT, oldUndoLimit, undoLimit));
+   236	  }
+   237	
+   238	  /**
+   239	   * Returns the value of the '<em><b>Destinations</b></em>' reference list.
+   240	   * The list contents are of type {@link edu.pa22.Position}.
+   241	   * <!-- begin-user-doc -->
+   242	   * <!-- end-user-doc -->
+   243	   * @return the value of the '<em>Destinations</em>' reference list.
+   244	   * @see edu.pa22.Pa22Package#getGameMap_Destinations()
+   245	   * @model
+   246	   * @generated
+   247	   */
+   248	  public EList<Position> getDestinations()
+   249	  {
+   250	    if (destinations == null)
+   251	    {
+   252	      destinations = new EObjectResolvingEList<Position>(Position.class, this, Pa22Package.GAME_MAP__DESTINATIONS);
+   253	    }
+   254	    return destinations;
+   255	  }
+   256	
+   257	  /**
+   258	   * Returns the value of the '<em><b>Map</b></em>' attribute.
+   259	   * <!-- begin-user-doc -->
+   260	   * <!-- end-user-doc -->
+   261	   * @return the value of the '<em>Map</em>' attribute.
+   262	   * @see #setMap(Map)
+   263	   * @see edu.pa22.Pa22Package#getGameMap_Map()
+   264	   * @model dataType="edu.pa22.EntityMap&lt;edu.pa22.Position, edu.pa22.Entity&gt;" transient="true"
+   265	   * @generated
+   266	   */
+   267	  public Map<Position, Entity> getMap()
+   268	  {
+   269	    return map;
+   270	  }
+   271	
+   272	  /**
+   273	   * Sets the value of the '{@link edu.pa22.GameMap#getMap <em>Map</em>}' attribute.
+   274	   * <!-- begin-user-doc -->
+   275	   * <!-- end-user-doc -->
+   276	   * @param newMap the new value of the '<em>Map</em>' attribute.
+   277	   * @see #getMap()
+   278	   * @generated
+   279	   */
+   280	  public void setMap(Map<Position, Entity> newMap)
+   281	  {
+   282	    Map<Position, Entity> oldMap = map;
+   283	    map = newMap;
+   284	    if (eNotificationRequired())
+   285	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_MAP__MAP, oldMap, map));
+   286	  }
+   287	
+   288	  /**
+   289	   * <!-- begin-user-doc -->
+   290	   * <!-- end-user-doc -->
+   291	   * <!-- begin-model-doc -->
+   292	   * Summary: Collects the distinct IDs of all Player entities present on the map.
+   293	   * Algorithm: Scan all valid map cells (0<=x<maxWidth, 0<=y<maxHeight). Whenever the entity at a cell is a Player, add its id to the result if not already present. Return the resulting list.
+   294	   * Related Features: map, maxWidth, maxHeight
+   295	   * Related Classes: Player, Entity, Position
+   296	   * Input: None.
+   297	   * Output: List<Integer>: distinct player IDs in the range 0..25; empty if no Player exists; order is not semantically significant.
+   298	   * Pre-condition: map is initialized.
+   299	   * Post-condition: The returned list contains every and only distinct Player.id values present on the map, with no duplicates.
+   300	   * <!-- end-model-doc -->
+   301	   * @model kind="operation"
+   302	   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   303	   * @generated NOT
+   304	   */
+   305	  public EList<Integer> getPlayerIds()
+   306	  {
+   307	    EList<Integer> playerIds = new BasicEList<Integer>();
+   308	
+   309	    for (Map.Entry<Position, Entity> entry : getMap().entrySet())
+   310	    {
+   311	      Position position = entry.getKey();
+   312	      if (position == null)
+   313	      {
+   314	        continue;
+   315	      }
+   316	
+   317	      int x = position.getX();
+   318	      int y = position.getY();
+   319	      if (x < 0 || x >= getMaxWidth() || y < 0 || y >= getMaxHeight())
+   320	      {
+   321	        continue;
+   322	      }
+   323	
+   324	      Entity entity = entry.getValue();
+   325	      if (entity instanceof Player)
+   326	      {
+   327	        int id = ((Player) entity).getId();
+   328	        if (!playerIds.contains(id))
+   329	        {
+   330	          playerIds.add(id);
+   331	        }
+   332	      }
+   333	    }
+   334	
+   335	    return playerIds;
+   336	  }
+   337	
+   338	  /**
+   339	   * <!-- begin-user-doc -->
+   340	   * <!-- end-user-doc -->
+   341	   * <!-- begin-model-doc -->
+   342	   * Summary: Places an entity at a map position or clears the position when entity is null.
+   343	   * Algorithm: If position is within the map bounds, assign map[position]=entity.
+   344	   * Related Features: map, maxWidth, maxHeight
+   345	   * Related Classes: Position, Entity
+   346	   * Input: position: non-null Position with 0<=x<maxWidth and 0<=y<maxHeight; entity: Entity or null (null clears the cell).
+   347	   * Output: None.
+   348	   * Pre-condition: map is initialized; position is non-null and within bounds.
+   349	   * Post-condition: The map cell at position contains exactly entity; if entity is null, the cell is absent/cleared.
+   350	   * <!-- end-model-doc -->
+   351	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   352	   * @generated NOT
+   353	   */
+   354	  public void putEntity(final Position position, final Entity entity)
+   355	  {
+   356	    if (position == null)
+   357	    {
+   358	      return;
+   359	    }
+   360	
+=== StringResources ===
+     1	package edu.pa22;
+     2	
+     3	@SuppressWarnings("MissingJavadoc")
+     4	public class StringResources {
+     5	
+     6	    public static final String GAME_READY_MESSAGE = "Sokoban game is ready.";
+     7	    public static final String INVALID_INPUT_MESSAGE = "Invalid Input.";
+     8	
+     9	
+    10	    public static final String UNDO_QUOTA_TEMPLATE = "Undo Quota: %s";
+    11	    public static final String UNDO_QUOTA_UNLIMITED = "Unlimited";
+    12	    public static final String UNDO_QUOTA_RUN_OUT = "You have run out of your undo quota.";
+    13	
+    14	    public static final String PLAYER_NOT_FOUND = "Player not found.";
+    15	
+    16	    public static final String GAME_EXIT_MESSAGE = "Game exits.";
+    17	    public static final String WIN_MESSAGE = "You win.";
+    18	
+    19	    public static final String EXIT_COMMAND_TEXT = "exit";
+    20	}
+[0m
+[0m$ [0msed -n '515,640p' src-gen/edu/pa22/GameState.java && echo "=== 100-200 ===" && sed -n '1,200p' src-gen/edu/pa22/GameState.java | grep -n "getEntity\|getPlayerPosition\|getAllPlayer\|class GameState\|destinations\|entities\|undoQuota" 
+public boolean isWin()
+  {
+    for (Position position : getDestinations())
+    {
+      if (!(getEntity(position) instanceof Box))
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Finds the position of the Player with the specified ID.
+   * Algorithm: Scan all board cells. If a cell contains a Player whose id equals the requested id, return that cell's Position. If no match exists, return null.
+   * Related Features: entities, boardWidth, boardHeight
+   * Related Classes: Player, Position, Entity
+   * Input: id: integer player ID; expected range 0..25. Values outside the range are treated as not found.
+   * Output: Position or null: the matching player's position, or null if no such Player exists.
+   * Pre-condition: state is initialized.
+   * Post-condition: Returns the position of the Player with the given ID if present; otherwise returns null.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public Position getPlayerPositionById(final int id)
+  {
+    if (id < 0 || id > 25)
+    {
+      return null;
+    }
+
+    for (int y = 0; y < getBoardHeight(); y++)
+    {
+      for (int x = 0; x < getBoardWidth(); x++)
+      {
+        Position position = Pa22Factory.eINSTANCE.createPosition();
+        position.setX(x);
+        position.setY(y);
+        Entity entity = getEntity(position);
+        if (entity instanceof Player)
+        {
+          Player player = (Player) entity;
+          if (player.getId() == id)
+          {
+            return position;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the positions of all Player entities on the board.
+   * Algorithm: Scan cells in row-major order (y from 0 to boardHeight-1, x from 0 to boardWidth-1). For each cell whose entity is a Player, append its Position to the result.
+   * Related Features: entities, boardWidth, boardHeight
+   * Related Classes: Player, Position, Entity
+   * Input: None.
+   * Output: List<Position>: all player positions in row-major order; non-empty for a valid game state because at least one Player is required.
+   * Pre-condition: state is initialized.
+   * Post-condition: The list contains exactly one Position for each Player entity currently on the board; for a valid game state it contains at least one Position.
+   * <!-- end-model-doc -->
+   * @model kind="operation"
+   *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public EList<Position> getAllPlayerPositions()
+  {
+    EList<Position> result = new BasicEList<Position>();
+    for (int y = 0; y < getBoardHeight(); y++)
+    {
+      for (int x = 0; x < getBoardWidth(); x++)
+      {
+        Position position = Pa22Factory.eINSTANCE.createPosition();
+        position.setX(x);
+        position.setY(y);
+        if (getEntity(position) instanceof Player)
+        {
+          result.add(position);
+        }
+      }
+    }
+    return result;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+   * <!-- end-user-doc -->
+   * <!-- begin-model-doc -->
+   * Summary: Returns the entity at a given board position.
+   * Algorithm: If position is within 0<=x<boardWidth and 0<=y<boardHeight, return entities[position]; otherwise return null.
+   * Related Features: entities, boardWidth, boardHeight
+   * Related Classes: Position, Entity
+   * Input: position: non-null Position with integer coordinates.
+   * Output: Entity or null: the entity at the position if in bounds and present; null if out of bounds or absent. Empty is returned for an empty cell and is distinct from null.
+   * Pre-condition: state is initialized; position is non-null.
+   * Post-condition: Returns the stored entity exactly when position is in bounds and occupied; otherwise returns null.
+   * <!-- end-model-doc -->
+   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+   * @generated NOT
+   */
+  public Entity getEntity(final Position position)
+  {
+    if (position == null)
+    {
+      return null;
+    }
+
+    int x = position.getX();
+    int y = position.getY();
+    if (x >= 0 && x < getBoardWidth() && y >= 0 && y < getBoardHeight())
+    {
+      return getEntities().get(position);
+    }
+    return null;
+  }
+
+  /**
+   * <!-- begin-user-doc -->
+=== 100-200 ===
+47:public class GameState extends MinimalEObjectImpl.Container implements EObject
+67:  protected int undoQuota = UNDO_QUOTA_EDEFAULT;
+117:  protected EList<Position> destinations;
+147:  protected Map<Position, Entity> entities;
+182:    return undoQuota;
+195:    int oldUndoQuota = undoQuota;
+196:    undoQuota = newUndoQuota;
+198:      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.GAME_STATE__UNDO_QUOTA, oldUndoQuota, undoQuota));
+[0m
+[0m$ [0mgrep -n "public\|@generated NOT\|@model" src-gen/edu/pa22/GameState.java | sed -n '1,200p'
+44: * @model kind="class"
+47:public class GameState extends MinimalEObjectImpl.Container implements EObject
+177:   * @model
+180:  public int getUndoQuota()
+193:  public void setUndoQuota(int newUndoQuota)
+208:   * @model
+211:  public int getBoardWidth()
+224:  public void setBoardWidth(int newBoardWidth)
+239:   * @model
+242:  public int getBoardHeight()
+255:  public void setBoardHeight(int newBoardHeight)
+270:   * @model
+273:  public EList<Position> getDestinations()
+289:   * @model containment="true"
+292:  public GameStateTransition getCurrentTransition()
+302:  public NotificationChain basicSetCurrentTransition(GameStateTransition newCurrentTransition, NotificationChain msgs)
+322:  public void setCurrentTransition(GameStateTransition newCurrentTransition)
+345:   * @model dataType="edu.pa22.TransitionStack" transient="true"
+348:  public Stack<GameStateTransition> getHistory()
+361:  public void setHistory(Stack<GameStateTransition> newHistory)
+376:   * @model dataType="edu.pa22.EntityMap&lt;edu.pa22.Position, edu.pa22.Entity&gt;" transient="true"
+379:  public Map<Position, Entity> getEntities()
+392:  public void setEntities(Map<Position, Entity> newEntities)
+413:   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+414:   * @generated NOT
+416:  public void move(final Position from, final Position to)
+437:   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+438:   * @generated NOT
+440:  public void checkpoint()
+462:   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+463:   * @generated NOT
+465:  public void undo()
+511:   * @model kind="operation"
+513:   * @generated NOT
+515:  public boolean isWin()
+540:   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+541:   * @generated NOT
+543:  public Position getPlayerPositionById(final int id)
+584:   * @model kind="operation"
+586:   * @generated NOT
+588:  public EList<Position> getAllPlayerPositions()
+620:   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+621:   * @generated NOT
+623:  public Entity getEntity(final Position position)
+645:  public NotificationChain eInverseRemove(InternalEObject otherEnd, int featureID, NotificationChain msgs)
+661:  public Object eGet(int featureID, boolean resolve, boolean coreType)
+690:  public void eSet(int featureID, Object newValue)
+726:  public void eUnset(int featureID)
+761:  public boolean eIsSet(int featureID)
+789:  public String toString()
+[0m
+[0m$ [0mcat -n src-gen/edu/pa22/Position.java | sed -n '1,220p' && echo "=== TerminalInputEngine ===" && grep -n "fetchAction" -A90 src-gen/edu/pa22/TerminalInputEngine.java
+1	/**
+     2	 * generated by Enhanced EcoreGen
+     3	 */
+     4	package edu.pa22;
+     5	
+     6	import org.eclipse.emf.common.notify.Notification;
+     7	
+     8	import org.eclipse.emf.ecore.EClass;
+     9	import org.eclipse.emf.ecore.EObject;
+    10	
+    11	import org.eclipse.emf.ecore.impl.ENotificationImpl;
+    12	import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+    13	
+    14	/**
+    15	 * <!-- begin-user-doc -->
+    16	 * A representation of the model object '<em><b>Position</b></em>'.
+    17	 * <!-- end-user-doc -->
+    18	 *
+    19	 * <p>
+    20	 * The following features are supported:
+    21	 * </p>
+    22	 * <ul>
+    23	 *   <li>{@link edu.pa22.Position#getX <em>X</em>}</li>
+    24	 *   <li>{@link edu.pa22.Position#getY <em>Y</em>}</li>
+    25	 * </ul>
+    26	 *
+    27	 * @see edu.pa22.Pa22Package#getPosition()
+    28	 * @model kind="class"
+    29	 * @generated
+    30	 */
+    31	public class Position extends MinimalEObjectImpl.Container implements EObject
+    32	{
+    33	  /**
+    34	   * The default value of the '{@link #getX() <em>X</em>}' attribute.
+    35	   * <!-- begin-user-doc -->
+    36	   * <!-- end-user-doc -->
+    37	   * @see #getX()
+    38	   * @generated
+    39	   * @ordered
+    40	   */
+    41	  protected static final int X_EDEFAULT = 0;
+    42	
+    43	  /**
+    44	   * The cached value of the '{@link #getX() <em>X</em>}' attribute.
+    45	   * <!-- begin-user-doc -->
+    46	   * <!-- end-user-doc -->
+    47	   * @see #getX()
+    48	   * @generated
+    49	   * @ordered
+    50	   */
+    51	  protected int x = X_EDEFAULT;
+    52	
+    53	  /**
+    54	   * The default value of the '{@link #getY() <em>Y</em>}' attribute.
+    55	   * <!-- begin-user-doc -->
+    56	   * <!-- end-user-doc -->
+    57	   * @see #getY()
+    58	   * @generated
+    59	   * @ordered
+    60	   */
+    61	  protected static final int Y_EDEFAULT = 0;
+    62	
+    63	  /**
+    64	   * The cached value of the '{@link #getY() <em>Y</em>}' attribute.
+    65	   * <!-- begin-user-doc -->
+    66	   * <!-- end-user-doc -->
+    67	   * @see #getY()
+    68	   * @generated
+    69	   * @ordered
+    70	   */
+    71	  protected int y = Y_EDEFAULT;
+    72	
+    73	  /**
+    74	   * <!-- begin-user-doc -->
+    75	   * <!-- end-user-doc -->
+    76	   * @generated
+    77	   */
+    78	  protected Position()
+    79	  {
+    80	    super();
+    81	  }
+    82	
+    83	  /**
+    84	   * <!-- begin-user-doc -->
+    85	   * <!-- end-user-doc -->
+    86	   * @generated
+    87	   */
+    88	  @Override
+    89	  protected EClass eStaticClass()
+    90	  {
+    91	    return Pa22Package.Literals.POSITION;
+    92	  }
+    93	
+    94	  /**
+    95	   * Returns the value of the '<em><b>X</b></em>' attribute.
+    96	   * <!-- begin-user-doc -->
+    97	   * <!-- end-user-doc -->
+    98	   * @return the value of the '<em>X</em>' attribute.
+    99	   * @see #setX(int)
+   100	   * @see edu.pa22.Pa22Package#getPosition_X()
+   101	   * @model
+   102	   * @generated
+   103	   */
+   104	  public int getX()
+   105	  {
+   106	    return x;
+   107	  }
+   108	
+   109	  /**
+   110	   * Sets the value of the '{@link edu.pa22.Position#getX <em>X</em>}' attribute.
+   111	   * <!-- begin-user-doc -->
+   112	   * <!-- end-user-doc -->
+   113	   * @param newX the new value of the '<em>X</em>' attribute.
+   114	   * @see #getX()
+   115	   * @generated
+   116	   */
+   117	  public void setX(int newX)
+   118	  {
+   119	    int oldX = x;
+   120	    x = newX;
+   121	    if (eNotificationRequired())
+   122	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.POSITION__X, oldX, x));
+   123	  }
+   124	
+   125	  /**
+   126	   * Returns the value of the '<em><b>Y</b></em>' attribute.
+   127	   * <!-- begin-user-doc -->
+   128	   * <!-- end-user-doc -->
+   129	   * @return the value of the '<em>Y</em>' attribute.
+   130	   * @see #setY(int)
+   131	   * @see edu.pa22.Pa22Package#getPosition_Y()
+   132	   * @model
+   133	   * @generated
+   134	   */
+   135	  public int getY()
+   136	  {
+   137	    return y;
+   138	  }
+   139	
+   140	  /**
+   141	   * Sets the value of the '{@link edu.pa22.Position#getY <em>Y</em>}' attribute.
+   142	   * <!-- begin-user-doc -->
+   143	   * <!-- end-user-doc -->
+   144	   * @param newY the new value of the '<em>Y</em>' attribute.
+   145	   * @see #getY()
+   146	   * @generated
+   147	   */
+   148	  public void setY(int newY)
+   149	  {
+   150	    int oldY = y;
+   151	    y = newY;
+   152	    if (eNotificationRequired())
+   153	      eNotify(new ENotificationImpl(this, Notification.SET, Pa22Package.POSITION__Y, oldY, y));
+   154	  }
+   155	
+   156	  /**
+   157	   * <!-- begin-user-doc -->
+   158	   * <!-- end-user-doc -->
+   159	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   160	   * @generated
+   161	   */
+   162	  public boolean equals(final Object o)
+   163	  {
+   164	    if (this == o) return true;
+   165	            // Use instanceof to check whether the object implements this EMF interface
+   166	            if (!(o instanceof Position)) return false;
+   167	           Position position = (Position) o;
+   168	            // Call EMF auto-generated getter methods
+   169	            return this.getX() == position.getX() && this.getY() == position.getY();
+   170	  }
+   171	
+   172	  /**
+   173	   * <!-- begin-user-doc -->
+   174	   * <!-- end-user-doc -->
+   175	   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+   176	   * @generated
+   177	   */
+   178	  public int hashCode()
+   179	  {
+   180	    return java.util.Objects.hash(this.getX(), this.getY());
+   181	  }
+   182	
+   183	  /**
+   184	   * <!-- begin-user-doc -->
+   185	   * <!-- end-user-doc -->
+   186	   * @generated
+   187	   */
+   188	  @Override
+   189	  public Object eGet(int featureID, boolean resolve, boolean coreType)
+   190	  {
+   191	    switch (featureID)
+   192	    {
+   193	      case Pa22Package.POSITION__X:
+   194	        return getX();
+   195	      case Pa22Package.POSITION__Y:
+   196	        return getY();
+   197	    }
+   198	    return super.eGet(featureID, resolve, coreType);
+   199	  }
+   200	
+   201	  /**
+   202	   * <!-- begin-user-doc -->
+   203	   * <!-- end-user-doc -->
+   204	   * @generated
+   205	   */
+   206	  @Override
+   207	  public void eSet(int featureID, Object newValue)
+   208	  {
+   209	    switch (featureID)
+   210	    {
+   211	      case Pa22Package.POSITION__X:
+   212	        setX((Integer)newValue);
+   213	        return;
+   214	      case Pa22Package.POSITION__Y:
+   215	        setY((Integer)newValue);
+   216	        return;
+   217	    }
+   218	    super.eSet(featureID, newValue);
+   219	  }
+   220	
+=== TerminalInputEngine ===
+120:  public Action fetchAction()
+121-  {
+122-    String line = getTerminalScanner().nextLine();
+123-    Action action;
+124-
+125-    if (line.equalsIgnoreCase("w") || line.equalsIgnoreCase("k"))
+126-    {
+127-      action = Pa22Factory.eINSTANCE.createUp();
+128-      action.setInitiator(line.equalsIgnoreCase("w") ? 0 : 1);
+129-    }
+130-    else if (line.equalsIgnoreCase("a") || line.equalsIgnoreCase("h"))
+131-    {
+132-      action = Pa22Factory.eINSTANCE.createLeft();
+133-      action.setInitiator(line.equalsIgnoreCase("a") ? 0 : 1);
+134-    }
+135-    else if (line.equalsIgnoreCase("s") || line.equalsIgnoreCase("j"))
+136-    {
+137-      action = Pa22Factory.eINSTANCE.createDown();
+138-      action.setInitiator(line.equalsIgnoreCase("s") ? 0 : 1);
+139-    }
+140-    else if (line.equalsIgnoreCase("d") || line.equalsIgnoreCase("l"))
+141-    {
+142-      action = Pa22Factory.eINSTANCE.createRight();
+143-      action.setInitiator(line.equalsIgnoreCase("d") ? 0 : 1);
+144-    }
+145-    else if (line.equalsIgnoreCase("r") || line.equalsIgnoreCase("u"))
+146-    {
+147-      action = Pa22Factory.eINSTANCE.createUndo();
+148-      action.setInitiator(line.equalsIgnoreCase("r") ? 0 : 1);
+149-    }
+150-    else if (line.equalsIgnoreCase(StringResources.EXIT_COMMAND_TEXT))
+151-    {
+152-      action = Pa22Factory.eINSTANCE.createExit();
+153-      action.setInitiator(-1);
+154-    }
+155-    else
+156-    {
+157-      InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
+158-      invalidInput.setInitiator(-1);
+159-      invalidInput.setMessage(StringResources.INVALID_INPUT_MESSAGE);
+160-      action = invalidInput;
+161-    }
+162-
+163-    return action;
+164-  }
+165-
+166-  /**
+167-   * <!-- begin-user-doc -->
+168-   * <!-- end-user-doc -->
+169-   * @generated
+170-   */
+171-  @Override
+172-  public Object eGet(int featureID, boolean resolve, boolean coreType)
+173-  {
+174-    switch (featureID)
+175-    {
+176-      case Pa22Package.TERMINAL_INPUT_ENGINE__TERMINAL_SCANNER:
+177-        return getTerminalScanner();
+178-    }
+179-    return super.eGet(featureID, resolve, coreType);
+180-  }
+181-
+182-  /**
+183-   * <!-- begin-user-doc -->
+184-   * <!-- end-user-doc -->
+185-   * @generated
+186-   */
+187-  @Override
+188-  public void eSet(int featureID, Object newValue)
+189-  {
+190-    switch (featureID)
+191-    {
+192-      case Pa22Package.TERMINAL_INPUT_ENGINE__TERMINAL_SCANNER:
+193-        setTerminalScanner((Scanner)newValue);
+194-        return;
+195-    }
+196-    super.eSet(featureID, newValue);
+197-  }
+198-
+199-  /**
+200-   * <!-- begin-user-doc -->
+201-   * <!-- end-user-doc -->
+202-   * @generated
+203-   */
+204-  @Override
+205-  public void eUnset(int featureID)
+206-  {
+207-    switch (featureID)
+208-    {
+209-      case Pa22Package.TERMINAL_INPUT_ENGINE__TERMINAL_SCANNER:
+210-        setTerminalScanner(TERMINAL_SCANNER_EDEFAULT);
+[0m
+[0m$ [0mfor f in test/edu/pa22/MovePushWinTest.java test/edu/pa22/ActionValidationTest.java; do echo ===$f===; cat -n "$f"; done
+===test/edu/pa22/MovePushWinTest.java===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.util.HashMap;
+     6	import java.util.Stack;
+     7	
+     8	import org.junit.jupiter.api.Test;
+     9	
+    10	class MovePushWinTest
+    11	{
+    12	  private static Position pos(final int x, final int y)
+    13	  {
+    14	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    15	    p.setX(x);
+    16	    p.setY(y);
+    17	    return p;
+    18	  }
+    19	
+    20	  private static GameState stateFrom(final String mapText)
+    21	  {
+    22	    final GameMap map = Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap(mapText);
+    23	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    24	    state.setUndoQuota(map.getUndoLimit());
+    25	    state.setBoardWidth(map.getMaxWidth());
+    26	    state.setBoardHeight(map.getMaxHeight());
+    27	    state.getDestinations().addAll(map.getDestinations());
+    28	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    29	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    30	    state.setHistory(new Stack<GameStateTransition>());
+    31	    return state;
+    32	  }
+    33	
+    34	  private static TerminalSokobanGame gameFor(final GameState state)
+    35	  {
+    36	    final TerminalSokobanGame game = Pa22Factory.eINSTANCE.createTerminalSokobanGame();
+    37	    game.setState(state);
+    38	    return game;
+    39	  }
+    40	
+    41	  private static Action right(final int initiator)
+    42	  {
+    43	    final Action action = Pa22Factory.eINSTANCE.createRight();
+    44	    action.setInitiator(initiator);
+    45	    return action;
+    46	  }
+    47	
+    48	  private static boolean transitionEmpty(final GameStateTransition transition)
+    49	  {
+    50	    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+    51	  }
+    52	
+    53	  @Test
+    54	  void moveDirectionsComputeNextPositionsWithoutBoundaryCheck()
+    55	  {
+    56	    final Position origin = pos(3, 4);
+    57	    assertEquals(pos(3, 3), Pa22Factory.eINSTANCE.createUp().nextPosition(origin));
+    58	    assertEquals(pos(3, 5), Pa22Factory.eINSTANCE.createDown().nextPosition(origin));
+    59	    assertEquals(pos(2, 4), Pa22Factory.eINSTANCE.createLeft().nextPosition(origin));
+    60	    assertEquals(pos(4, 4), Pa22Factory.eINSTANCE.createRight().nextPosition(origin));
+    61	
+    62	    final Position corner = pos(0, 0);
+    63	    assertEquals(pos(0, -1), Pa22Factory.eINSTANCE.createUp().nextPosition(corner));
+    64	    assertEquals(pos(-1, 0), Pa22Factory.eINSTANCE.createLeft().nextPosition(corner));
+    65	  }
+    66	
+    67	  @Test
+    68	  void plainStepThenPushWinsAndRecordsCheckpoint()
+    69	  {
+    70	    final GameState state = stateFrom("2\n#######\n#A.a@.#\n#######\n");
+    71	    final TerminalSokobanGame game = gameFor(state);
+    72	
+    73	    final Action step = right(0);
+    74	    final ActionResult stepResult = game.processAction(step);
+    75	    assertTrue(stepResult instanceof Success);
+    76	    assertSame(step, stepResult.getAction());
+    77	
+    78	    assertTrue(state.getEntity(pos(2, 1)) instanceof Player);
+    79	    assertEquals(0, ((Player) state.getEntity(pos(2, 1))).getId());
+    80	    assertTrue(state.getEntity(pos(1, 1)) instanceof Empty);
+    81	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+    82	    assertTrue(state.getHistory().isEmpty());
+    83	    assertNotNull(state.getCurrentTransition());
+    84	    assertFalse(transitionEmpty(state.getCurrentTransition()));
+    85	    assertEquals(2, state.getUndoQuota());
+    86	    assertFalse(state.isWin());
+    87	    assertFalse(game.shouldStop());
+    88	
+    89	    final Action push = right(0);
+    90	    final ActionResult pushResult = game.processAction(push);
+    91	    assertTrue(pushResult instanceof Success);
+    92	    assertSame(push, pushResult.getAction());
+    93	
+    94	    assertTrue(state.getEntity(pos(4, 1)) instanceof Box);
+    95	    assertTrue(state.getEntity(pos(3, 1)) instanceof Player);
+    96	    assertTrue(state.getEntity(pos(2, 1)) instanceof Empty);
+    97	    assertEquals(1, state.getHistory().size());
+    98	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+    99	    assertEquals(2, state.getUndoQuota());
+   100	    assertTrue(state.isWin());
+   101	    assertTrue(game.shouldStop());
+   102	  }
+   103	
+   104	  @Test
+   105	  void pushBlockedByWallFailsWithoutChangingState()
+   106	  {
+   107	    final GameState state = stateFrom("1\n#######\n#Aa#.@#\n#######\n");
+   108	    final TerminalSokobanGame game = gameFor(state);
+   109	    final Action action = right(0);
+   110	
+   111	    final ActionResult result = game.processAction(action);
+   112	    assertTrue(result instanceof Failed);
+   113	    assertSame(action, result.getAction());
+   114	    assertNotNull(((Failed) result).getReason());
+   115	    assertFalse(((Failed) result).getReason().isBlank());
+   116	
+   117	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   118	    assertTrue(state.getEntity(pos(2, 1)) instanceof Box);
+   119	    assertTrue(state.getHistory().isEmpty());
+   120	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   121	    assertEquals(1, state.getUndoQuota());
+   122	    assertFalse(state.isWin());
+   123	    assertFalse(game.shouldStop());
+   124	  }
+   125	
+   126	  @Test
+   127	  void playerCannotPushAnotherPlayersBox()
+   128	  {
+   129	    final GameState state = stateFrom("1\n#########\n#Aba.@B@#\n#########\n");
+   130	    final TerminalSokobanGame game = gameFor(state);
+   131	    assertTrue(state.getEntity(pos(2, 1)) instanceof Box);
+   132	    assertEquals(1, ((Box) state.getEntity(pos(2, 1))).getPlayerId());
+   133	
+   134	    final Action action = right(0);
+   135	    final ActionResult result = game.processAction(action);
+   136	    assertTrue(result instanceof Failed);
+   137	    assertNotNull(((Failed) result).getReason());
+   138	    assertFalse(((Failed) result).getReason().isBlank());
+   139	
+   140	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   141	    assertTrue(state.getEntity(pos(2, 1)) instanceof Box);
+   142	    assertTrue(state.getHistory().isEmpty());
+   143	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   144	    assertFalse(game.shouldStop());
+   145	  }
+   146	}
+===test/edu/pa22/ActionValidationTest.java===
+     1	package edu.pa22;
+     2	
+     3	import static org.junit.jupiter.api.Assertions.*;
+     4	
+     5	import java.util.HashMap;
+     6	import java.util.Stack;
+     7	
+     8	import org.junit.jupiter.api.Test;
+     9	
+    10	class ActionValidationTest
+    11	{
+    12	  private static final String MAP_QUOTA_1 = "1\n#########\n#A.a..@.#\n#########\n";
+    13	  private static final String MAP_QUOTA_0 = "0\n#########\n#A.a..@.#\n#########\n";
+    14	
+    15	  private static Position pos(final int x, final int y)
+    16	  {
+    17	    final Position p = Pa22Factory.eINSTANCE.createPosition();
+    18	    p.setX(x);
+    19	    p.setY(y);
+    20	    return p;
+    21	  }
+    22	
+    23	  private static GameState stateFrom(final String mapText)
+    24	  {
+    25	    final GameMap map = Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap(mapText);
+    26	    final GameState state = Pa22Factory.eINSTANCE.createGameState();
+    27	    state.setUndoQuota(map.getUndoLimit());
+    28	    state.setBoardWidth(map.getMaxWidth());
+    29	    state.setBoardHeight(map.getMaxHeight());
+    30	    state.getDestinations().addAll(map.getDestinations());
+    31	    state.setEntities(new HashMap<Position, Entity>(map.getMap()));
+    32	    state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    33	    state.setHistory(new Stack<GameStateTransition>());
+    34	    return state;
+    35	  }
+    36	
+    37	  private static TerminalSokobanGame gameFor(final GameState state)
+    38	  {
+    39	    final TerminalSokobanGame game = Pa22Factory.eINSTANCE.createTerminalSokobanGame();
+    40	    game.setState(state);
+    41	    return game;
+    42	  }
+    43	
+    44	  private static boolean transitionEmpty(final GameStateTransition transition)
+    45	  {
+    46	    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+    47	  }
+    48	
+    49	  @Test
+    50	  void invalidInputFailsAndLeavesGameUnchanged()
+    51	  {
+    52	    final GameState state = stateFrom(MAP_QUOTA_1);
+    53	    final TerminalSokobanGame game = gameFor(state);
+    54	    final InvalidInput invalid = Pa22Factory.eINSTANCE.createInvalidInput();
+    55	    invalid.setInitiator(-1);
+    56	    invalid.setMessage(StringResources.INVALID_INPUT_MESSAGE);
+    57	
+    58	    final ActionResult result = game.processAction(invalid);
+    59	    assertTrue(result instanceof Failed);
+    60	    assertSame(invalid, result.getAction());
+    61	    assertNotNull(((Failed) result).getReason());
+    62	    assertFalse(((Failed) result).getReason().isBlank());
+    63	
+    64	    assertFalse(game.isIsExitSpecified());
+    65	    assertFalse(game.shouldStop());
+    66	    assertEquals(1, state.getUndoQuota());
+    67	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+    68	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+    69	    assertTrue(state.getHistory().isEmpty());
+    70	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+    71	  }
+    72	
+    73	  @Test
+    74	  void exitActionSetsExitFlagAndStops()
+    75	  {
+    76	    final GameState state = stateFrom(MAP_QUOTA_1);
+    77	    final TerminalSokobanGame game = gameFor(state);
+    78	    final Exit exit = Pa22Factory.eINSTANCE.createExit();
+    79	    exit.setInitiator(-1);
+    80	
+    81	    final ActionResult result = game.processAction(exit);
+    82	    assertTrue(result instanceof Success);
+    83	    assertSame(exit, result.getAction());
+    84	    assertTrue(game.isIsExitSpecified());
+    85	    assertTrue(game.shouldStop());
+    86	    assertEquals(1, state.getUndoQuota());
+    87	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+    88	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+    89	    assertTrue(state.getHistory().isEmpty());
+    90	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+    91	  }
+    92	
+    93	  @Test
+    94	  void undoWithZeroQuotaFailsAndKeepsPendingMove()
+    95	  {
+    96	    final GameState state = stateFrom(MAP_QUOTA_0);
+    97	    final TerminalSokobanGame game = gameFor(state);
+    98	
+    99	    final Action right = Pa22Factory.eINSTANCE.createRight();
+   100	    right.setInitiator(0);
+   101	    assertTrue(game.processAction(right) instanceof Success);
+   102	    assertTrue(state.getEntity(pos(2, 1)) instanceof Player);
+   103	    assertEquals(0, state.getUndoQuota());
+   104	
+   105	    final Undo undo = Pa22Factory.eINSTANCE.createUndo();
+   106	    undo.setInitiator(0);
+   107	    final ActionResult result = game.processAction(undo);
+   108	    assertTrue(result instanceof Failed);
+   109	    assertSame(undo, result.getAction());
+   110	    assertNotNull(((Failed) result).getReason());
+   111	    assertFalse(((Failed) result).getReason().isBlank());
+   112	
+   113	    assertEquals(0, state.getUndoQuota());
+   114	    assertTrue(state.getEntity(pos(2, 1)) instanceof Player);
+   115	    assertTrue(state.getEntity(pos(1, 1)) instanceof Empty);
+   116	    assertFalse(transitionEmpty(state.getCurrentTransition()));
+   117	  }
+   118	
+   119	  @Test
+   120	  void moveForMissingPlayerFailsWithoutChangingState()
+   121	  {
+   122	    final GameState state = stateFrom(MAP_QUOTA_1);
+   123	    final TerminalSokobanGame game = gameFor(state);
+   124	
+   125	    final Action right = Pa22Factory.eINSTANCE.createRight();
+   126	    right.setInitiator(5);
+   127	    final ActionResult result = game.processAction(right);
+   128	    assertTrue(result instanceof Failed);
+   129	    assertSame(right, result.getAction());
+   130	    assertNotNull(((Failed) result).getReason());
+   131	    assertFalse(((Failed) result).getReason().isBlank());
+   132	
+   133	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   134	    assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+   135	    assertTrue(state.getHistory().isEmpty());
+   136	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   137	    assertEquals(1, state.getUndoQuota());
+   138	    assertFalse(game.isIsExitSpecified());
+   139	    assertFalse(game.shouldStop());
+   140	  }
+   141	
+   142	  @Test
+   143	  void moveIntoWallFailsWithoutChangingState()
+   144	  {
+   145	    final GameState state = stateFrom(MAP_QUOTA_1);
+   146	    final TerminalSokobanGame game = gameFor(state);
+   147	
+   148	    final Action up = Pa22Factory.eINSTANCE.createUp();
+   149	    up.setInitiator(0);
+   150	    final ActionResult result = game.processAction(up);
+   151	    assertTrue(result instanceof Failed);
+   152	    assertSame(up, result.getAction());
+   153	    assertNotNull(((Failed) result).getReason());
+   154	    assertFalse(((Failed) result).getReason().isBlank());
+   155	
+   156	    assertTrue(state.getEntity(pos(1, 1)) instanceof Player);
+   157	    assertTrue(state.getHistory().isEmpty());
+   158	    assertTrue(transitionEmpty(state.getCurrentTransition()));
+   159	    assertEquals(1, state.getUndoQuota());
+   160	    assertFalse(game.shouldStop());
+   161	  }
+   162	}
+[0m
+[0m$ [0mmkdir -p .build/classes .build/test && find src-gen -name "*.java" | sort > .build/sources.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/classes:/workspace/lib/*" -d .build/test @.build/test.args && echo COMPILED
+COMPILED
+[0m
+[0m$ [0mjava -jar /workspace/lib/junit-platform-console-standalone-1.13.3.jar execute --scan-classpath .build/test --class-path ".build/test:.build/classes:$(echo /workspace/lib/*.jar | tr ' ' ':')" --disable-ansi-colors 2>&1 | tail -60
+java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:TerminalIoTest:renderReflectsEntityStateAfterMove()
+    MethodSource [className = 'edu.pa22.TerminalIoTest', methodName = 'renderReflectsEntityStateAfterMove', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <#####
+#.Aa 
+#@..#
+#####
+> but was: <#####
+#.Aa 
+#...#
+#####
+>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       edu.pa22.TerminalIoTest.renderReflectsEntityStateAfterMove(TerminalIoTest.java:154)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:TerminalIoTest:renderWritesExactRectangularBoardAndPreservesExistingContent()
+    MethodSource [className = 'edu.pa22.TerminalIoTest', methodName = 'renderWritesExactRectangularBoardAndPreservesExistingContent', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <HEADER
+#####
+#A.a 
+#@..#
+#####
+> but was: <HEADER
+#####
+#A.a 
+#...#
+#####
+>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       edu.pa22.TerminalIoTest.renderWritesExactRectangularBoardAndPreservesExistingContent(TerminalIoTest.java:123)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+Test run finished after 198 ms
+[         9 containers found      ]
+[         0 containers skipped    ]
+[         9 containers started    ]
+[         0 containers aborted    ]
+[         9 containers successful ]
+[         0 containers failed     ]
+[        24 tests found           ]
+[         0 tests skipped         ]
+[        24 tests started         ]
+[         0 tests aborted         ]
+[        13 tests successful      ]
+[        11 tests failed          ]
+[0m
+[0m$ [0mcat > .build/Debug.java <<'EOF'
+import edu.pa22.*;
+import java.util.*;
+public class Debug {
+  static Position pos(int x,int y){Position p=Pa22Factory.eINSTANCE.createPosition();p.setX(x);p.setY(y);return p;}
+  public static void main(String[] a){
+    GameMap map=Pa22Factory.eINSTANCE.createPA22Helper().parseGameMap("0\n#####\n#A.a\n#@..#\n#####\n");
+    System.out.println("w="+map.getMaxWidth()+" h="+map.getMaxHeight()+" dest="+map.getDestinations());
+    for (Map.Entry<Position,Entity> e: map.getMap().entrySet()) System.out.println(e.getKey()+" -> "+e.getValue().getClass().getSimpleName());
+    GameState st=Pa22Factory.eINSTANCE.createGameState();
+    st.setBoardWidth(map.getMaxWidth()); st.setBoardHeight(map.getMaxHeight());
+    st.getDestinations().addAll(map.getDestinations());
+    st.setEntities(new HashMap<Position,Entity>(map.getMap()));
+    st.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    st.setHistory(new Stack<GameStateTransition>());
+    System.out.println("get(4,1)="+st.getEntity(pos(4,1)));
+    System.out.println("dest contains(1,2)="+st.getDestinations().contains(pos(1,2)));
+    for(Position d: st.getDestinations()) System.out.println("d="+d.getX()+","+d.getY()+" hash="+d.hashCode()+" eq="+d.equals(pos(1,2)));
+    System.out.println("pos12 hash="+pos(1,2).hashCode());
+  }
+}
+EOF
+javac -cp ".build/classes:/workspace/lib/*" -d .build .build/Debug.java && java -cp ".build:.build/classes:/workspace/lib/*" Debug
+w=5 h=4 dest=[edu.pa22.Position@3e2 (x: 1, y: 2)]
+edu.pa22.Position@3e0 (x: 1, y: 0) -> Wall
+edu.pa22.Position@400 (x: 2, y: 1) -> Empty
+edu.pa22.Position@420 (x: 3, y: 2) -> Empty
+edu.pa22.Position@440 (x: 4, y: 3) -> Wall
+edu.pa22.Position@3c1 (x: 0, y: 0) -> Wall
+edu.pa22.Position@3e1 (x: 1, y: 1) -> Player
+edu.pa22.Position@401 (x: 2, y: 2) -> Empty
+edu.pa22.Position@421 (x: 3, y: 3) -> Wall
+edu.pa22.Position@3c2 (x: 0, y: 1) -> Wall
+edu.pa22.Position@3e2 (x: 1, y: 2) -> Empty
+edu.pa22.Position@402 (x: 2, y: 3) -> Wall
+edu.pa22.Position@3c3 (x: 0, y: 2) -> Wall
+edu.pa22.Position@3e3 (x: 1, y: 3) -> Wall
+edu.pa22.Position@3c4 (x: 0, y: 3) -> Wall
+edu.pa22.Position@43d (x: 4, y: 0) -> Wall
+edu.pa22.Position@41e (x: 3, y: 0) -> Wall
+edu.pa22.Position@3ff (x: 2, y: 0) -> Wall
+edu.pa22.Position@41f (x: 3, y: 1) -> Box
+edu.pa22.Position@43f (x: 4, y: 2) -> Wall
+get(4,1)=null
+dest contains(1,2)=false
+d=1,2 hash=994 eq=true
+pos12 hash=994
+[0m
+[0m$ [0mgrep -rn "reverse\|getMoves\|add(" test/ src-gen/edu/pa22 | head -50
+test/edu/pa22/MovePushWinTest.java:50:    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+test/edu/pa22/MapAndStateQueryTest.java:120:    destinations.add(pos(2, 1));
+test/edu/pa22/UndoHistoryTest.java:63:    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+test/edu/pa22/UndoHistoryTest.java:79:    assertEquals(p2, state.getCurrentTransition().getMoves().get(p1));
+test/edu/pa22/ActionValidationTest.java:46:    return transition == null || transition.getMoves() == null || transition.getMoves().isEmpty();
+src-gen/edu/pa22/GameStateTransition.java:25: *   <li>{@link edu.pa22.GameStateTransition#getMoves <em>Moves</em>}</li>
+src-gen/edu/pa22/GameStateTransition.java:35:   * The cached value of the '{@link #getMoves() <em>Moves</em>}' attribute.
+src-gen/edu/pa22/GameStateTransition.java:38:   * @see #getMoves()
+src-gen/edu/pa22/GameStateTransition.java:75:  public Map<Position, Position> getMoves()
+src-gen/edu/pa22/GameStateTransition.java:81:   * Sets the value of the '{@link edu.pa22.GameStateTransition#getMoves <em>Moves</em>}' attribute.
+src-gen/edu/pa22/GameStateTransition.java:85:   * @see #getMoves()
+src-gen/edu/pa22/GameStateTransition.java:102:  public void add(final Position from, final Position to)
+src-gen/edu/pa22/GameStateTransition.java:104:    java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
+src-gen/edu/pa22/GameStateTransition.java:124:  public GameStateTransition reverse()
+src-gen/edu/pa22/GameStateTransition.java:126:    java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
+src-gen/edu/pa22/GameStateTransition.java:131:            final java.util.Map<edu.pa22.Position, edu.pa22.Position> reversedMoves = movesMap.entrySet().stream()
+src-gen/edu/pa22/GameStateTransition.java:137:            edu.pa22.GameStateTransition reversedTransition = edu.pa22.Pa22Factory.eINSTANCE.createGameStateTransition();
+src-gen/edu/pa22/GameStateTransition.java:138:            reversedTransition.setMoves(reversedMoves);
+src-gen/edu/pa22/GameStateTransition.java:140:            return reversedTransition;
+src-gen/edu/pa22/GameStateTransition.java:165:        return getMoves();
+src-gen/edu/pa22/Pa22Package.java:1856:   * Returns the meta object for the attribute '{@link edu.pa22.GameStateTransition#getMoves <em>Moves</em>}'.
+src-gen/edu/pa22/Pa22Package.java:1860:   * @see edu.pa22.GameStateTransition#getMoves()
+src-gen/edu/pa22/Pa22Package.java:2308:    entityMapEDataType_key.getEBounds().add(g1);
+src-gen/edu/pa22/Pa22Package.java:2310:    entityMapEDataType_value.getEBounds().add(g1);
+src-gen/edu/pa22/Pa22Package.java:2312:    positionMapEDataType_key.getEBounds().add(g1);
+src-gen/edu/pa22/Pa22Package.java:2314:    positionMapEDataType_value.getEBounds().add(g1);
+src-gen/edu/pa22/Pa22Package.java:2317:    successEClass.getESuperTypes().add(this.getActionResult());
+src-gen/edu/pa22/Pa22Package.java:2318:    failedEClass.getESuperTypes().add(this.getActionResult());
+src-gen/edu/pa22/Pa22Package.java:2319:    exitEClass.getESuperTypes().add(this.getAction());
+src-gen/edu/pa22/Pa22Package.java:2320:    invalidInputEClass.getESuperTypes().add(this.getAction());
+src-gen/edu/pa22/Pa22Package.java:2321:    undoEClass.getESuperTypes().add(this.getAction());
+src-gen/edu/pa22/Pa22Package.java:2322:    boxEClass.getESuperTypes().add(this.getEntity());
+src-gen/edu/pa22/Pa22Package.java:2323:    emptyEClass.getESuperTypes().add(this.getEntity());
+src-gen/edu/pa22/Pa22Package.java:2324:    playerEClass.getESuperTypes().add(this.getEntity());
+src-gen/edu/pa22/Pa22Package.java:2325:    wallEClass.getESuperTypes().add(this.getEntity());
+src-gen/edu/pa22/Pa22Package.java:2326:    abstractSokobanGameEClass.getESuperTypes().add(this.getSokobanGame());
+src-gen/edu/pa22/Pa22Package.java:2327:    terminalSokobanGameEClass.getESuperTypes().add(this.getAbstractSokobanGame());
+src-gen/edu/pa22/Pa22Package.java:2328:    terminalInputEngineEClass.getESuperTypes().add(this.getInputEngine());
+src-gen/edu/pa22/Pa22Package.java:2329:    terminalRenderingEngineEClass.getESuperTypes().add(this.getRenderingEngine());
+src-gen/edu/pa22/Pa22Package.java:2330:    moveEClass.getESuperTypes().add(this.getAction());
+src-gen/edu/pa22/Pa22Package.java:2331:    upEClass.getESuperTypes().add(this.getMove());
+src-gen/edu/pa22/Pa22Package.java:2332:    downEClass.getESuperTypes().add(this.getMove());
+src-gen/edu/pa22/Pa22Package.java:2333:    leftEClass.getESuperTypes().add(this.getMove());
+src-gen/edu/pa22/Pa22Package.java:2334:    rightEClass.getESuperTypes().add(this.getMove());
+src-gen/edu/pa22/Pa22Package.java:2392:    g1.getETypeArguments().add(g2);
+src-gen/edu/pa22/Pa22Package.java:2394:    g1.getETypeArguments().add(g2);
+src-gen/edu/pa22/Pa22Package.java:2412:    g1.getETypeArguments().add(g2);
+src-gen/edu/pa22/Pa22Package.java:2414:    g1.getETypeArguments().add(g2);
+src-gen/edu/pa22/Pa22Package.java:2438:    g1.getETypeArguments().add(g2);
+src-gen/edu/pa22/Pa22Package.java:2440:    g1.getETypeArguments().add(g2);
+[0m
+[0m← [0mEdit src-gen/edu/pa22/TerminalRenderingEngine.java
+Index: /tmp/mbtest/repair_b/src-gen/edu/pa22/TerminalRenderingEngine.java
+===================================================================
+--- /tmp/mbtest/repair_b/src-gen/edu/pa22/TerminalRenderingEngine.java
++++ /tmp/mbtest/repair_b/src-gen/edu/pa22/TerminalRenderingEngine.java
+@@ -159,16 +159,18 @@
+   symbol = (char) ('a' + ((Box) entity).getPlayerId());
+ }
+ else if (entity instanceof Empty)
+ {
+-  if (state.getDestinations().contains(position))
++  boolean isDestination = false;
++  for (final Position destination : state.getDestinations())
+   {
+-    symbol = '@';
++    if (destination != null && destination.getX() == x && destination.getY() == y)
++    {
++      isDestination = true;
++      break;
++    }
+   }
+-  else
+-  {
+-    symbol = '.';
+-  }
++  symbol = isDestination ? '@' : '.';
+ }
+ else
+ {
+   symbol = ' ';
+
+[0m
+[0m← [0mEdit src-gen/edu/pa22/GameState.java
+Index: /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
+===================================================================
+--- /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
++++ /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
+@@ -438,9 +438,11 @@
+  * @generated NOT
+  */
+ public void checkpoint()
+ {
+-  if (!getCurrentTransition().getMoves().isEmpty())
++  if (getCurrentTransition() != null
++      && getCurrentTransition().getMoves() != null
++      && !getCurrentTransition().getMoves().isEmpty())
+   {
+     getHistory().push(getCurrentTransition());
+     setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+   }
+
+[0m
+[0m← [0mEdit src-gen/edu/pa22/GameState.java
+Index: /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
+===================================================================
+--- /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
++++ /tmp/mbtest/repair_b/src-gen/edu/pa22/GameState.java
+@@ -465,30 +465,16 @@
+  * @generated NOT
+  */
+ public void undo()
+ {
+-  GameStateTransition reversedCurrent = getCurrentTransition().reverse();
+-  for (Map.Entry<Position, Position> entry : reversedCurrent.getMoves().entrySet())
++  if (getCurrentTransition() != null)
+   {
+-    Position from = entry.getKey();
+-    Position to = entry.getValue();
+-    Entity entity = getEntity(from);
+-    getEntities().put(to, entity);
+-    getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
++    revertTransition(getCurrentTransition());
+   }
+ 
+   if (!getHistory().isEmpty())
+   {
+-    GameStateTransition last = getHistory().pop();
+-    GameStateTransition reversedLast = last.reverse();
+-    for (Map.Entry<Position, Position> entry : reversedLast.getMoves().entrySet())
+-    {
+-      Position from = entry.getKey();
+-      Position to = entry.getValue();
+-      Entity entity = getEntity(from);
+-      getEntities().put(to, entity);
+-      getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
+-    }
++    revertTransition(getHistory().pop());
+     if (getUndoQuota() > 0)
+     {
+       setUndoQuota(getUndoQuota() - 1);
+     }
+@@ -496,8 +482,38 @@
+ 
+   setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+ }
+ 
++private void revertTransition(final GameStateTransition transition)
++{
++  if (transition == null || transition.getMoves() == null || transition.getMoves().isEmpty())
++  {
++    return;
++  }
++
++  GameStateTransition reversed = transition.reverse();
++  Map<Position, Entity> snapshot = new java.util.HashMap<Position, Entity>();
++  for (Position finalPosition : reversed.getMoves().keySet())
++  {
++    snapshot.put(finalPosition, getEntity(finalPosition));
++  }
++
++  java.util.Set<Position> restoredPositions = new java.util.HashSet<Position>(reversed.getMoves().values());
++  for (Map.Entry<Position, Position> entry : reversed.getMoves().entrySet())
++  {
++    Position finalPosition = entry.getKey();
++    Position originalPosition = entry.getValue();
++    getEntities().put(originalPosition, snapshot.get(finalPosition));
++  }
++  for (Position finalPosition : reversed.getMoves().keySet())
++  {
++    if (!restoredPositions.contains(finalPosition))
++    {
++      getEntities().put(finalPosition, Pa22Factory.eINSTANCE.createEmpty());
++    }
++  }
++}
++
+ /**
+  * <!-- begin-user-doc -->
+  * <!-- end-user-doc -->
+  * <!-- begin-model-doc -->
+
+[0m
+[0m$ [0mrm -rf .build/classes .build/test && mkdir -p .build/classes .build/test && find src-gen -name "*.java" | sort > .build/sources.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/classes:/workspace/lib/*" -d .build/test @.build/test.args && java -jar /workspace/lib/junit-platform-console-standalone-1.13.3.jar execute --scan-classpath .build/test --class-path ".build/test:.build/classes:$(echo /workspace/lib/*.jar | tr ' ' ':')" --disable-ansi-colors 2>&1 | tail -30
+Failures (1):
+  JUnit Jupiter:MapAndStateQueryTest:parseUnevenMapTreatsAbsentCellsAsNull()
+    MethodSource [className = 'edu.pa22.MapAndStateQueryTest', methodName = 'parseUnevenMapTreatsAbsentCellsAsNull', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <null> but was: <edu.pa22.Wall@517566b>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertNull.failNotNull(AssertNull.java:50)
+       org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:35)
+       org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:30)
+       org.junit.jupiter.api.Assertions.assertNull(Assertions.java:279)
+       edu.pa22.MapAndStateQueryTest.parseUnevenMapTreatsAbsentCellsAsNull(MapAndStateQueryTest.java:105)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+Test run finished after 178 ms
+[         9 containers found      ]
+[         0 containers skipped    ]
+[         9 containers started    ]
+[         0 containers aborted    ]
+[         9 containers successful ]
+[         0 containers failed     ]
+[        24 tests found           ]
+[         0 tests skipped         ]
+[        24 tests started         ]
+[         0 tests aborted         ]
+[        23 tests successful      ]
+[         1 tests failed          ]
+[0m
+[0m← [0mWrite repair_diagnosis.md
+Wrote file successfully.
+[0m
+[0m$ [0mrm -f .build/Debug.java .build/Debug.class && ls .build && find src-gen -name "*.class"
+classes
+sources.args
+test
+test.args
+[0m
+Repaired confirmed business defects:
+- `TerminalRenderingEngine.render`: destination matching now compares coordinates instead of EMF identity-based `EList.contains`.
+- `GameState.checkpoint`: treats null/empty moves as empty (no NPE).
+- `GameState.undo`: reverts transitions atomically using entity snapshots so overlapping inverse moves restore correct positions and quota rules hold.
+
+Result: 23/24 tests pass. The sole remaining failure `MapAndStateQueryTest#parseUnevenMapTreatsAbsentCellsAsNull` is documented as `WRONG_TEST` in `repair_diagnosis.md` (cell `(4,2)` is explicitly `'#'`/Wall in the map).

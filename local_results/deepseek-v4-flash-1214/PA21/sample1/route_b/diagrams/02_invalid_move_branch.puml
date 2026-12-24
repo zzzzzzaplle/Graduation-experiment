@@ -1,0 +1,53 @@
+@startuml
+title Scenario 2: Invalid boundary move followed by sliding moves
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameController : processMove(UP)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(UP)
+GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+Position --> GameBoardController : null (out of bounds)
+GameBoardController --> GameController : Invalid(newPosition = origPosition)
+GameController -> GameController : do not increment counters
+GameController -> GameController : do not push to MoveStack
+GameController --> Client : invalid
+
+Client -> GameState : getNumMoves() / getScore()
+GameState --> Client : unchanged
+
+Client -> GameController : processMove(DOWN)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(DOWN)
+loop slide until boundary
+  GameBoardController -> Position : offsetByOrNull2(offset, numRows, numCols)
+  GameBoardController -> GameBoard : getEntityCell1(nextPosition)
+end
+GameBoardController --> GameController : Alive(orig, newPosition)
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : push(alive)
+GameController --> Client : alive
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell1(gemPosition)
+GameBoardController -> GameBoardController : remove Gem, record position
+GameBoardController --> GameController : Alive(orig, newPosition, collectedGems)
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : push(alive)
+GameController --> Client : alive
+
+Client -> GameState : hasWon()
+GameState --> Client : true
+Client -> GameState : getScore()
+GameState --> Client : boardSize + 10 - 2
+@enduml

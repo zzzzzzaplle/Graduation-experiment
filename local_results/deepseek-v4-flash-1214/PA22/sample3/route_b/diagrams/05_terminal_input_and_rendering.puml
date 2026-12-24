@@ -1,0 +1,53 @@
+@startuml
+title Scenario 05: Terminal input mapping and board rendering
+
+actor User
+participant "TerminalInputEngine" as Input
+participant "TerminalRenderingEngine" as Render
+participant "GameState" as State
+participant "Entity" as Entity
+participant "Position" as Pos
+
+loop for each input line
+  User -> Input : command line
+  Input -> Input : fetchAction() reads one line, trims, lowercases
+  alt "w"/"a"/"s"/"d"
+    Input --> User : Up/Left/Down/Right(initiator = 0)
+  else "k"/"h"/"j"/"l"
+    Input --> User : Up/Left/Down/Right(initiator = 1)
+  else "r"
+    Input --> User : Undo(initiator = 0)
+  else "u"
+    Input --> User : Undo(initiator = 1)
+  else "exit"
+    Input --> User : Exit(initiator = -1)
+  else anything else
+    Input --> User : InvalidInput(initiator = -1,\nmessage = INVALID_INPUT_MESSAGE)
+  end
+end
+
+User -> Render : render(state)
+activate Render
+loop y = 0 .. boardHeight-1
+  loop x = 0 .. boardWidth-1
+    Render -> State : getEntity(Position(x, y))
+    State --> Render : Entity or null
+    alt Wall
+      Render -> Render : '#'
+    else Player
+      Render -> Render : (char)('A' + id)
+    else Box
+      Render -> Render : (char)('a' + playerId)
+    else Empty at a destination
+      Render -> Render : '@'
+    else Empty
+      Render -> Render : '.'
+    else null absent grid position
+      Render -> Render : ' '
+    end
+  end
+  Render -> Render : newline
+end
+Render --> User : boardHeight lines x boardWidth chars
+deactivate Render
+@enduml

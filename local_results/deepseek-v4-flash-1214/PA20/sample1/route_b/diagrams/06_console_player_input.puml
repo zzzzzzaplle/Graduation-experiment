@@ -1,0 +1,21 @@
+@startuml
+title ConsolePlayer Input Parsing and Reprompting
+
+actor Tester
+participant "console : ConsolePlayer" as Console
+participant "game : JesonMor" as Game
+participant "System.in" as In
+participant "System.out" as Out
+
+Tester -> In : scripted input "bad input\\na1->z9\\na1->b1\\n"
+Tester -> Console : nextMove(game, [move(0,0 -> 1,0)])
+loop until valid move entered
+  Console -> In : read line
+  alt malformed or out of bounds or not in availableMoves
+    Console -> Out : print error message and prompt again
+  else valid "a1->b1" equals available move
+    Console --> Tester : move(0,0 -> 1,0)
+  end
+end
+Tester -> Tester : restore System.in / System.out
+@enduml

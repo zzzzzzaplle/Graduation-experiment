@@ -1,0 +1,61 @@
+@startuml
+title Rule Validation Collaboration
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "nil : NilMoveRule" as Nil
+participant "bound : OutOfBoundaryRule" as Bound
+participant "occ : OccupiedRule" as Occ
+participant "vac : VacantRule" as Vac
+participant "km : KnightMoveRule" as KMove
+participant "kb : KnightBlockRule" as KBlock
+participant "am : ArcherMoveRule" as AMove
+
+Tester -> Game : setConfiguration(config size=5)
+Tester -> Game : setBoard(board with knight(0,0), archer-like pieces)
+
+Tester -> Nil : validate(game, move(0,0 -> 0,0))
+Nil --> Tester : false
+Tester -> Nil : validate(game, move(0,0 -> 1,0))
+Nil --> Tester : true
+
+Tester -> Bound : validate(game, move(0,0 -> -1,0))
+Bound --> Tester : false
+Tester -> Bound : validate(game, move(0,0 -> 5,0))
+Bound --> Tester : false
+Tester -> Bound : validate(game, move(0,0 -> 4,4))
+Bound --> Tester : true
+
+Tester -> Occ : validate(game, move(0,0 -> 1,0))
+Occ --> Tester : true (source occupied)
+Tester -> Occ : validate(game, move(2,2 -> 3,2))
+Occ --> Tester : false (source empty)
+
+Tester -> Vac : validate(game, move(0,0 -> 1,0))
+Vac --> Tester : true (destination empty)
+Tester -> Vac : validate(game, move(0,0 -> 0,1))
+Vac --> Tester : false (destination occupied)
+
+Tester -> KMove : validate(game, move(0,0 -> 1,2))
+KMove --> Tester : true
+Tester -> KMove : validate(game, move(0,0 -> 2,2))
+KMove --> Tester : false
+
+Tester -> KBlock : validate(game, move(0,0 -> 1,2)) (leg (0,1) occupied)
+KBlock --> Tester : false
+Tester -> KBlock : validate(game, move(0,0 -> 2,1)) (leg (1,0) empty)
+KBlock --> Tester : true
+Tester -> KBlock : validate(game, move(0,0 -> 1,1)) (not L-shaped)
+KBlock --> Tester : true
+
+Tester -> AMove : validate(game, move(0,0 -> 0,2)) (clear)
+AMove --> Tester : true
+Tester -> AMove : validate(game, move(0,0 -> 2,0)) (blocked, non-capture)
+AMove --> Tester : false
+Tester -> AMove : validate(game, move(0,0 -> 3,0)) (one screen at 1,0)
+AMove --> Tester : true
+Tester -> AMove : validate(game, move(0,0 -> 1,1)) (diagonal)
+AMove --> Tester : false
+Tester -> AMove : validate(game, move(0,0 -> 3,0)) with two screens
+AMove --> Tester : false
+@enduml

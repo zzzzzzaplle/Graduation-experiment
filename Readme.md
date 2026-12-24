@@ -55,7 +55,11 @@ Prompt 大意是：“先读生成 Skill，调用 `iecoregen_generate` 一次；
 
 ## 5. 归档
 
-容器结束后，宿主机把结果放到 `<output_root>/<model>/PAXX/sampleN/`：
+容器结束后，宿主机把结果放到 `<output_root>/<model_dir>/PAXX/sampleN/`，评估报告写入 `<output_root>/reports/<model_dir>/`。
+
+在 `experiment.yaml` 中可设置 `model_dir: deepseek-v4-flash-1223`。该值只能是单个目录名，不能使用 `reports`。省略此项时沿用编码后的模型名（例如 `/` 编码为 `%2F`）。API 调用仍使用 `conf.properties` 中的 `model`。
+
+运行、检查和评估同一批样本时请使用相同的配置。重复运行会清空同一目录下对应案例的同编号样本，保留旧结果时请换一个目录名。
 
 | 文件 | 内容 |
 | --- | --- |

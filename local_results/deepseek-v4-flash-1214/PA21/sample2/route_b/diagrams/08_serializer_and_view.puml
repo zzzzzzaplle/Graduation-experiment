@@ -1,0 +1,51 @@
+@startuml
+title 08 Serializer load, view output, move and save round-trip
+actor Client as User
+participant GameStateSerializer
+participant GameBoard
+participant GameState
+participant GameBoardView
+participant GameController
+participant GameBoardController
+participant MoveStack
+
+User -> GameStateSerializer : loadFrom(BufferedReader)
+GameStateSerializer -> GameBoard : create, setNumRows(4), setNumCols(5)
+GameStateSerializer -> GameBoard : setBoard(Cell[][])
+GameStateSerializer -> GameState : create, setGameBoard(board), setNumLives(2)
+GameStateSerializer --> User : GameState
+
+User -> GameState : getGameBoardView()
+GameState -> GameBoardView : create, setGameBoard(board)
+GameState --> User : GameBoardView
+User -> GameBoardView : output(false)
+GameBoardView -> GameBoard : getCell1(r, c) then toASCIIChar()
+GameBoardView --> User : prints WWWWW / W@.*. / W.X.. / WWWWW
+
+User -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell2(1,2) / getEntityCell2(1,3) / getEntityCell2(1,4)
+GameBoardController --> GameController : Alive(orig=(1,1), new=(1,4), collectedGems=[(1,3)])
+GameController -> GameState : incrementNumMoves()
+GameController -> MoveStack : push(Alive)
+GameController --> User : Alive
+User -> GameState : hasWon()
+GameState -> GameBoard : getNumGems()
+GameBoard --> GameState : 0
+GameState --> User : true
+
+User -> GameStateSerializer : writeTo(GameState, BufferedWriter)
+GameStateSerializer -> GameState : getGameBoard(), hasUnlimitedLives(), getNumLives()
+GameStateSerializer -> GameBoard : getNumRows(), getNumCols(), getBoard()
+GameStateSerializer --> User : 4 / 5 / 2 / board rows with S and P markers
+
+== Unlimited lives text round-trip ==
+User -> GameStateSerializer : loadFrom(BufferedReader with blank lives line)
+GameStateSerializer --> User : GameState with numLives = -1
+User -> GameState : hasUnlimitedLives()
+GameState --> User : true
+User -> GameState : getnumLives()
+GameState --> User : Integer.MAX_VALUE
+@enduml

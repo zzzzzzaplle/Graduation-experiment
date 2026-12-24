@@ -1,0 +1,48 @@
+@startuml
+title Scenario 2: Invalid and Dead moves leave the board unchanged
+
+actor Scenario
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+
+alt Invalid move (blocked by Wall or board boundary)
+  Scenario -> GC : processMove(direction)
+  activate GC
+  GC -> GS : getGameBoardController()
+  GC -> GBC : makeMove(direction)
+  GBC -> GB : getCell2(playerPosition.offsetByOrNull2(...))
+  GBC --> GC : Invalid(newPosition = original position)
+  GC --> Scenario : Invalid
+  deactivate GC
+  note over GC, MS : no counter change, no stack push
+else Dead move (Mine encountered while sliding)
+  Scenario -> GC : processMove(direction)
+  activate GC
+  GC -> GS : getGameBoardController()
+  GC -> GBC : makeMove(direction)
+  activate GBC
+  loop slide over traversable cells
+    GBC -> GB : getCell2(nextPosition)
+    note right of GBC : pending Gems/ExtraLives are NOT collected yet
+  end
+  GBC -> GB : getEntityCell2(minePosition)
+  GBC --> GC : Dead(origPosition, newPosition = origPosition, minePosition)
+  deactivate GBC
+  note over GBC, GB : board remains exactly as before the move
+  GC -> GS : incrementNumMoves()
+  GC -> GS : incrementNumDeaths()
+  GC -> GS : decrementNumLives()
+  GC --> Scenario : Dead
+  deactivate GC
+  Scenario -> GC : processUndo()
+  activate GC
+  GC -> MS : isEmpty()
+  MS --> GC : true
+  GC --> Scenario : false
+  deactivate GC
+  note over GC, MS : Dead moves are never pushed to MoveStack
+end
+@enduml

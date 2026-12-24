@@ -1,0 +1,67 @@
+@startuml
+title 07 Multi-step moves, MoveStack push/pop/peek and multi-level undo
+actor Player as User
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+
+== Move 1: RIGHT collects gem1 at (1,3) ==
+User -> GameController : processMove(RIGHT)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell2(1,4)
+GameBoardController --> GameController : Alive(orig=(1,1), new=(1,4), collectedGems=[(1,3)])
+GameController -> GameState : incrementNumMoves()
+GameController -> MoveStack : push(Alive1)
+GameController --> User : Alive
+User -> GameState : getScore()
+GameState --> User : 25 + 1*10 - 1 - 0 - 0 = 34
+
+== Move 2: DOWN collects gem2 at (3,4) ==
+User -> GameController : processMove(DOWN)
+GameController -> GameBoardController : makeMove(DOWN)
+GameBoardController -> GameBoard : getEntityCell2(2,4) / getEntityCell2(3,4) / getEntityCell2(4,4)
+GameBoardController --> GameController : Alive(orig=(1,4), new=(4,4), collectedGems=[(3,4)])
+GameController -> GameState : incrementNumMoves()
+GameController -> MoveStack : push(Alive2)
+GameController --> User : Alive
+User -> GameState : getNumGems()
+GameState -> GameBoard : getNumGems()
+GameBoard --> GameState : 0
+User -> GameState : hasWon()
+GameState --> User : true
+User -> GameState : getScore()
+GameState --> User : 25 + 2*10 - 2 - 0 - 0 = 43
+
+== Stack inspection ==
+User -> MoveStack : peek()
+MoveStack --> User : Alive2 (stack size unchanged 2, popCount 0)
+
+== Undo move 2 ==
+User -> GameController : processUndo()
+GameController -> MoveStack : pop()
+MoveStack -> MoveStack : popCount = 1
+MoveStack --> GameController : Alive2
+GameController -> GameBoardController : undoMove(Alive2)
+GameBoardController -> GameBoard : restore Gem (3,4), player to (1,4)
+GameController --> User : true
+note right of User : numMoves still 2, remaining gems 1, score = 25+10-2-2 = 31
+
+== Undo move 1 ==
+User -> GameController : processUndo()
+GameController -> MoveStack : pop()
+MoveStack -> MoveStack : popCount = 2
+MoveStack --> GameController : Alive1
+GameController -> GameBoardController : undoMove(Alive1)
+GameBoardController -> GameBoard : restore Gem (1,3), player to (1,1)
+GameController --> User : true
+note right of User : stack empty, remaining gems 2, score = 25-2-4 = 19
+
+== Undo with empty stack ==
+User -> GameController : processUndo()
+GameController -> MoveStack : isEmpty()
+MoveStack --> GameController : true
+GameController --> User : false
+note right of User : popCount remains 2
+@enduml

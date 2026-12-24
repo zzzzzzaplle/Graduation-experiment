@@ -1,0 +1,43 @@
+@startuml
+title 07 Pipe Queue Lifecycle
+
+participant Client
+participant PipeQueue
+participant Pipe
+
+Client -> PipeQueue : peek()
+alt queue empty
+    PipeQueue --> Client : null
+else queue non-empty
+    PipeQueue --> Client : pipeQueue.get(0)
+end
+
+Client -> PipeQueue : generateNewPipe()
+activate PipeQueue
+PipeQueue -> Pipe : createPipe()
+PipeQueue -> Pipe : setShape(randomShape)
+PipeQueue -> Pipe : setFilled(false)
+Pipe --> PipeQueue : newPipe
+PipeQueue --> Client : newPipe
+deactivate PipeQueue
+
+Client -> PipeQueue : consume()
+activate PipeQueue
+alt queue non-empty
+    PipeQueue -> PipeQueue : remove(0)
+else queue empty
+    note right of PipeQueue : handle gracefully
+end
+loop while pipeQueue.size() < maxGenLength
+    PipeQueue -> PipeQueue : generateNewPipe()
+    PipeQueue -> PipeQueue : pipeQueue.add(newPipe)
+end
+PipeQueue --> Client
+deactivate PipeQueue
+
+Client -> PipeQueue : undo(restoredPipe)
+activate PipeQueue
+PipeQueue -> PipeQueue : pipeQueue.add(0, restoredPipe)
+PipeQueue --> Client
+deactivate PipeQueue
+@enduml

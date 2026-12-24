@@ -1,0 +1,59 @@
+@startuml
+title 04 ExtraLife gains in finite and unlimited lives modes
+actor Player as User
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+
+== Finite lives: collect ExtraLife then undo ==
+User -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameState --> GameController : GameBoardController(board)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell2(1,2) / getEntityCell2(1,3)
+note right of GameBoardController : collect ExtraLife at (1,2)\nand Gem at (1,3), stop at (1,4)
+GameBoardController --> GameController : Alive(collectedGems=[(1,3)], collectedExtraLives=[(1,2)])
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : increaseNumLives(1)
+GameState --> GameController : 3 (was 2)
+GameController -> MoveStack : push(Alive)
+GameController --> User : Alive
+
+User -> GameController : processUndo()
+GameController -> MoveStack : pop()
+MoveStack --> GameController : Alive
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : undoMove(Alive)
+GameBoardController -> GameBoard : restore Gem (1,3) and ExtraLife (1,2), player at (1,1)
+GameController -> GameState : decreaseNumLives(1)
+GameState --> GameController : 2 (gain reversed)
+GameController --> User : true
+
+== Unlimited lives mode ==
+User -> GameState : hasUnlimitedLives()
+GameState --> User : true (raw numLives = -1)
+User -> GameState : getnumLives()
+GameState --> User : Integer.MAX_VALUE
+User -> GameState : increaseNumLives(5)
+GameState --> User : -1 unchanged
+User -> GameState : decreaseNumLives(2)
+GameState --> User : -1 unchanged
+User -> GameController : processMove(RIGHT)
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController --> GameController : Alive(collectedExtraLives=[(1,2)], collectedGems=[(1,3)])
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : increaseNumLives(1)
+GameState --> GameController : -1 unchanged
+GameController -> MoveStack : push(Alive)
+GameController --> User : Alive
+
+== Finite lives clamping ==
+User -> GameState : increaseNumLives(2)
+GameState --> User : 4
+User -> GameState : decreaseNumLives(10)
+GameState --> User : 0
+User -> GameState : hasLost()
+GameState --> User : true
+@enduml

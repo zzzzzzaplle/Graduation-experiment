@@ -1,0 +1,52 @@
+@startuml
+title Scenario 7: Board queries and move/undo interaction
+
+actor Client
+participant GameController
+participant GameState
+participant GameBoardController
+participant GameBoard
+participant MoveStack
+participant Position
+
+Client -> GameState : getGameBoard()
+GameState --> Client : board
+Client -> GameBoard : getNumRows() / getNumCols()
+GameBoard --> Client : 4 / 5
+Client -> GameBoard : getRow(1)
+GameBoard --> Client : EList<Cell> left-to-right
+Client -> GameBoard : getCol(2)
+GameBoard --> Client : EList<Cell> top-to-bottom
+Client -> GameBoard : getCell1(1,2)
+GameBoard --> Client : Cell
+Client -> GameBoard : getCell2(position)
+GameBoard --> Client : same Cell
+Client -> GameBoard : getEntityCell2(0,0)
+GameBoard --> Client : null (Wall is not EntityCell)
+Client -> GameBoard : getEntityCell1(positionOnWall)
+GameBoard --> Client : null
+Client -> GameBoard : getNumGems()
+GameBoard --> Client : 1
+
+Client -> GameController : processMove(RIGHT)
+GameController -> GameState : getGameBoardController()
+GameController -> GameBoardController : makeMove(RIGHT)
+GameBoardController -> GameBoard : getEntityCell1(gemPosition)
+GameBoardController -> GameBoardController : remove Gem at (1,2)
+GameBoardController --> GameController : Alive(orig=(1,1), new=(1,3), collectedGems=[(1,2)])
+GameController -> GameState : incrementNumMoves()
+GameController -> GameState : getMoveStack()
+GameController -> MoveStack : push(alive)
+GameController --> Client : alive
+Client -> GameBoard : getNumGems()
+GameBoard --> Client : 0
+
+Client -> GameController : processUndo()
+GameController -> MoveStack : pop()
+MoveStack --> GameController : alive
+GameController -> GameBoardController : undoMove(alive)
+GameBoardController -> GameBoard : restore Player and Gem at (1,2)
+GameController --> Client : true
+Client -> GameBoard : getNumGems()
+GameBoard --> Client : 1
+@enduml

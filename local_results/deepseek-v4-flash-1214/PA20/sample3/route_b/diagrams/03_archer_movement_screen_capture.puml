@@ -1,0 +1,28 @@
+@startuml
+title Scenario 03: Archer orthogonal slides, screen capture, and protection blocking
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "archer : Archer" as Archer
+participant "screen : Knight (p1)" as Screen
+participant "target : Archer (p2)" as Target
+participant "rules" as Rules
+
+Tester -> Game : setBoard(board[0][0]=archer, [1][0]=screen, [3][0]=target)
+Tester -> Archer : getAvailableMoves(game, source=(0,0))
+activate Archer
+Archer -> Rules : NilMoveRule / OutOfBoundaryRule / VacantRule
+Archer -> Rules : OccupiedRule
+Archer -> Rules : FirstNMovesProtectionRule
+note right of Rules : if numMoves < numProtectedMoves\nthen destination piece is rejected
+Archer -> Rules : ArcherMoveRule
+alt destination empty
+    Archer -> Archer : require orthogonal and 0 pieces between
+    note right of Archer : (0,0)->(0,4) allowed; (0,0)->(2,0) rejected (screen in path)
+else destination is opponent piece
+    Archer -> Archer : require orthogonal and exactly 1 screen between
+    note right of Archer : (0,0)->(3,0) allowed only after protection\n(0,0)->(1,0) rejected friend; (0,0)->(3,0) with 0 screens rejected
+end
+deactivate Archer
+Archer --> Tester : List<Move> legal moves
+@enduml

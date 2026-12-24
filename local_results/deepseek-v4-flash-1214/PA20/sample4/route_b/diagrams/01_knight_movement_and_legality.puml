@@ -1,0 +1,46 @@
+@startuml
+title 01 Knight movement and legality
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "knight : Knight" as Knight
+participant "move : Move" as Move
+participant "nilRule : NilMoveRule" as Nil
+participant "boundRule : OutOfBoundaryRule" as Bound
+participant "occupiedRule : OccupiedRule" as Occ
+participant "vacantRule : VacantRule" as Vac
+participant "protectRule : FirstNMovesProtectionRule" as Prot
+participant "knightMoveRule : KnightMoveRule" as KMove
+participant "knightBlockRule : KnightBlockRule" as KBlock
+
+Tester -> Game : setBoard(board), setConfiguration(config), setNumMoves(n)
+Tester -> Knight : getAvailableMoves(game, source)
+activate Knight
+
+loop every L-shaped offset within board bounds
+    Knight -> Move : createMove(source, destination)
+    Knight -> Nil : validate(game, move)
+    Knight -> Bound : validate(game, move)
+    Knight -> Occ : validate(game, move)
+    Knight -> Vac : validate(game, move)
+    Knight -> Prot : validate(game, move)
+    alt move is a Knight L-shape and leg is clear and destination not friendly
+        Knight -> KMove : validate(game, move)
+        Knight -> KBlock : validate(game, move)
+        Knight --> Knight : add move to result
+    else geometry or block or protection violated
+        Knight --> Knight : skip candidate
+    end
+end
+
+Knight --> Tester : EList<Move> legalMoves
+deactivate Knight
+
+alt protection inactive (numMoves >= numMovesProtection)
+    Tester -> Knight : getAvailableMoves(game, source)
+    Knight --> Tester : includes capture of opponent knight destination
+else protection active (numMoves < numMovesProtection)
+    Tester -> Knight : getAvailableMoves(game, source)
+    Knight --> Tester : capture destination excluded
+end
+@enduml

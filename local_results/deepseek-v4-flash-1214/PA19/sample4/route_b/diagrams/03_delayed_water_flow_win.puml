@@ -1,0 +1,52 @@
+@startuml
+title Delayed Water Flow and Win Detection
+
+actor Player
+participant "game : Game" as Game
+participant "delayBar : DelayBar" as Delay
+participant "map : Map" as Map
+participant "source : TerminationCell" as Src
+participant "p1 : Pipe" as P1
+participant "p2 : Pipe" as P2
+participant "sink : TerminationCell" as Sink
+
+Player -> Game : placePipe(1, 'B')
+Game -> Map : tryPlacePipe(1, 2, P1)
+Map --> Game : true
+Player -> Game : placePipe(1, 'C')
+Game -> Map : tryPlacePipe(1, 3, P2)
+Map --> Game : true
+
+Player -> Game : hasWon()
+Game -> Map : checkPath()
+note right of Map : path exists regardless of filled state
+Map --> Game : true
+Game --> Player : true
+
+loop while delayBar.distance() == 0
+  Player -> Game : updateState()
+  Game -> Delay : countdown()
+  Delay -> Delay : currentValue--
+  Game -> Delay : distance()
+  Delay --> Game : 0
+  note right of Game : no water flow while distance is not positive
+end
+
+Player -> Game : updateState()
+Game -> Delay : countdown()
+Game -> Delay : distance()
+Delay --> Game : 1
+Game -> Map : fillTiles(1)
+Map -> Src : setFilled(true)
+Map -> P1 : setFilled(true)
+note right of P2 : not yet reachable at distance 1
+
+Player -> Game : updateState()
+Game -> Delay : countdown()
+Game -> Delay : distance()
+Delay --> Game : 2
+Game -> Map : fillTiles(2)
+Map -> P2 : setFilled(true)
+Map -> Sink : setFilled(true)
+Game --> Player
+@enduml

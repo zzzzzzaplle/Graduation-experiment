@@ -1,0 +1,58 @@
+@startuml
+title Place, Skip and Undo a Pipe
+
+actor Player
+participant "game : Game" as Game
+participant "map : Map" as Map
+participant "queue : PipeQueue" as Queue
+participant "stack : CellStack" as Stack
+participant "cell : FillableCell" as Cell
+participant "front : Pipe" as Pipe
+
+Player -> Game : placePipe(row, col)
+Game -> Map : tryPlacePipe(internalRow, internalCol, queue.peek())
+alt target is playable, fillable and empty
+  Map -> Cell : setPipe(front)
+  Map --> Game : true
+  Game -> Queue : consume()
+  Queue -> Queue : generateNewPipe() while size < maxGenLength
+  Queue --> Game
+  Game -> Stack : push(cell)
+  Game -> Game : numOfSteps++
+  Game --> Player : true
+else invalid, wall, source/sink or occupied
+  Map --> Game : false
+  Game --> Player : false
+end
+
+Player -> Game : placePipe(row, col) again on occupied cell
+Game -> Map : tryPlacePipe(..., queue.peek())
+Map --> Game : false
+Game --> Player : false
+
+Player -> Game : skipPipe()
+Game -> Queue : consume()
+Queue -> Queue : generateNewPipe() while size < maxGenLength
+Game -> Game : numOfSteps++
+Game --> Player
+
+Player -> Game : undoStep()
+Game -> Stack : pop()
+alt history non-empty
+  Stack --> Game : cell
+  Game -> Map : undo(cell.getCoord())
+  Map -> Cell : setPipe(null)
+  Game -> Queue : undo(poppedCell.getPipe())
+  Queue -> Queue : insert restored pipe at front
+  Game -> Game : numOfSteps++
+  Game --> Player : true
+else history empty
+  Stack --> Game : null
+  Game --> Player : false
+end
+
+Player -> Game : undoStep()
+Game -> Stack : pop()
+Stack --> Game : null
+Game --> Player : false
+@enduml

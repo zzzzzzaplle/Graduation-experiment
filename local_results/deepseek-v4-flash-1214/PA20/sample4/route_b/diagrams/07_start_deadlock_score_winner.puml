@@ -1,0 +1,36 @@
+@startuml
+title 07 Start deadlock resolution by score
+
+actor Tester
+participant "game : JesonMor" as Game
+participant "p1 : ConsolePlayer" as P1
+participant "p2 : ConsolePlayer" as P2
+participant "knight : Knight" as Knight
+
+Tester -> Game : setConfiguration(size=3, protection=1, players=[p1,p2])
+Tester -> Game : setBoard(board with p1 Knight at (0,0), p2 pieces at leg squares)
+Tester -> Game : start()
+activate Game
+
+Game -> Game : setCurrentPlayer(p1)
+Game -> Game : getAvailableMoves(p1)
+activate Game
+Game -> Knight : getAvailableMoves(game, (0,0))
+Knight --> Game : empty list (all L moves blocked by leg squares)
+deactivate Game
+
+alt currentPlayer.score > opponent.score
+    Game --> Tester : currentPlayer wins
+else currentPlayer.score < opponent.score
+    Game --> Tester : opponent wins
+else scores tied
+    Game --> Tester : currentPlayer wins (tie rule)
+end
+deactivate Game
+
+note right of Tester
+  Even though protection is still active (numMoves=0 < 1),
+  deadlock ends the game immediately. With scores 0-0 first player P1
+  wins; when P2 has a higher score P2 wins.
+end note
+@enduml
