@@ -1,47 +1,72 @@
-# JUnit 测试流程
+# JavaBench 官方评测说明
 
-关于 MBTest 的 `eval_before/`、`eval_after/`、Agent 输出和归档条件，见 [MBTest 样本归档说明](docs/MBTest归档说明.md)。
+[evaluate.py](automation/evaluate.py) 在宿主机上使用 JDK 和 JavaBench 官方测试评测已归档的业务源码。评测不会重新启动 iEcoreGen 或 OpenCode，也不会使用 Agent 生成的测试。
 
-这里测试的是**已经归档的 Java 源码**。入口是 [evaluate.py](automation/evaluate.py)；它不会重新运行 iEcoreGen 或 OpenCode。
+## 1. 选择评测对象
 
-## 1. 选结果
+在 [evaluate.py](automation/evaluate.py) 顶部设置 `TEST_BENCHMARKS` 和 `TEST_SAMPLES`。这两个列表独立于 [experiment.yaml](experiment.yaml) 中的生成范围。
 
-改 `evaluate.py` 顶部的两个列表：
+例如，评测 PA20 和 PA22 的第 8 号样本时，使用以下设置。
 
 ```python
-TEST_BENCHMARKS = ["PA19", "PA20", "PA21", "PA22"]
-TEST_SAMPLES = [1, 2, 3]
+TEST_BENCHMARKS = ["PA20", "PA22"]
+TEST_SAMPLES = [8]
 ```
 
-脚本会逐个测试这些“题目 × sample”组合。请按实际实验设置样本编号，选中的缺失源码会计为失败。
+脚本会评测选中的全部项目与样本组合。缺少源码的组合记为 `missing_sources`，仍计入样本总数。
 
-## 2. 从哪里开始
+在 MBTest 模式下，`--stage` 决定从[样本归档目录](docs/MBTest归档说明.md)中读取哪个版本。
 
-在 `maven-jars` 目录运行：
+| 阶段 | 源码相对路径 | 评测对象 |
+| --- | --- | --- |
+| `final` | `<包名>/` | 模块一生成的基线代码，尚未接受测试反馈 |
+| `route_a` | `route_a/<包名>/` | 模块三结束后保留的最终代码 |
+| `iecoregen` | `iecoregen/<包名>/` | 编译修复前的原始快照。若快照目录不存在，脚本会读取 `final` 对应目录 |
+
+## 2. 启动评测
+
+在 `maven-jars/` 下使用与生成实验相同的归档配置。保持两次评测的项目和样本范围一致，先评测基线，再评测最终代码。
 
 ```powershell
 python automation/evaluate.py --config experiment.yaml --stage final
+python automation/evaluate.py --config experiment.yaml --stage route_a
 ```
 
-`final` 测 OpenCode 处理后的源码。要看 OpenCode 接手前的结果，改用 `--stage iecoregen`；脚本会读取当时保存的源码快照。两次评测分别写报告。
+## 3. 测试执行流程
 
-## 3. 每个样本的编译
+宿主机需能直接运行 `java` 和 `javac`，建议使用与实验镜像一致的 JDK 21。`lib/` 提供 EMF、JUnit 和 Mockito 等依赖。
 
-脚本从 `<output_root>/<model>/PAXX/sampleN/` 取源码，从 `JavaBench/PAXX/testcode/` 取测试。它先在临时目录编译源码，再把编译好的源码和 JUnit 等依赖放进 classpath，编译测试。测试需要的非 Java 资源也会复制过去。
+```text
+读取指定阶段的业务源码
+    ↓
+编译业务代码 → 编译 JavaBench/<Case>/testcode/ 下的官方测试
+    ↓
+复制测试资源，运行 JUnit Console
+    ↓
+解析 XML 报告，汇总各样本和各项目的结果
+```
 
-`lib/` 中的 EMF、JUnit、Mockito 等 JAR 会进入 classpath。其中 `junit-platform-console-standalone-1.13.3.jar` 是测试运行器。源码或测试编译失败时，该样本到此结束，不会启动 JUnit。`test_timeout_seconds` 分别限制每次编译和 JUnit 运行，当前是 1200 秒。
+任一次编译失败，该样本就停止执行。`test_timeout_seconds` 分别限制每次编译和 JUnit 运行的时间。
 
-## 4. JUnit 运行
+## 4. 理解评测指标
 
-编译完成后，脚本用 `java -jar` 启动 JUnit Console，扫描测试类目录，并把测试类、被测类和依赖 JAR 放进运行时 classpath。每个样本都会得到 `junit-console.log` 和 JUnit 生成的 `TEST-*.xml`。脚本从 XML 读取测试总数、跳过数、失败数和错误数，再算出通过数。
+| 指标 | 含义 |
+| --- | --- |
+| `passed / total` | 单个样本通过的用例数与测试总数 |
+| `compile@k` | 从同一项目中不放回抽取 k 个样本，至少一个业务源码编译成功的概率 |
+| `pass@k` | 同样抽取 k 个样本，至少一个样本通过全部官方测试的概率 |
 
-## 5. 怎么看结果
+`status=ok` 表示报告中有测试用例。只有 `status=ok` 且 `passed = total > 0` 才算全部通过，跳过的用例不计为通过。
 
-单个样本的编译日志、JUnit 日志和 XML 放在 `sampleN/evaluation/<stage>/`。模型汇总放在 `<output_root>/reports/<model>/`：
+脚本计算 k 为 1 和 3 的结果。某题样本不足 3 个时，该题及总体的 @3 指标留空，终端显示 `N/A`。
 
-- `summary-<stage>.csv`：每个样本一行，记录是否编译成功，以及 `passed / total` 等测试数。
-- `pass-at-k-<stage>.csv`：每题一行。`compile@k` 看源码是否编译通过；`pass@k` 只有在该样本**所有测试通过**时才算成功。当前计算 `k=1` 和 `k=3`，即从已测样本中抽取 k 个，至少一个成功的概率。
-- `project-pass-at-k.csv` 按项目和模型分行，并排列出各阶段的样本数、Pass@1 和 Pass@3。每次评测后根据目录内各阶段已有的逐题报告更新。缺少某个项目的阶段数据时，对应单元格留空。
-- `overall-<stage>.csv` 记录各题等权平均后的模型指标。终端也会显示每题和总体的 Pass@1、Pass@3。任一题选中的样本数不足 3 时，该题和总体的 @3 指标留空，终端显示 N/A。
+## 5. 查看报告
 
-`status=ok` 只表示发现并执行了测试，即使有失败用例也可能是 `ok`；判断测试是否全部通过，应看 `passed`、`total`、`failures` 和 `errors`。缺少归档源码的组合会记为 `missing_sources`。
+单个样本的编译日志、JUnit 日志和 XML 报告位于 `sample<N>/evaluation/<stage>/`。汇总表位于 `<output_root>/reports/<model_dir>/`。
+
+| 文件 | 内容 |
+| --- | --- |
+| `summary-<stage>.csv` | 每个样本的编译状态和测试数量 |
+| `pass-at-k-<stage>.csv` | 每个项目的编译和测试通过指标 |
+| `overall-<stage>.csv` | 各项目等权平均后的总体指标 |
+| `project-pass-at-k.csv` | 并列展示各阶段已有的逐题结果，方便对比 `final` 和 `route_a` |

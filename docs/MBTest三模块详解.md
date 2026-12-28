@@ -1,5 +1,11 @@
 # MBTest 实验详解
 
+本实验考察一个问题：在看不到业务实现的情况下，根据需求和模型生成的测试能否帮助修复业务代码？
+
+![单个样本从生成到评测的完整流程，绿色为实验产物，蓝色为处理步骤，黄色为判断条件](./MBTest-flow.svg)
+
+[高清 PNG](./MBTest-flow.png) · [矢量图 SVG](./MBTest-flow.svg) · [样本归档说明](./MBTest归档说明.md)
+
 在 `maven-jars/` 下执行以下命令，启动 `iecoregen-mbtest` 实验。
 
 ```powershell
@@ -493,4 +499,6 @@ sample<N>/
 
 多轮修复会覆盖 `eval_after/`。当前只归档一份最终测试源码，若 Agent 修改了测试，首次报告与复测报告对应的测试内容就可能不同。
 
-**如何判断业务代码有没有改善？** 归档后另行运行 [evaluate.py](../automation/evaluate.py)，用同一套 JavaBench 官方测试先评测基线 `final`，再评测最终版本 `route_a`。逐条对比新增通过和回归的用例，区分业务代码改善与测试本身变化带来的影响。
+### 3.4 用 JavaBench 官方测试对比修复效果
+
+主流程到归档结束。反馈修复时，Agent 可以同时修改业务代码和测试代码，因此生成测试的通过率变化可能来自测试本身。要判断业务代码是否改善，使用同一套 JavaBench 官方测试分别评测基线 `final` 和最终版本 `route_a`。具体步骤见 [JavaBench 官方评测说明](../TEST_README.md)。
