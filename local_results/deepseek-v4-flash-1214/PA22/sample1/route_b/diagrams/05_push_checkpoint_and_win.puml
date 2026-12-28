@@ -1,0 +1,40 @@
+@startuml
+title Push box, record checkpoint and win condition
+
+actor Client
+participant "game : TerminalSokobanGame" as Game
+participant "state : GameState" as State
+participant "action : Right" as Action
+participant "box : Box" as Box
+participant "result : Success" as Result
+
+Client -> Game : processAction(action with initiator 0)
+Game -> State : getPlayerPositionById(0)
+State --> Game : playerPos
+Game -> Action : nextPosition(playerPos)
+Action --> Game : boxPos
+Game -> State : getEntity(boxPos)
+State --> Game : Box(playerId = 0)
+Game -> Action : nextPosition(boxPos)
+Action --> Game : behindPos
+Game -> State : getEntity(behindPos)
+State --> Game : Empty (destination cell)
+Game -> State : move(boxPos, behindPos)
+State -> State : box moved; boxPos becomes Empty; transition.add(boxPos, behindPos)
+Game -> State : move(playerPos, boxPos)
+State -> State : player moved; playerPos becomes Empty; transition.add(playerPos, boxPos)
+Game -> State : checkpoint()
+State -> State : history.push(previous transition)
+State -> State : currentTransition = new empty transition
+Game -> Result : createSuccess(action)
+Game --> Client : Success
+
+Client -> State : isWin()
+State -> State : for every destination check entity instanceof Box
+State --> Client : true (box occupies destination)
+
+Client -> Game : shouldStop()
+Game -> State : isWin()
+State --> Client : true
+Game --> Client : true
+@enduml

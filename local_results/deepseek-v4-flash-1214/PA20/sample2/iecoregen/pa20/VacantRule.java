@@ -44,31 +44,32 @@ public class VacantRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the destination square is vacant (contains no piece), regardless of ownership.
+   * Summary: Ensure that the destination does not contain a piece belonging to the moving piece's player.
    * Algorithm:
-   *   1. If game is null or move is null, return false.
-   *   2. dstPiece = game.getPiece(move.destination).
-   *   3. Return (dstPiece == null).
-   * Related Features: None (stateless rule).
-   * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game; move - the Move to validate.
-   * Output: boolean - true if destination is vacant, false if it is occupied by any piece.
-   * Pre-condition: game non-null and initialized; move non-null.
-   * Post-condition: No state modified; returns true iff destination contains no piece.
+   *   1. Let sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).
+   *   2. If destinationPiece is null, return true.
+   *   3. Return true if destinationPiece.player is not equal to sourcePiece.player; otherwise return false.
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece, Player
+   * Input: game: Game — current game; move: Move — candidate move.
+   * Output: boolean — true if the destination is empty or contains an opponent piece; false if it contains a friendly piece.
+   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece.
+   * Post-condition: Returns true exactly when the destination is vacant or occupied by a piece belonging to the opponent; enemy occupancy is permitted so that captures remain possible when other rules allow them.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (game == null || move == null)
+    final Piece sourcePiece = game.getPiece(move.getSource());
+    final Piece destinationPiece = game.getPiece(move.getDestination());
+
+    if (destinationPiece == null)
     {
-      return false;
+      return true;
     }
 
-    final Piece dstPiece = game.getPiece(move.getDestination());
-
-    return dstPiece == null;
+    return !destinationPiece.getPlayer().equal(sourcePiece.getPlayer());
   }
 
   /**

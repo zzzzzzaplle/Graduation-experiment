@@ -1,78 +1,131 @@
 package edu.pa22;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
 import org.eclipse.emf.common.util.EList;
+
 import org.junit.jupiter.api.Test;
 
-class GameMapTest {
+public class GameMapTest
+{
+  private final Pa22Factory factory = Pa22Factory.eINSTANCE;
 
-    private static Position pos(int x, int y) {
-        Position p = Pa22Factory.eINSTANCE.createPosition();
-        p.setX(x);
-        p.setY(y);
-        return p;
-    }
+  private Position position(int x, int y)
+  {
+    Position p = factory.createPosition();
+    p.setX(x);
+    p.setY(y);
+    return p;
+  }
 
-    @Test
-    void getPlayerIdsReturnsDistinctAscendingIds() {
-        PA22Helper helper = Pa22Factory.eINSTANCE.createPA22Helper();
-        String mapText = "-1\n########\n#B@bA@a#\n########\n";
-        GameMap map = helper.parseGameMap(mapText);
-        EList<Integer> ids = map.getPlayerIds();
-        assertEquals(2, ids.size());
-        assertEquals(Integer.valueOf(0), ids.get(0));
-        assertEquals(Integer.valueOf(1), ids.get(1));
-    }
+  private Player player(int id)
+  {
+    Player p = factory.createPlayer();
+    p.setId(id);
+    return p;
+  }
 
-    @Test
-    void getPlayerIdsIsEmptyForEmptyMap() {
-        GameMap map = Pa22Factory.eINSTANCE.createGameMap();
-        map.setMap(new HashMap<>());
-        EList<Integer> ids = map.getPlayerIds();
-        assertNotNull(ids);
-        assertTrue(ids.isEmpty());
-    }
+  private GameMap newMap()
+  {
+    PA22Helper helper = factory.createPA22Helper();
+    GameMap map = helper.createGameMap1(5, 5, null, -1);
+    map.setMap(new HashMap<Position, Entity>());
+    return map;
+  }
 
-    @Test
-    void putEntityStoresReplacesAndClearsEntity() {
-        GameMap map = Pa22Factory.eINSTANCE.createGameMap();
-        map.setMaxWidth(3);
-        map.setMaxHeight(2);
-        map.setMap(new HashMap<>());
+  @Test
+  public void getPlayerIds_returnsUniqueAscendingPlayerIds()
+  {
+    GameMap map = newMap();
+    map.getMap().put(position(0, 0), player(3));
+    map.getMap().put(position(1, 0), player(1));
+    map.getMap().put(position(2, 0), player(1));
+    Box box = factory.createBox();
+    box.setPlayerId(2);
+    map.getMap().put(position(3, 0), box);
+    map.getMap().put(position(4, 0), factory.createWall());
 
-        Position p = pos(1, 1);
-        Wall wall = Pa22Factory.eINSTANCE.createWall();
-        map.putEntity(p, wall);
-        assertSame(wall, map.getMap().get(p));
+    EList<Integer> ids = map.getPlayerIds();
 
-        Empty empty = Pa22Factory.eINSTANCE.createEmpty();
-        map.putEntity(p, empty);
-        assertSame(empty, map.getMap().get(p));
-        assertEquals(1, map.getMap().size());
+    assertEquals(2, ids.size());
+    List<Integer> actual = new ArrayList<Integer>(ids);
+    assertEquals(List.of(1, 3), actual);
+  }
 
-        map.putEntity(p, null);
-        assertNull(map.getMap().get(p));
-    }
+  @Test
+  public void getPlayerIds_returnsEmptyListWhenNoPlayers()
+  {
+    GameMap map = newMap();
+    map.getMap().put(position(0, 0), factory.createWall());
+    map.getMap().put(position(1, 0), factory.createEmpty());
 
-    @Test
-    void putEntityLeavesOtherPositionsUnchanged() {
-        PA22Helper helper = Pa22Factory.eINSTANCE.createPA22Helper();
-        GameMap map = helper.createGameMap1(3, 2, null, 0);
-        Position p1 = pos(0, 0);
-        Position p2 = pos(2, 1);
-        Wall wall = Pa22Factory.eINSTANCE.createWall();
-        map.putEntity(p1, wall);
+    EList<Integer> ids = map.getPlayerIds();
 
-        Player player = Pa22Factory.eINSTANCE.createPlayer();
-        player.setId(0);
-        map.putEntity(p2, player);
+    assertTrue(ids.isEmpty());
+  }
 
-        assertSame(wall, map.getMap().get(p1));
-        assertSame(player, map.getMap().get(p2));
-        assertEquals(2, map.getMap().size());
-    }
+  @Test
+  public void getPlayerIds_doesNotModifyMap()
+  {
+    GameMap map = newMap();
+    Player p = player(4);
+    Position pos = position(2, 3);
+    map.getMap().put(pos, p);
+
+    map.getPlayerIds();
+
+    assertEquals(1, map.getMap().size());
+    assertSame(p, map.getMap().get(pos));
+  }
+
+  @Test
+  public void putEntity_storesEntityAtPosition()
+  {
+    GameMap map = newMap();
+    Position pos = position(1, 2);
+    Player p = player(0);
+
+    map.putEntity(pos, p);
+
+    assertSame(p, map.getMap().get(pos));
+    assertSame(p, map.getMap().get(position(1, 2)));
+  }
+
+  @Test
+  public void putEntity_replacesExistingEntityAndKeepsOtherEntries()
+  {
+    GameMap map = newMap();
+    Position pos1 = position(1, 2);
+    Position pos2 = position(3, 4);
+    Player p = player(0);
+    Wall wall = factory.createWall();
+    Wall replacement = factory.createWall();
+    map.getMap().put(pos1, p);
+    map.getMap().put(pos2, wall);
+
+    map.putEntity(pos1, replacement);
+
+    assertSame(replacement, map.getMap().get(pos1));
+    assertSame(wall, map.getMap().get(pos2));
+    assertEquals(2, map.getMap().size());
+  }
+
+  @Test
+  public void putEntity_nullDenotesAbsentPosition()
+  {
+    GameMap map = newMap();
+    Position pos = position(1, 2);
+    map.getMap().put(pos, player(0));
+
+    map.putEntity(pos, null);
+
+    assertNull(map.getMap().get(pos));
+  }
 }

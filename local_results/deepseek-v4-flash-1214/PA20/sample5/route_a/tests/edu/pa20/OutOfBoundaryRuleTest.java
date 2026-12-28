@@ -5,47 +5,43 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class OutOfBoundaryRuleTest
-{
-  private JesonMor gameWithSize(int size)
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    return TestSupport.game(size, 0, p1, p2);
-  }
+class OutOfBoundaryRuleTest extends BaseTest {
 
-  @Test
-  void endpointsInsideBoardAreAllowed()
-  {
-    JesonMor game = gameWithSize(5);
-    OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    @Test
+    void acceptsSourceAndDestinationInsideBoard() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = newGame(newConfiguration(5, 0, p1, p2));
+        OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
 
-    assertTrue(rule.validate(game, TestSupport.move(0, 0, 4, 4)));
-    assertTrue(rule.validate(game, TestSupport.move(4, 4, 0, 0)));
-    assertTrue(rule.validate(game, TestSupport.move(0, 0, 0, 0)));
-  }
+        assertTrue(rule.validate(game, move(0, 0, 4, 4)));
+        assertTrue(rule.validate(game, move(4, 4, 0, 0)));
+        assertTrue(rule.validate(game, move(2, 3, 2, 1)));
+    }
 
-  @Test
-  void destinationAtSizeOrNegativeIsRejected()
-  {
-    JesonMor game = gameWithSize(5);
-    OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    @Test
+    void rejectsDestinationOutsideBoard() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = newGame(newConfiguration(5, 0, p1, p2));
+        OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 5, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 0, 5)));
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, -1, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 0, -1)));
-  }
+        assertFalse(rule.validate(game, move(1, 1, -1, 2)));
+        assertFalse(rule.validate(game, move(1, 1, 5, 2)));
+        assertFalse(rule.validate(game, move(1, 1, 2, -1)));
+        assertFalse(rule.validate(game, move(1, 1, 2, 5)));
+    }
 
-  @Test
-  void sourceAtSizeOrNegativeIsRejected()
-  {
-    JesonMor game = gameWithSize(5);
-    OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    @Test
+    void rejectsSourceOutsideBoard() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = newGame(newConfiguration(5, 0, p1, p2));
+        OutOfBoundaryRule rule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(5, 0, 0, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(0, 5, 0, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(-1, 0, 0, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(0, -1, 0, 0)));
-  }
+        assertFalse(rule.validate(game, move(-1, 0, 2, 2)));
+        assertFalse(rule.validate(game, move(5, 0, 2, 2)));
+        assertFalse(rule.validate(game, move(0, -1, 2, 2)));
+        assertFalse(rule.validate(game, move(0, 5, 2, 2)));
+    }
 }

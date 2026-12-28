@@ -44,15 +44,13 @@ public class ArcherMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates whether a move obeys Archer movement rules (orthogonal, clear path for
-   *          non-capture, exactly one screen for capture).
-   * Related Features: None (stateless rule).
+   * Summary: Validate the Archer's orthogonal movement and its cannon-like non-capturing/capturing path requirements.
+   * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game; move - the Move to validate (source/destination Places).
-   * Output: boolean - true if the move satisfies Archer movement rules, false otherwise.
-   * Pre-condition: game is non-null and initialized; move is non-null with valid Places.
-   * Post-condition: No state is modified; returns true iff the move is a legal Archer move
-   *                 with respect to movement geometry, blocking, and capture-screen rules.
+   * Input: game: Game — current game; move: Move — candidate move with non-null source and destination.
+   * Output: boolean — true if the move satisfies Archer movement and path/screen rules; false otherwise.
+   * Pre-condition: game and move are non-null; source and destination are within the board; source contains an Archer.
+   * Post-condition: Returns true exactly for a non-zero orthogonal move whose path is clear when the destination is empty, or which has exactly one intervening piece when the destination is occupied. Ownership of the destination piece is handled by VacantRule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -24,7 +24,7 @@ from common import load_experiment
 # Edit these two lists to choose which archived runs to evaluate.
 # They select tests only; experiment.yaml still controls model and paths.
 TEST_BENCHMARKS = ["PA19", "PA20", "PA21", "PA22"]
-TEST_SAMPLES = [1, 2, 3, 4]
+TEST_SAMPLES = [1, 2, 3, 4, 5]
 
 BUNDLE = Path(__file__).resolve().parents[1]
 JUNIT_NAME = "junit-platform-console-standalone-1.13.3.jar"

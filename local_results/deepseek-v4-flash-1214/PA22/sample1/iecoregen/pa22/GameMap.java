@@ -291,18 +291,14 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the distinct player IDs present in the map.
-   * Algorithm:
-   *   1. Create an empty set of integer IDs.
-   *   2. Scan all positions (x, y) with 0 <= x < maxWidth and 0 <= y < maxHeight.
-   *   3. Retrieve the entity at each position from map; if it is a Player, add its id to the set.
-   *   4. Convert the set to a list sorted in ascending numeric order and return it.
-   * Related Features: map, maxHeight, maxWidth
-   * Related Classes: Player, Position, Entity
+   * Summary: Returns the unique player IDs present in the map.
+   * Algorithm: Iterate over map entries; for each entity that is a Player, collect its id; remove duplicates and sort ascending; return the resulting list.
+   * Related Features: map
+   * Related Classes: Player, Entity, Position
    * Input: None.
-   * Output: List<Integer> containing distinct player IDs in ascending order, each in the valid range 0-25. For a valid game map the list is non-empty; an empty map yields an empty list.
-   * Pre-condition: map is initialized and maxWidth and maxHeight are non-negative.
-   * Post-condition: The map is unchanged. The returned list contains exactly the distinct IDs of all Player entities in the map, in ascending numeric order, with each ID appearing once.
+   * Output: List of Integer player IDs (diagram type List<EIntegerObject>), each in [0,25], unique and ascending; empty list if no Player exists.
+   * Pre-condition: map is initialized and non-null.
+   * Post-condition: The map is unchanged; the returned list contains exactly one entry for each distinct Player.id present in the map.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -311,52 +307,36 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
   public EList<Integer> getPlayerIds()
   {
     Set<Integer> playerIds = new TreeSet<Integer>();
-    for (int x = 0; x < getMaxWidth(); x++)
+    for (Map.Entry<Position, Entity> entry : getMap().entrySet())
     {
-      for (int y = 0; y < getMaxHeight(); y++)
+      Entity entity = entry.getValue();
+      if (entity instanceof Player)
       {
-        Position position = Pa22Factory.eINSTANCE.createPosition();
-        position.setX(x);
-        position.setY(y);
-        Entity entity = getMap().get(position);
-        if (entity instanceof Player)
-        {
-          playerIds.add(((Player)entity).getId());
-        }
+        playerIds.add(((Player) entity).getId());
       }
     }
-
-    EList<Integer> result = new BasicEList<Integer>();
-    result.addAll(playerIds);
-    return result;
+    return new BasicEList<Integer>(playerIds);
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Stores an entity at a specified map position, replacing any previous entity there.
-   * Algorithm: Store entity in map under position. If entity is null, store null/remove the position so that it is represented as absent; do not create an Empty entity.
+   * Summary: Places or replaces the entity at a given map position.
+   * Algorithm: Call map.put(position, entity).
    * Related Features: map
    * Related Classes: Position, Entity
-   * Input: position: non-null Position within the map bounds; entity: an Entity instance or null to represent an absent position.
-   * Output: None.
-   * Pre-condition: map is initialized; position is not null and satisfies 0 <= x < maxWidth and 0 <= y < maxHeight.
-   * Post-condition: The entity associated with position is exactly entity (or the position is absent when entity is null); all other map positions are unchanged.
+   * Input: position: Position, non-null, within the declared map dimensions when dimensions are positive; entity: Entity or null, where null denotes an absent grid position.
+   * Output: None (void).
+   * Pre-condition: position is non-null; if maxWidth/maxHeight define a positive grid, position.x is in [0,maxWidth-1] and position.y is in [0,maxHeight-1].
+   * Post-condition: map[position] is entity; all other map entries are unchanged. A null entity is stored as an absent position.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void putEntity(final Position position, final Entity entity)
   {
-    if (entity == null)
-    {
-      getMap().remove(position);
-    }
-    else
-    {
-      getMap().put(position, entity);
-    }
+    getMap().put(position, entity);
   }
 
   /**

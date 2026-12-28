@@ -56,13 +56,13 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all legal moves available to this Archer from the specified source square, considering all global rules and Archer-specific movement rules only.
-   * Related Features: None
-   * Related Classes: Game, Configuration, Place, Move, ArcherMoveRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
-   * Input: game: Game — the current game, non-null; source: Place — the Archer's square, with 0 <= x,y < board size and containing this Archer.
-   * Output: List<Move> — all legal moves for this Archer from source; empty if none exist.
-   * Pre-condition: game is a valid initialized game; source is within the board and contains this Archer.
-   * Post-condition: The returned list contains exactly the moves from source that satisfy all global rules and Archer-specific rules; the game state is not modified.
+   * 1. Summary: Returns all legal Archer moves from the specified source square.
+   * 3. Related Features: None.
+   * 4. Related Classes: ArcherMoveRule, Configuration, FirstNMovesProtectionRule, Game, Move, NilMoveRule, OccupiedRule, OutOfBoundaryRule, Place, VacantRule.
+   * 5. Input: game: the current Game, non-null; source: Place of this Archer, with x and y in [0, boardSize-1].
+   * 6. Output: List<Move> of legal Archer moves from source; may be empty, contains no duplicates, and its order is unspecified.
+   * 7. Pre-condition: game is initialized; source is non-null, lies on the board, and contains this Archer; the required rule objects can be evaluated against game.
+   * 8. Post-condition: No game state is modified; every returned move satisfies all global rules and ArcherMoveRule, and no legal Archer move from source is omitted.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

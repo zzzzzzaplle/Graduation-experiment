@@ -44,27 +44,29 @@ public class NilMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the move is not a nil/identity move (source and destination differ).
+   * Summary: Reject a move whose source and destination are the same square, or whose move, source, or destination is null.
    * Algorithm:
-   *   1. If move is null, return false.
-   *   2. Return (!move.source.equals(move.destination)).
-   * Related Features: None (stateless rule).
+   *   1. If move is null, move.source is null, or move.destination is null, return false.
+   *   2. Return false if source.x == destination.x and source.y == destination.y; otherwise return true.
+   * Related Features: None
    * Related Classes: Move, Place
-   * Input: game - current Game (unused); move - the Move to validate.
-   * Output: boolean - true if source and destination differ, false if they are equal.
-   * Pre-condition: None.
-   * Post-condition: No state modified; returns true iff the move changes position.
+   * Input: game: Game — current game, not required for this check; move: Move — candidate move.
+   * Output: boolean — true if move, move.source, and move.destination are non-null and the source and destination coordinates differ; false otherwise.
+   * Pre-condition: None beyond the operation's parameter types.
+   * Post-condition: Returns true exactly when the move has non-null, distinct source and destination squares.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (move == null)
+    if (move == null || move.getSource() == null || move.getDestination() == null)
     {
       return false;
     }
-    return !move.getSource().equals(move.getDestination());
+
+    return move.getSource().getX() != move.getDestination().getX()
+        || move.getSource().getY() != move.getDestination().getY();
   }
 
   /**

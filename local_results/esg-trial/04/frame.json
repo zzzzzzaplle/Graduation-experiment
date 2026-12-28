@@ -1,0 +1,139 @@
+{
+  "type" : "SD_FRAME",
+  "elements" : [ {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Game"
+    },
+    "target" : {
+      "name" : "Map"
+    },
+    "body" : "checkPath()",
+    "asObjectInvocation" : "Map.checkPath()"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Map"
+    },
+    "target" : {
+      "name" : "TerminationCell"
+    },
+    "body" : "sourceCell pointingTo",
+    "asObjectInvocation" : "TerminationCell.sourceCell pointingTo"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Map"
+    },
+    "target" : {
+      "name" : "Map"
+    },
+    "body" : "BFS from source through mutually connected pipes",
+    "asObjectInvocation" : "Map.BFS from source through mutually connected pipes"
+  }, {
+    "type" : "ALT_FRAME",
+    "elements" : [ {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Map"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "true",
+        "asObjectInvocation" : "Game.true"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "hasWon() == true",
+        "asObjectInvocation" : "Game.hasWon() == true"
+      } ],
+      "guard" : "sink reached"
+    }, {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Map"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "false",
+        "asObjectInvocation" : "Game.false"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "hasWon() == false",
+        "asObjectInvocation" : "Game.hasWon() == false"
+      } ],
+      "guard" : "gap or blocked"
+    } ],
+    "guard" : null
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Map"
+    },
+    "target" : {
+      "name" : "Map"
+    },
+    "body" : "hasLost() checks prevFilledDistance and prevFilledTiles",
+    "asObjectInvocation" : "Map.hasLost() checks prevFilledDistance and prevFilledTiles"
+  }, {
+    "type" : "ALT_FRAME",
+    "elements" : [ {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Map"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "true",
+        "asObjectInvocation" : "Game.true"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "hasLost() == true",
+        "asObjectInvocation" : "Game.hasLost() == true"
+      } ],
+      "guard" : "delay ended and water advanced but no new pipe filled"
+    }, {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Map"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "false",
+        "asObjectInvocation" : "Game.false"
+      } ],
+      "guard" : "delay still active or pipes filled"
+    } ],
+    "guard" : null
+  } ],
+  "guard" : null
+}

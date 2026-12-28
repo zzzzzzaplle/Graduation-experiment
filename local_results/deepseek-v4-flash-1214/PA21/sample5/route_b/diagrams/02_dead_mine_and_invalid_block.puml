@@ -1,0 +1,49 @@
+@startuml
+title Scenario 02: Invalid move, Dead move on Mine, and unsuccessful Undo
+
+autonumber
+actor Tester
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+
+Tester -> GC: processMove(UP)
+GC -> GS: getGameBoardController()
+GS --> GC: GBC
+GC -> GBC: makeMove(UP)
+GBC -> GB: getCell2(first cell)
+GB --> GBC: Wall (or out of bounds)
+GBC --> GC: Invalid(newPosition = origPosition)
+GC --> Tester: Invalid
+note over GS,MS
+  numMoves, numDeaths, lives unchanged;
+  MoveStack unchanged; board unchanged
+end note
+
+Tester -> GC: processMove(RIGHT)
+GC -> GBC: makeMove(RIGHT)
+GBC -> GB: getCell2(step 1) [Gem]
+GBC -> GBC: record candidate Gem (not collected)
+GBC -> GB: getCell2(step 2) [Mine]
+GBC -> GBC: stop immediately at Mine
+GBC --> GC: Dead(newPosition = origPosition, origPosition, minePosition)
+GC -> GS: incrementNumMoves()
+GC -> GS: incrementNumDeaths()
+GC -> GS: decrementNumLives()
+GS -> GS: finite lives = max(0, lives - 1)
+GC --> Tester: Dead
+note over GB,MS
+  board unchanged: Gem still present, player at origPosition;
+  Dead is NOT pushed to MoveStack; result records minePosition
+end note
+
+Tester -> GC: processUndo()
+GC -> MS: isEmpty()
+MS --> GC: true
+GC --> Tester: false
+note over GS,MS
+  no board, counter, life, or popCount change
+end note
+@enduml

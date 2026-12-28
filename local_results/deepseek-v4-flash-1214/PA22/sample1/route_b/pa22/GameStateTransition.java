@@ -102,17 +102,12 @@ public class GameStateTransition extends MinimalEObjectImpl.Container implements
   public void add(final Position from, final Position to)
   {
     java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
-            if (movesMap == null) {
-                movesMap = new java.util.HashMap<>();
-                this.setMoves(movesMap);
-            }
-    
-            final edu.pa22.Position key = movesMap.entrySet().stream()
-                    .filter(e -> e.getValue().equals(from))
-                    .map(java.util.Map.Entry::getKey)
-                    .findFirst().orElse(from);
-            
-            movesMap.put(key, to);
+    if (movesMap == null)
+    {
+      movesMap = new java.util.LinkedHashMap<>();
+      this.setMoves(movesMap);
+    }
+    movesMap.put(from, to);
   }
 
   /**
@@ -124,20 +119,19 @@ public class GameStateTransition extends MinimalEObjectImpl.Container implements
   public GameStateTransition reverse()
   {
     java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
-            if (movesMap == null) {
-                movesMap = new java.util.HashMap<>();
-            }
-    
-            final java.util.Map<edu.pa22.Position, edu.pa22.Position> reversedMoves = movesMap.entrySet().stream()
-                    .collect(java.util.stream.Collectors.toMap(
-                            java.util.Map.Entry::getValue, 
-                            java.util.Map.Entry::getKey
-                    ));
-    
-            edu.pa22.GameStateTransition reversedTransition = edu.pa22.Pa22Factory.eINSTANCE.createGameStateTransition();
-            reversedTransition.setMoves(reversedMoves);
-            
-            return reversedTransition;
+    final java.util.Map<edu.pa22.Position, edu.pa22.Position> reversedMoves = new java.util.LinkedHashMap<>();
+    if (movesMap != null)
+    {
+      for (java.util.Map.Entry<edu.pa22.Position, edu.pa22.Position> entry : movesMap.entrySet())
+      {
+        reversedMoves.put(entry.getValue(), entry.getKey());
+      }
+    }
+
+    edu.pa22.GameStateTransition reversedTransition = edu.pa22.Pa22Factory.eINSTANCE.createGameStateTransition();
+    reversedTransition.setMoves(reversedMoves);
+
+    return reversedTransition;
   }
 
   /**

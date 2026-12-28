@@ -5,59 +5,90 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class KnightBlockRuleTest
-{
-  @Test
-  void unblockedLMoveIsAllowed()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+class KnightBlockRuleTest extends BaseTest {
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 1)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 4)));
-  }
+    @Test
+    void allowsLShapedMoveWhenHorizontalLegIsVacant() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 2, 2);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-  @Test
-  void pieceOnHorizontalTwoSquareAxisBlocksMove()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p1), 3, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+        assertTrue(rule.validate(game, move(2, 2, 4, 3)));
+        assertTrue(rule.validate(game, move(2, 2, 4, 1)));
+    }
 
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 1)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 3)));
-  }
+    @Test
+    void rejectsLShapedMoveWhenTwoSquareAxisLegIsOccupied() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 2, 2);
+        c.addInitialPiece(newKnight(p2), 3, 2);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-  @Test
-  void pieceOnVerticalTwoSquareAxisBlocksMove()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p2), 2, 3);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+        assertFalse(rule.validate(game, move(2, 2, 4, 3)));
+        assertFalse(rule.validate(game, move(2, 2, 4, 1)));
+    }
 
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 1, 4)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 3, 4)));
-  }
+    @Test
+    void allowsVerticalLShapeWhenVerticalLegIsVacantEvenIfHorizontalSquareOccupied() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 2, 2);
+        c.addInitialPiece(newKnight(p2), 3, 2);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-  @Test
-  void nonLShapedMoveIsAllowedRegardlessOfOccupancy()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p1), 3, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+        assertTrue(rule.validate(game, move(2, 2, 3, 4)));
+        assertTrue(rule.validate(game, move(2, 2, 1, 4)));
+    }
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 2)));
-  }
+    @Test
+    void rejectsVerticalLShapeWhenVerticalLegIsOccupied() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 2, 2);
+        c.addInitialPiece(newKnight(p2), 2, 3);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+
+        assertFalse(rule.validate(game, move(2, 2, 3, 4)));
+        assertFalse(rule.validate(game, move(2, 2, 1, 4)));
+    }
+
+    @Test
+    void handlesNegativeDisplacementsWithCorrectLeg() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 4, 4);
+        c.addInitialPiece(newKnight(p2), 3, 4);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+
+        assertFalse(rule.validate(game, move(4, 4, 2, 3)));
+        assertFalse(rule.validate(game, move(4, 4, 2, 5)));
+        assertTrue(rule.validate(game, move(4, 4, 3, 2)));
+        assertTrue(rule.validate(game, move(4, 4, 5, 2)));
+    }
+
+    @Test
+    void rejectsNonLShapedMove() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        c.addInitialPiece(newKnight(p1), 2, 2);
+        JesonMor game = newGame(c);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+
+        assertFalse(rule.validate(game, move(2, 2, 2, 3)));
+        assertFalse(rule.validate(game, move(2, 2, 3, 3)));
+        assertFalse(rule.validate(game, move(2, 2, 2, 2)));
+    }
 }

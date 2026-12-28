@@ -1,118 +1,133 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.archer;
-import static edu.pa20.TestSupportTest.hasMove;
-import static edu.pa20.TestSupportTest.knight;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.place;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
 
 import org.eclipse.emf.common.util.EList;
 import org.junit.jupiter.api.Test;
 
 public class ArcherTest
 {
-  private Player p1;
-  private Player p2;
-  private JesonMor game;
-  private Archer a;
-
-  private void init(int protection)
+  @Test
+  void openCenterHasEightOrthogonalMoves()
   {
-    p1 = randomPlayer("P1", Color.RED);
-    p2 = randomPlayer("P2", Color.BLUE);
-    game = newGame(5, protection, p1, p2);
-    a = archer(p1);
-    game.getBoard()[0][0] = a;
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 2, 2);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(2, 2));
+
+    assertEquals(8, moves.size());
+    assertTrue(TestSupport.hasDestination(moves, 0, 2));
+    assertTrue(TestSupport.hasDestination(moves, 3, 2));
+    assertTrue(TestSupport.hasDestination(moves, 2, 0));
+    assertTrue(TestSupport.hasDestination(moves, 2, 4));
   }
 
   @Test
-  void emptyBoardArcherMovesAlongRowAndColumnOnly()
+  void nonCapturingPathBlockedByPiece()
   {
-    init(0);
-    EList<Move> result = a.getAvailableMoves(game, place(0, 0));
-    List<Move> list = result;
-    assertEquals(8, list.size());
-    assertTrue(hasMove(list, 0, 0, 1, 0));
-    assertTrue(hasMove(list, 0, 0, 4, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 1));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
-    assertFalse(hasMove(list, 0, 0, 1, 1));
-    assertFalse(hasMove(list, 0, 0, 2, 3));
-    assertEquals(a, game.getBoard()[0][0]);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 2, 2);
+    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(2, 2));
+
+    assertEquals(6, moves.size());
+    assertFalse(TestSupport.hasDestination(moves, 3, 2));
+    assertFalse(TestSupport.hasDestination(moves, 4, 2));
+    assertTrue(TestSupport.hasDestination(moves, 0, 2));
   }
 
   @Test
-  void archerCannotJumpOverBlockingPieceOrCaptureWithoutScreen()
+  void captureAllowedWithExactlyOneScreenWhenProtectionInactive()
   {
-    init(0);
-    game.getBoard()[2][0] = archer(p2);
-    List<Move> list = a.getAvailableMoves(game, place(0, 0));
-    assertEquals(5, list.size());
-    assertTrue(hasMove(list, 0, 0, 1, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 1));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
-    assertFalse(hasMove(list, 0, 0, 2, 0));
-    assertFalse(hasMove(list, 0, 0, 3, 0));
-    assertFalse(hasMove(list, 0, 0, 4, 0));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 2, 2);
+    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
+    TestSupport.put(game, TestSupport.knight(p2), 4, 2);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(2, 2));
+
+    assertEquals(7, moves.size());
+    assertTrue(TestSupport.hasDestination(moves, 4, 2));
   }
 
   @Test
-  void archerCapturesEnemyOverExactlyOneScreen()
+  void captureDisallowedDuringProtection()
   {
-    init(0);
-    game.getBoard()[1][0] = archer(p1);
-    game.getBoard()[2][0] = archer(p2);
-    List<Move> list = a.getAvailableMoves(game, place(0, 0));
-    assertEquals(5, list.size());
-    assertTrue(hasMove(list, 0, 0, 2, 0));
-    assertFalse(hasMove(list, 0, 0, 1, 0));
-    assertFalse(hasMove(list, 0, 0, 3, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 1, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 2, 2);
+    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
+    TestSupport.put(game, TestSupport.knight(p2), 4, 2);
+    game.setNumMoves(0);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(2, 2));
+
+    assertEquals(6, moves.size());
+    assertFalse(TestSupport.hasDestination(moves, 4, 2));
   }
 
   @Test
-  void archerCannotCaptureOverTwoScreens()
+  void captureNotAllowedWithTwoScreens()
   {
-    init(0);
-    game.getBoard()[1][0] = archer(p1);
-    game.getBoard()[2][0] = archer(p1);
-    game.getBoard()[3][0] = archer(p2);
-    List<Move> list = a.getAvailableMoves(game, place(0, 0));
-    assertEquals(4, list.size());
-    assertFalse(hasMove(list, 0, 0, 3, 0));
-    assertFalse(hasMove(list, 0, 0, 1, 0));
-    assertFalse(hasMove(list, 0, 0, 2, 0));
-    assertFalse(hasMove(list, 0, 0, 4, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(7, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 0, 3);
+    TestSupport.put(game, TestSupport.knight(p1), 1, 3);
+    TestSupport.put(game, TestSupport.knight(p1), 2, 3);
+    TestSupport.put(game, TestSupport.knight(p2), 3, 3);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(0, 3));
+
+    assertEquals(6, moves.size());
+    assertFalse(TestSupport.hasDestination(moves, 3, 3));
   }
 
   @Test
-  void archerCannotCaptureDuringProtectionPhase()
+  void adjacentEnemyWithoutScreenIsNotCapturable()
   {
-    init(5);
-    game.getBoard()[1][0] = archer(p1);
-    game.getBoard()[2][0] = archer(p2);
-    List<Move> list = a.getAvailableMoves(game, place(0, 0));
-    assertEquals(4, list.size());
-    assertFalse(hasMove(list, 0, 0, 2, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 2, 2);
+    TestSupport.put(game, TestSupport.knight(p2), 3, 2);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(2, 2));
+
+    assertEquals(6, moves.size());
+    assertFalse(TestSupport.hasDestination(moves, 3, 2));
+    assertFalse(TestSupport.hasDestination(moves, 4, 2));
   }
 
   @Test
-  void archerCannotCaptureFriendlyPieceEvenWithScreen()
+  void nonCapturingMoveOverOnePieceToEmptySquareIsNotAllowed()
   {
-    init(0);
-    game.getBoard()[1][0] = knight(p1);
-    game.getBoard()[2][0] = knight(p1);
-    List<Move> list = a.getAvailableMoves(game, place(0, 0));
-    assertEquals(4, list.size());
-    assertFalse(hasMove(list, 0, 0, 2, 0));
-    assertTrue(hasMove(list, 0, 0, 0, 4));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(7, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 0, 3);
+    TestSupport.put(game, TestSupport.knight(p1), 1, 3);
+
+    EList<Move> moves = archer.getAvailableMoves(game, TestSupport.place(0, 3));
+
+    assertEquals(6, moves.size());
+    assertFalse(TestSupport.hasDestination(moves, 3, 3));
   }
 }

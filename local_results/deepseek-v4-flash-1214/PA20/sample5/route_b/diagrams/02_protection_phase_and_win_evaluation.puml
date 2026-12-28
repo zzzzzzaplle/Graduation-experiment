@@ -1,0 +1,63 @@
+@startuml
+title 02 Protection Phase and Win Evaluation
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "ConsolePlayer" as P1
+participant "ConsolePlayer" as P2
+participant "Archer" as Archer
+participant "Knight" as Knight
+participant "FirstNMovesProtectionRule" as Protection
+participant "Move" as Move
+
+Tester -> Factory : createConfiguration()
+Tester -> Config : InitConfiguration(5, players, 2)
+note right of Config : numMovesProtection = 2
+
+Tester -> Factory : createArcher() as Archer (P1)
+Tester -> Factory : createArcher() as Archer2 (P2)
+Tester -> Factory : createKnight() as Screen (P1)
+Tester -> Game : setBoard(board)
+
+Tester -> Factory : createFirstNMovesProtectionRule()
+Tester -> Protection : setNumProtectedMoves(2)
+Protection -> Game : getNumMoves()
+
+Tester -> Factory : createMove((0,0) -> (2,0))
+note right of Move : Archer would capture opponent Archer\nthrough exactly one screen piece at (1,0)
+
+alt protection active: numMoves < 2
+  Tester -> Game : setNumMoves(0)
+  Protection -> Protection : validate(Game, captureMove)
+  note right of Protection : destination holds opponent piece => false
+  Protection --> Tester : false
+  Tester -> Game : setNumMoves(1)
+  Protection -> Protection : validate(Game, captureMove)
+  Protection --> Tester : false
+else protection inactive: numMoves >= 2
+  Tester -> Game : setNumMoves(2)
+  Protection -> Protection : validate(Game, captureMove)
+  Protection --> Tester : true
+end
+
+Tester -> Game : setBoard(board with P1 Knight on central (2,2), P2 Knight at (0,0))
+Tester -> Factory : createMove((2,2) -> (3,4))
+Tester -> Game : setNumMoves(1)
+Tester -> Game : getWinner(P1, knight, move)
+note right of Game : protection active (1 < 2) => null even for central-square exit
+Game --> Tester : null
+
+Tester -> Game : setNumMoves(2)
+Tester -> Game : getWinner(P1, knight, move)
+note right of Game : protection inactive; Knight leaves central square => P1
+Game --> Tester : P1
+
+Tester -> Game : setBoard(board with only P1 knight at (0,0))
+Tester -> Factory : createMove((0,0) -> (2,1))
+Tester -> Game : setNumMoves(2)
+Tester -> Game : getWinner(P1, knight, move)
+note right of Game : P2 has no pieces remaining => P1
+Game --> Tester : P1
+@enduml

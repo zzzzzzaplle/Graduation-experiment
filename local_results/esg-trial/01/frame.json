@@ -1,0 +1,259 @@
+{
+  "type" : "SD_FRAME",
+  "elements" : [ {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Player"
+    },
+    "target" : {
+      "name" : "Game"
+    },
+    "body" : "placePipe(2, 'B')",
+    "asObjectInvocation" : "Game.placePipe(2, 'B')"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Game"
+    },
+    "target" : {
+      "name" : "PipeQueue"
+    },
+    "body" : "peek()",
+    "asObjectInvocation" : "PipeQueue.peek()"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "PipeQueue"
+    },
+    "target" : {
+      "name" : "Game"
+    },
+    "body" : "frontPipe",
+    "asObjectInvocation" : "Game.frontPipe"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Game"
+    },
+    "target" : {
+      "name" : "Map"
+    },
+    "body" : "tryPlacePipe(2, 2, frontPipe)",
+    "asObjectInvocation" : "Map.tryPlacePipe(2, 2, frontPipe)"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Map"
+    },
+    "target" : {
+      "name" : "FillableCell"
+    },
+    "body" : "setPipe(frontPipe)",
+    "asObjectInvocation" : "FillableCell.setPipe(frontPipe)"
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Map"
+    },
+    "target" : {
+      "name" : "Game"
+    },
+    "body" : "true",
+    "asObjectInvocation" : "Game.true"
+  }, {
+    "type" : "ALT_FRAME",
+    "elements" : [ {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "PipeQueue"
+        },
+        "body" : "consume()",
+        "asObjectInvocation" : "PipeQueue.consume()"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "CellStack"
+        },
+        "body" : "push(cell)",
+        "asObjectInvocation" : "CellStack.push(cell)"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "numOfSteps++",
+        "asObjectInvocation" : "Game.numOfSteps++"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Player"
+        },
+        "body" : "true",
+        "asObjectInvocation" : "Player.true"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Player"
+        },
+        "target" : {
+          "name" : "FillableCell"
+        },
+        "body" : "toSingleChar()",
+        "asObjectInvocation" : "FillableCell.toSingleChar()"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "FillableCell"
+        },
+        "target" : {
+          "name" : "Player"
+        },
+        "body" : "pipe rendering char",
+        "asObjectInvocation" : "Player.pipe rendering char"
+      } ],
+      "guard" : "placement succeeded"
+    }, {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Player"
+        },
+        "body" : "false",
+        "asObjectInvocation" : "Player.false"
+      } ],
+      "guard" : "placement failed (wall, empty, out of bounds)"
+    } ],
+    "guard" : null
+  }, {
+    "type" : "MESSAGE",
+    "source" : {
+      "name" : "Player"
+    },
+    "target" : {
+      "name" : "Game"
+    },
+    "body" : "undoStep()",
+    "asObjectInvocation" : "Game.undoStep()"
+  }, {
+    "type" : "ALT_FRAME",
+    "elements" : [ {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "CellStack"
+        },
+        "body" : "pop()",
+        "asObjectInvocation" : "CellStack.pop()"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "CellStack"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "lastCell",
+        "asObjectInvocation" : "Game.lastCell"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Map"
+        },
+        "body" : "undo(lastCell.getCoord())",
+        "asObjectInvocation" : "Map.undo(lastCell.getCoord())"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Map"
+        },
+        "target" : {
+          "name" : "FillableCell"
+        },
+        "body" : "setPipe(null)",
+        "asObjectInvocation" : "FillableCell.setPipe(null)"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "PipeQueue"
+        },
+        "body" : "undo(lastCell.getPipe())",
+        "asObjectInvocation" : "PipeQueue.undo(lastCell.getPipe())"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "CellStack"
+        },
+        "body" : "count++",
+        "asObjectInvocation" : "CellStack.count++"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Game"
+        },
+        "body" : "numOfSteps++",
+        "asObjectInvocation" : "Game.numOfSteps++"
+      }, {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Player"
+        },
+        "body" : "true",
+        "asObjectInvocation" : "Player.true"
+      } ],
+      "guard" : "history not empty"
+    }, {
+      "type" : "ELSE_FRAME",
+      "elements" : [ {
+        "type" : "MESSAGE",
+        "source" : {
+          "name" : "Game"
+        },
+        "target" : {
+          "name" : "Player"
+        },
+        "body" : "false",
+        "asObjectInvocation" : "Player.false"
+      } ],
+      "guard" : "history empty"
+    } ],
+    "guard" : null
+  } ],
+  "guard" : null
+}

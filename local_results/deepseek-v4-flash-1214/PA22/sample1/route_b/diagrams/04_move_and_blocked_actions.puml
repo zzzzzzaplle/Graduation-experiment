@@ -1,0 +1,62 @@
+@startuml
+title Move action processing, plain step and blocked moves
+
+actor Client
+participant "game : TerminalSokobanGame" as Game
+participant "state : GameState" as State
+participant "action : Up/Down/Left/Right" as Action
+participant "result : ActionResult" as Result
+
+Client -> Game : processAction(action)
+
+alt action is InvalidInput
+  Game -> Result : createFailed(reason = non-empty)
+  Game --> Client : Failed(action = action)
+else action is Exit
+  Game -> Game : setIsExitSpecified(true)
+  Game -> Result : createSuccess(action = action)
+  Game --> Client : Success(action = action)
+else action is Undo
+  alt state.getUndoQuota() == 0
+    Game -> Result : createFailed(reason)
+    Game --> Client : Failed(action = action)
+  else quota != 0
+    Game -> State : undo()
+    State -> State : reverse moves / pop checkpoint atomically
+    Game -> Result : createSuccess(action = action)
+    Game --> Client : Success(action = action)
+  end
+else action is Move
+  Game -> State : getPlayerPositionById(action.getInitiator())
+  alt player position == null
+    Game -> Result : createFailed(PLAYER_NOT_FOUND)
+  else player found
+    Game -> Action : nextPosition(playerPos)
+    Action --> Game : target
+    Game -> State : getEntity(target)
+    State --> Game : targetEntity
+    alt targetEntity instanceof Empty
+      Game -> State : move(playerPos, target)
+      State -> State : entities[target] = entity; entities[playerPos] = Empty
+      State -> State : currentTransition.add(playerPos, target)
+      Game -> Result : createSuccess(action = action)
+    else targetEntity instanceof Box and box.playerId == initiator
+      Game -> Action : nextPosition(target)
+      Action --> Game : behind
+      Game -> State : getEntity(behind)
+      State --> Game : behindEntity
+      alt behindEntity instanceof Empty
+        Game -> State : move(target, behind)
+        Game -> State : move(playerPos, target)
+        Game -> State : checkpoint()
+        Game -> Result : createSuccess(action = action)
+      else blocked behind box
+        Game -> Result : createFailed(reason)
+      end
+    else blocked by wall / other player / other box / absent
+      Game -> Result : createFailed(reason)
+    end
+  end
+  Game --> Client : Result
+end
+@enduml

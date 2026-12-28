@@ -1,0 +1,67 @@
+{
+  "scenario": "03_delay_and_water_flow",
+  "title": "Delay countdown and breadth-first water flow",
+  "actor": "Player",
+  "participants": ["Game", "DelayBar", "Map"],
+  "flow": [
+    {
+      "type": "loop",
+      "condition": "for each round",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Game",
+          "call": "updateState()",
+          "return": "void"
+        },
+        {
+          "type": "step",
+          "target": "DelayBar",
+          "call": "distance()"
+        },
+        {
+          "type": "alt",
+          "branches": [
+            {
+              "condition": "delay is still active (currentValue >= 0)",
+              "flow": [
+                {
+                  "type": "expect",
+                  "return": "0",
+                  "checks": [
+                    "water does not flow onto map yet"
+                  ]
+                }
+              ]
+            },
+            {
+              "condition": "delay has passed and water flows",
+              "flow": [
+                {
+                  "type": "expect",
+                  "return": "positive distance",
+                  "checks": [
+                    "source TerminationCell is marked filled"
+                  ]
+                },
+                {
+                  "type": "loop",
+                  "condition": "BFS through mutually connected pipes up to distance",
+                  "flow": [
+                    {
+                      "type": "expect",
+                      "checks": [
+                        "mutually connected Pipe is marked filled",
+                        "Map.getFilledTiles() records filled pipe coordinates"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

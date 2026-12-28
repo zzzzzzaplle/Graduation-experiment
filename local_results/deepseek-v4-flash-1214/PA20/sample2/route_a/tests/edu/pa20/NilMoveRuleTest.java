@@ -1,40 +1,55 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.move;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class NilMoveRuleTest
 {
-  private JesonMor game;
-  private NilMoveRule rule;
-
-  @BeforeEach
-  void setUp()
+  private JesonMor minimalGame()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    game = newGame(5, 0, p1, p2);
-    rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    return TestSupport.game(5, 0, p1, p2);
   }
 
   @Test
-  void differentPlacesAreValid()
+  void distinctNonNullEndpointsAreAllowed()
   {
-    assertTrue(rule.validate(game, move(0, 0, 1, 1)));
-    assertTrue(rule.validate(game, move(2, 2, 2, 1)));
-    assertTrue(rule.validate(game, move(2, 2, 3, 2)));
+    NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    assertTrue(rule.validate(minimalGame(), TestSupport.move(0, 0, 1, 0)));
   }
 
   @Test
-  void equalSourceAndDestinationAreInvalid()
+  void sameCoordinatesAreRejected()
   {
-    assertFalse(rule.validate(game, move(2, 2, 2, 2)));
-    assertFalse(rule.validate(game, move(0, 4, 0, 4)));
+    NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    assertFalse(rule.validate(minimalGame(), TestSupport.move(2, 3, 2, 3)));
+  }
+
+  @Test
+  void nullMoveIsRejected()
+  {
+    NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    assertFalse(rule.validate(minimalGame(), null));
+  }
+
+  @Test
+  void nullSourceIsRejected()
+  {
+    NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    Move move = Pa20Factory.eINSTANCE.createMove();
+    move.setDestination(TestSupport.place(1, 1));
+    assertFalse(rule.validate(minimalGame(), move));
+  }
+
+  @Test
+  void nullDestinationIsRejected()
+  {
+    NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    Move move = Pa20Factory.eINSTANCE.createMove();
+    move.setSource(TestSupport.place(0, 0));
+    assertFalse(rule.validate(minimalGame(), move));
   }
 }

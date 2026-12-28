@@ -117,13 +117,13 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the current game board to the output stream as a plain grid of fixed dimensions.
+   * Summary: Writes the current board to the output stream as a plain grid of exactly boardHeight lines and boardWidth characters per line.
    * Related Features: outputStream
-   * Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box
-   * Input: state: a non-null, initialized GameState containing board dimensions, entities, and destinations.
-   * Output: None returned; exactly boardHeight lines, each containing exactly boardWidth characters, are written to outputStream.
-   * Pre-condition: outputStream is non-null; state is non-null; boardHeight and boardWidth are non-negative; Player IDs and Box owner IDs are in the valid range 0-25.
-   * Post-condition: The output contains no column separators and no extra header/footer lines. Null/absent positions render as a space; Player and Box symbols take precedence over destination markers; '@' is shown only where the underlying entity is Empty and the position is a destination. The GameState is not modified.
+   * Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
+   * Input: state: GameState, non-null, with initialized boardWidth/boardHeight and entities.
+   * Output: None (void); writes exactly boardHeight lines of boardWidth characters plus line terminators to outputStream, with no header, footer, or column separators.
+   * Pre-condition: state is non-null; boardWidth >= 0 and boardHeight >= 0; outputStream is initialized and writable; Player/Box IDs are in [0,25].
+   * Post-condition: The output stream contains the board rendering using '#', '.', '@', uppercase player letters, lowercase box letters, and ' ' for null positions. A Box on a destination renders as its lowercase box letter; an Empty destination renders as '@'. The GameState is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

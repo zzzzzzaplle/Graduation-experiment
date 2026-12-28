@@ -44,17 +44,14 @@ public class VacantRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Ensure that the destination does not contain a piece belonging to the moving piece's player.
-   * Algorithm:
-   *   1. Let sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).
-   *   2. If destinationPiece is null, return true.
-   *   3. Return true if destinationPiece.player is not equal to sourcePiece.player; otherwise return false.
-   * Related Features: None
-   * Related Classes: Game, Move, Place, Piece, Player
-   * Input: game: Game — current game; move: Move — candidate move.
-   * Output: boolean — true if the destination is empty or contains an opponent piece; false if it contains a friendly piece.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece.
-   * Post-condition: Returns true exactly when the destination is vacant or occupied by a piece belonging to the opponent; enemy occupancy is permitted so that captures remain possible when other rules allow them.
+   * 1. Summary: Ensures that the destination does not contain a friendly piece, so it is either vacant or occupied by an opponent.
+   * 2. Algorithm: Obtain sourcePiece = game.getPiece(move.source). If sourcePiece is null, return false because the moving side cannot be determined. Obtain destinationPiece = game.getPiece(move.destination). If destinationPiece is null, return true. Otherwise compare destinationPiece.player with sourcePiece.player using Player.equal; return true iff they are different players, and false if they are the same player.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Piece, Place, Player.
+   * 5. Input: game: current Game; move: Move whose source and destination are non-null Places.
+   * 6. Output: boolean; true iff the destination is vacant or occupied by a piece belonging to a different player from the source piece.
+   * 7. Pre-condition: game and move are non-null; source and destination coordinates are expected to be in bounds.
+   * 8. Post-condition: No state is modified; a friendly destination is rejected, while an empty or opponent-occupied destination is accepted by this rule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -62,8 +59,12 @@ public class VacantRule extends MinimalEObjectImpl.Container implements Rule
   public boolean validate(final Game game, final Move move)
   {
     final Piece sourcePiece = game.getPiece(move.getSource());
-    final Piece destinationPiece = game.getPiece(move.getDestination());
+    if (sourcePiece == null)
+    {
+      return false;
+    }
 
+    final Piece destinationPiece = game.getPiece(move.getDestination());
     if (destinationPiece == null)
     {
       return true;

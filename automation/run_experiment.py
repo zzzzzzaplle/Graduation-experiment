@@ -159,30 +159,30 @@ def archive_mbtest(workspace: Path, archive: Path, case: str, credentials: str) 
         "No compile_fix log was recorded for this sample.\n",
     )
     archive_sources(workspace / "skeleton", archive / "skeleton" / case.lower(), case)
-    for route_key, with_diagrams in (("a", False), ("b", True)):
-        route_out = workspace / f"out_{route_key}"
-        route_dest = archive / f"route_{route_key}"
-        route_dest.mkdir(parents=True, exist_ok=True)
-        archive_redacted_log(
-            workspace / f"route_{route_key}.log", route_dest / f"route_{route_key}.log", credentials,
-            f"No route_{route_key} test-generation log was recorded.\n",
+    route_out = workspace / "out_a"
+    route_dest = archive / "route_a"
+    route_dest.mkdir(parents=True, exist_ok=True)
+    archive_redacted_log(
+        workspace / "route_a.log", route_dest / "route_a.log", credentials,
+        "No route_a test-generation log was recorded.\n",
+    )
+    archive_redacted_log(
+        workspace / "repair_a.log", route_dest / "repair_a.log", credentials,
+        "No route_a feedback-repair log was recorded.\n",
+    )
+    archive_sources(route_out / "sources", route_dest / case.lower(), case)
+    archive_filtered_tree(route_out / "diagrams", route_dest / "diagrams", {".json"})
+    archive_filtered_tree(route_out / "gw_models", route_dest / "gw_models", {".json"})
+    archive_filtered_tree(route_out / "test_plan", route_dest / "test_plan", {".json", ".md"})
+    archive_filtered_tree(route_out / "tests", route_dest / "tests", {".java"})
+    for eval_phase in ("eval_before", "eval_after"):
+        archive_filtered_tree(
+            route_out / eval_phase, route_dest / eval_phase,
+            {".xml", ".log", ".json", ".txt"},
         )
-        archive_redacted_log(
-            workspace / f"repair_{route_key}.log", route_dest / f"repair_{route_key}.log", credentials,
-            f"No route_{route_key} feedback-repair log was recorded.\n",
-        )
-        archive_sources(route_out / "sources", route_dest / case.lower(), case)
-        archive_filtered_tree(route_out / "tests", route_dest / "tests", {".java"})
-        if with_diagrams:
-            archive_filtered_tree(route_out / "diagrams", route_dest / "diagrams", {".puml"})
-        for eval_phase in ("eval_before", "eval_after"):
-            archive_filtered_tree(
-                route_out / eval_phase, route_dest / eval_phase,
-                {".xml", ".log", ".json", ".txt"},
-            )
-        diagnosis = route_out / "repair_diagnosis.md"
-        if diagnosis.is_file() and not is_link(diagnosis) and diagnosis.resolve() == diagnosis:
-            archive_redacted_log(diagnosis, route_dest / "repair_diagnosis.md", credentials, "")
+    diagnosis = route_out / "repair_diagnosis.md"
+    if diagnosis.is_file() and not is_link(diagnosis) and diagnosis.resolve() == diagnosis:
+        archive_redacted_log(diagnosis, route_dest / "repair_diagnosis.md", credentials, "")
 
 
 def archive_sources(source: Path, dest: Path, case: str) -> None:

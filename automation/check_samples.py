@@ -31,14 +31,22 @@ def main() -> int:
                 print(f"{case}/sample{sample}: {status} ({result.get('stage', 'unknown')}) | {archive}")
             elif result.get("mode") == "iecoregen-mbtest":
                 ra = result.get("route_a", {})
-                rb = result.get("route_b", {})
-                print(
+                rb = result.get("route_b")
+                summary = (
                     f"{case}/sample{sample}: mbtest completed | "
                     f"orig={result.get('original_compile_status', 'unknown')} | "
-                    f"route_a={ra.get('status', 'unknown')} (repair_rounds={ra.get('repair_rounds', 0)}) | "
-                    f"route_b={rb.get('status', 'unknown')} (diagrams={rb.get('diagram_count', 0)}, "
-                    f"repair_rounds={rb.get('repair_rounds', 0)})"
+                    f"route_a={ra.get('status', 'unknown')} "
+                    f"(diagrams={ra.get('diagram_count', 0)}, "
+                    f"gw_models={ra.get('gw_model_count', 0)}, "
+                    f"repair_rounds={ra.get('repair_rounds', 0)})"
                 )
+                if isinstance(rb, dict):
+                    summary += (
+                        f" | route_b={rb.get('status', 'unknown')} "
+                        f"(diagrams={rb.get('diagram_count', 0)}, "
+                        f"repair_rounds={rb.get('repair_rounds', 0)})"
+                    )
+                print(summary)
             elif result.get("opencode_status") == "completed":
                 notes = []
                 if result.get("iecoregen_status") in {"failed", "timeout", "unknown"}:

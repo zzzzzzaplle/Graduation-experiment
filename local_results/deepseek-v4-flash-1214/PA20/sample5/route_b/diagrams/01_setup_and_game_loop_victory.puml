@@ -1,0 +1,55 @@
+@startuml
+title 01 Setup and Game Loop Victory
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "ConsolePlayer" as P1
+participant "ConsolePlayer" as P2
+participant "Knight" as Knight
+participant "Archer" as Archer
+participant "Move" as Move
+
+Tester -> Factory : createConfiguration()
+Tester -> Factory : createConsolePlayer() as P1
+Tester -> Factory : createConsolePlayer() as P2
+Tester -> P1 : setName("Alice"), setColor(RED)
+Tester -> P2 : setName("Bob"), setColor(BLUE)
+Tester -> Config : InitConfiguration(3, players, 0)
+Tester -> Factory : createKnight() as Knight
+Knight -> P1 : setPlayer(P1)
+Tester -> Config : addInitialPiece(Knight, 0, 0)
+Tester -> Factory : createArcher() as Archer
+Archer -> P2 : setPlayer(P2)
+Tester -> Config : addInitialPiece(Archer, 2, 1)
+Tester -> Factory : createJesonMor() as Game
+Tester -> Game : setConfiguration(Config)
+Tester -> Game : setCurrentPlayer(P1)
+
+Tester -> Game : start()
+Game -> Config : getPlayers()
+Game -> Game : initialize board from Configuration.initialBoard
+
+loop every turn until a winner is found
+  Game -> Game : getAvailableMoves(currentPlayer)
+  alt no available moves (deadlock)
+    Game -> Game : getWinner() by score comparison
+  else moves exist
+    Game -> Game : currentPlayer.nextMove(Game, availableMoves)
+    Game -> P1 : nextMove(Game, availableMoves)
+    P1 -> P1 : read scripted input "a1->c2"
+    P1 --> Game : Move(source=(0,0), destination=(2,1))
+    Game -> Game : movePiece(move)
+    note right of Game : source cleared, destination holds Knight,\nnumMoves incremented to 1
+    Game -> Game : updateScore(currentPlayer, piece, move)
+    note right of Game : P1.score += |2-0| + |1-0| = 3
+    Game -> Game : refreshOutput()
+    Game -> Game : getWinner(currentPlayer, lastPiece, lastMove)
+    note right of Game : protection inactive (numMoves 1 >= 0);\nP2 has no pieces left -> P1 wins
+  end
+end
+
+Game --> Tester : winner = P1
+Tester -> Game : assert numMoves == 1, board updated, P1.score == 3
+@enduml

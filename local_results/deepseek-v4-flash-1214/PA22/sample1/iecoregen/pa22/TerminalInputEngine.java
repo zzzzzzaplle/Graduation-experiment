@@ -10,7 +10,6 @@ import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.ecore.EClass;
 
 import org.eclipse.emf.ecore.impl.ENotificationImpl;
-import java.util.Locale;
 
 /**
  * <!-- begin-user-doc -->
@@ -106,82 +105,101 @@ public class TerminalInputEngine extends InputEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reads one terminal command and converts it into the corresponding Action object using the two-player command mapping.
+   * Summary: Reads one terminal input line and converts it into the corresponding game action using case-insensitive command matching.
    * Algorithm:
-   *   1. Read one input line from terminalScanner and convert it to lower case using locale-independent case folding. Do not trim or otherwise remove whitespace.
-   *   2. Map commands as follows:
-   *        "w" -> Up(initiator 0), "a" -> Left(0), "s" -> Down(0), "d" -> Right(0), "r" -> Undo(0);
-   *        "k" -> Up(1), "h" -> Left(1), "j" -> Down(1), "l" -> Right(1), "u" -> Undo(1);
-   *        "exit" -> Exit with initiator -1.
-   *   3. For any other value, including an empty line or a line containing surrounding whitespace, return InvalidInput with initiator -1 and message StringResources.INVALID_INPUT_MESSAGE.
+   *   - If terminalScanner has a next line, read it with line terminator removed; otherwise treat input as unavailable.
+   *   - Compare the entire input case-insensitively:
+   *       "w" -> Up(initiator 0); "a" -> Left(0); "s" -> Down(0); "d" -> Right(0); "r" -> Undo(0);
+   *       "k" -> Up(1); "h" -> Left(1); "j" -> Down(1); "l" -> Right(1); "u" -> Undo(1);
+   *       "exit" -> Exit(initiator -1).
+   *   - Any other input, blank input, or EOF produces InvalidInput(initiator -1, message = StringResources.INVALID_INPUT_MESSAGE).
    * Related Features: terminalScanner
    * Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
-   * Input: None directly; one command line is consumed from terminalScanner.
-   * Output: An Action subtype: Up, Down, Left, Right, Undo, Exit, or InvalidInput. Direction and Undo actions carry initiator 0 or 1; Exit carries initiator -1; InvalidInput carries initiator -1 and a non-empty message.
-   * Pre-condition: terminalScanner is initialized and a line of input is available.
-   * Post-condition: Exactly one input line has been consumed. No game state is modified. Command matching is case-insensitive only; whitespace is not ignored, and only the listed commands are accepted.
+   * Input: None (reads from terminalScanner).
+   * Output: Action, non-null: one of Up, Down, Left, Right, Undo, Exit, or InvalidInput. Move/Undo initiators are 0 or 1; Exit and InvalidInput initiators are -1.
+   * Pre-condition: terminalScanner is initialized and open for reading.
+   * Post-condition: If a line was available, exactly one line is consumed; the returned action matches the command case-insensitively. Unrecognized or unavailable input returns InvalidInput with initiator -1.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Action fetchAction()
   {
-    String command = getTerminalScanner().nextLine().toLowerCase(Locale.ROOT);
-    Action action;
-    switch (command)
+    String input = null;
+    if (getTerminalScanner() != null && getTerminalScanner().hasNextLine())
     {
-      case "w":
+      input = getTerminalScanner().nextLine();
+    }
+
+    Action action = null;
+    if (input != null)
+    {
+      if ("w".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createUp();
         action.setInitiator(0);
-        break;
-      case "a":
+      }
+      else if ("a".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createLeft();
         action.setInitiator(0);
-        break;
-      case "s":
+      }
+      else if ("s".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createDown();
         action.setInitiator(0);
-        break;
-      case "d":
+      }
+      else if ("d".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createRight();
         action.setInitiator(0);
-        break;
-      case "r":
+      }
+      else if ("r".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createUndo();
         action.setInitiator(0);
-        break;
-      case "k":
+      }
+      else if ("k".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createUp();
         action.setInitiator(1);
-        break;
-      case "h":
+      }
+      else if ("h".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createLeft();
         action.setInitiator(1);
-        break;
-      case "j":
+      }
+      else if ("j".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createDown();
         action.setInitiator(1);
-        break;
-      case "l":
+      }
+      else if ("l".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createRight();
         action.setInitiator(1);
-        break;
-      case "u":
+      }
+      else if ("u".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createUndo();
         action.setInitiator(1);
-        break;
-      case "exit":
+      }
+      else if ("exit".equalsIgnoreCase(input))
+      {
         action = Pa22Factory.eINSTANCE.createExit();
         action.setInitiator(-1);
-        break;
-      default:
-        InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
-        invalidInput.setInitiator(-1);
-        invalidInput.setMessage(StringResources.INVALID_INPUT_MESSAGE);
-        action = invalidInput;
-        break;
+      }
     }
-    return action;
+
+    if (action != null)
+    {
+      return action;
+    }
+
+    InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
+    invalidInput.setInitiator(-1);
+    invalidInput.setMessage(StringResources.INVALID_INPUT_MESSAGE);
+    return invalidInput;
   }
 
   /**

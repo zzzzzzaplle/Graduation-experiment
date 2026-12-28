@@ -5,104 +5,106 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class ArcherMoveRuleTest
-{
-  @Test
-  void clearOrthogonalMovesAreAllowedAndNonOrthogonalRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 2, 2);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+class ArcherMoveRuleTest extends BaseTest {
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 4)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 0, 2)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 0)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 2)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 4)));
-  }
+    private JesonMor gameWith(Player p1, Player p2, int[][] pieces) {
+        Configuration c = newConfiguration(7, 0, p1, p2);
+        for (int i = 0; i < pieces.length; i++) {
+            int[] spec = pieces[i];
+            Player owner = spec[2] == 1 ? p1 : p2;
+            Piece piece = spec[3] == 1 ? newArcher(owner) : newKnight(owner);
+            c.addInitialPiece(piece, spec[0], spec[1]);
+        }
+        return newGame(c);
+    }
 
-  @Test
-  void blockedNonCapturingPathIsRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 2, 2);
-    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void rejectsNilAndNonOrthogonalMoves() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2, new int[][] {{2, 2, 1, 1}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 2)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 4)));
-  }
+        assertFalse(rule.validate(game, move(2, 2, 2, 2)));
+        assertFalse(rule.validate(game, move(2, 2, 3, 3)));
+        assertFalse(rule.validate(game, move(2, 2, 4, 1)));
+    }
 
-  @Test
-  void captureWithExactlyOneScreenIsAllowed()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 2, 2);
-    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
-    TestSupport.put(game, TestSupport.knight(p2), 4, 2);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void acceptsVacantDestinationWithClearPath() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2, new int[][] {{2, 2, 1, 1}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 2)));
-  }
+        assertTrue(rule.validate(game, move(2, 2, 5, 2)));
+        assertTrue(rule.validate(game, move(2, 2, 0, 2)));
+        assertTrue(rule.validate(game, move(2, 2, 2, 0)));
+        assertTrue(rule.validate(game, move(2, 2, 2, 6)));
+    }
 
-  @Test
-  void occupiedDestinationWithOneScreenIsValidatedEvenIfFriendly()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 2, 2);
-    TestSupport.put(game, TestSupport.knight(p1), 3, 2);
-    TestSupport.put(game, TestSupport.knight(p1), 4, 2);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void rejectsVacantDestinationWithBlockedPath() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2, new int[][] {{2, 2, 1, 1}, {3, 2, 2, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 2)));
-  }
+        assertFalse(rule.validate(game, move(2, 2, 4, 2)));
+        assertFalse(rule.validate(game, move(2, 2, 6, 2)));
+    }
 
-  @Test
-  void captureWithTwoScreensIsRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(7, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 0, 3);
-    TestSupport.put(game, TestSupport.knight(p1), 1, 3);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 3);
-    TestSupport.put(game, TestSupport.knight(p2), 3, 3);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void acceptsOccupiedDestinationWithExactlyOneScreen() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2,
+                new int[][] {{2, 2, 1, 1}, {3, 2, 2, 0}, {5, 2, 2, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(0, 3, 3, 3)));
-  }
+        assertTrue(rule.validate(game, move(2, 2, 5, 2)));
+    }
 
-  @Test
-  void captureWithZeroScreensIsRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 2, 2);
-    TestSupport.put(game, TestSupport.knight(p2), 3, 2);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void rejectsOccupiedDestinationWithZeroScreens() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2, new int[][] {{2, 2, 1, 1}, {4, 2, 2, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 3, 2)));
-  }
+        assertFalse(rule.validate(game, move(2, 2, 4, 2)));
+    }
 
-  @Test
-  void emptyDestinationWithInterveningPieceIsRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(7, 0, p1, p2);
-    TestSupport.put(game, TestSupport.archer(p1), 0, 3);
-    TestSupport.put(game, TestSupport.knight(p1), 1, 3);
-    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    @Test
+    void rejectsOccupiedDestinationWithTwoScreens() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2,
+                new int[][] {{2, 2, 1, 1}, {3, 2, 2, 0}, {4, 2, 2, 0}, {5, 2, 2, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
 
-    assertFalse(rule.validate(game, TestSupport.move(0, 3, 3, 3)));
-  }
+        assertFalse(rule.validate(game, move(2, 2, 5, 2)));
+    }
+
+    @Test
+    void ignoresOwnershipOfDestinationWhenOneScreenPresent() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2,
+                new int[][] {{2, 2, 1, 1}, {3, 2, 2, 0}, {5, 2, 1, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+
+        assertTrue(rule.validate(game, move(2, 2, 5, 2)));
+    }
+
+    @Test
+    void supportsVerticalCaptureWithScreen() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        JesonMor game = gameWith(p1, p2,
+                new int[][] {{2, 2, 1, 1}, {2, 4, 2, 0}, {2, 6, 2, 0}});
+        ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+
+        assertTrue(rule.validate(game, move(2, 2, 2, 6)));
+    }
 }

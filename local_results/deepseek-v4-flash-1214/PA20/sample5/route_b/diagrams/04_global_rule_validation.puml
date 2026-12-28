@@ -1,0 +1,69 @@
+@startuml
+title 04 Global Rule Validation
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "Player" as P1
+participant "NilMoveRule" as NilRule
+participant "OutOfBoundaryRule" as BoundRule
+participant "OccupiedRule" as OccupiedRule
+participant "VacantRule" as VacantRule
+participant "KnightMoveRule" as KnightMoveRule
+participant "KnightBlockRule" as KnightBlockRule
+participant "ArcherMoveRule" as ArcherMoveRule
+participant "Move" as Move
+
+Tester -> Factory : createConfiguration()
+Tester -> Config : InitConfiguration(5, players, 2)
+Tester -> Factory : createJesonMor() as Game
+Tester -> Game : setConfiguration(Config), setCurrentPlayer(P1), setNumMoves(0)
+Tester -> Factory : createMove(source, destination)
+
+Tester -> Factory : createNilMoveRule()
+NilRule -> NilRule : validate(Game, (1,1)->(1,1))
+NilRule --> Tester : false; (1,1)->(2,1) => true
+
+Tester -> Factory : createOutOfBoundaryRule()
+BoundRule -> BoundRule : validate(Game, (0,0)->(5,0))
+BoundRule --> Tester : false; (-1,0)->(0,0) false; (0,0)->(4,4) true
+
+Tester -> Factory : createOccupiedRule()
+OccupiedRule -> OccupiedRule : validate(Game, source=(0,0) empty)
+OccupiedRule --> Tester : false; occupied source => true
+
+Tester -> Game : setBoard(board: P1 piece (1,1), P1 piece (2,1), P2 piece (3,1))
+Tester -> Factory : createVacantRule()
+VacantRule -> VacantRule : validate(Game, (1,1)->(2,1) friendly)
+VacantRule --> Tester : false
+VacantRule -> VacantRule : validate(Game, (1,1)->(0,0) vacant)
+VacantRule --> Tester : true
+VacantRule -> VacantRule : validate(Game, (1,1)->(3,1) opponent)
+VacantRule --> Tester : true
+
+Tester -> Factory : createKnightMoveRule()
+KnightMoveRule -> KnightMoveRule : validate(Game, (1,1)->(3,2))
+KnightMoveRule --> Tester : true; (1,1)->(2,1) false; (1,1)->(3,3) false
+
+Tester -> Factory : createKnightBlockRule()
+Tester -> Game : place blocker at (2,1), clear (1,2)
+KnightBlockRule -> KnightBlockRule : validate(Game, (1,1)->(3,2))
+KnightBlockRule --> Tester : false (leg (2,1) occupied)
+KnightBlockRule -> KnightBlockRule : validate(Game, (1,1)->(2,3))
+KnightBlockRule --> Tester : true (leg (1,2) vacant)
+
+Tester -> Factory : createArcherMoveRule()
+Tester -> Game : setBoard(Archer at (0,0), empty path)
+ArcherMoveRule -> ArcherMoveRule : validate(Game, (0,0)->(2,0))
+ArcherMoveRule --> Tester : true; non-orthogonal (0,0)->(2,1) false; nil false
+Tester -> Game : add piece at (1,0)
+ArcherMoveRule -> ArcherMoveRule : validate(Game, (0,0)->(2,0) vacant dest with screen)
+ArcherMoveRule --> Tester : false
+Tester -> Game : add piece at (2,0)
+ArcherMoveRule -> ArcherMoveRule : validate(Game, (0,0)->(2,0) occupied dest, one screen)
+ArcherMoveRule --> Tester : true
+Tester -> Game : add second screen at (2,0) and destination at (4,0) occupied
+ArcherMoveRule -> ArcherMoveRule : validate(Game, (0,0)->(4,0) occupied dest, two screens)
+ArcherMoveRule --> Tester : false
+@enduml

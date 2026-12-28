@@ -44,13 +44,13 @@ public class NilMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the move is not a nil/identity move (source and destination differ).
-   * Related Features: None (stateless rule).
+   * Summary: Reject a move whose source and destination are the same square, or whose move, source, or destination is null.
+   * Related Features: None
    * Related Classes: Move, Place
-   * Input: game - current Game (unused); move - the Move to validate.
-   * Output: boolean - true if source and destination differ, false if they are equal.
-   * Pre-condition: None.
-   * Post-condition: No state modified; returns true iff the move changes position.
+   * Input: game: Game — current game, not required for this check; move: Move — candidate move.
+   * Output: boolean — true if move, move.source, and move.destination are non-null and the source and destination coordinates differ; false otherwise.
+   * Pre-condition: None beyond the operation's parameter types.
+   * Post-condition: Returns true exactly when the move has non-null, distinct source and destination squares.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

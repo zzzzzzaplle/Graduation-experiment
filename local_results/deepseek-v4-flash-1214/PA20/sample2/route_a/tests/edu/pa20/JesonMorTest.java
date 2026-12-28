@@ -1,265 +1,213 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.archer;
-import static edu.pa20.TestSupportTest.hasMove;
-import static edu.pa20.TestSupportTest.knight;
-import static edu.pa20.TestSupportTest.move;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-
-import org.eclipse.emf.common.util.EList;
 import org.junit.jupiter.api.Test;
 
 public class JesonMorTest
 {
-  static class ScriptedPlayer extends Player
+  @Test
+  void startDeadlockOnTieReturnsCurrentPlayerEvenDuringProtection()
   {
-    private final int sx;
-    private final int sy;
-    private final int dx;
-    private final int dy;
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 10, p1, p2);
+    p1.setScore(0);
+    p2.setScore(0);
+    game.setCurrentPlayer(p1);
 
-    ScriptedPlayer(String name, int sx, int sy, int dx, int dy)
-    {
-      super();
-      setName(name);
-      setColor(Color.RED);
-      this.sx = sx;
-      this.sy = sy;
-      this.dx = dx;
-      this.dy = dy;
-    }
+    Player winner = game.start();
+    assertSame(p1, winner);
+  }
 
-    @Override
-    public Move nextMove(Game game, EList<Move> availableMoves)
-    {
-      for (Move m : availableMoves)
-      {
-        if (TestSupportTest.sameMove(m, sx, sy, dx, dy))
-        {
-          return m;
-        }
-      }
-      throw new AssertionError("Requested move is not among available moves");
-    }
+  @Test
+  void startDeadlockReturnsHigherScoringPlayer()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    p1.setScore(2);
+    p2.setScore(7);
+    game.setCurrentPlayer(p1);
+
+    Player winner = game.start();
+    assertSame(p2, winner);
+  }
+
+  @Test
+  void getWinnerReturnsNullDuringProtectionEvenForCentralKnightMove()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 5, p1, p2);
+    Knight knight = TestSupport.knight(p1);
+    TestSupport.put(game, knight, 4, 3);
+    game.setNumMoves(1);
+
+    Move move = TestSupport.move(2, 2, 4, 3);
+    assertNull(game.getWinner(p1, knight, move));
+  }
+
+  @Test
+  void getWinnerKnightMovingOffCentralWinsWhenProtectionOver()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 1, p1, p2);
+    Knight knight = TestSupport.knight(p1);
+    TestSupport.put(game, knight, 4, 3);
+    TestSupport.put(game, TestSupport.knight(p2), 0, 0);
+    game.setNumMoves(1);
+
+    Move move = TestSupport.move(2, 2, 4, 3);
+    assertSame(p1, game.getWinner(p1, knight, move));
+  }
+
+  @Test
+  void getWinnerKnightMovingOntoCentralDoesNotWin()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Knight knight = TestSupport.knight(p1);
+    TestSupport.put(game, knight, 2, 2);
+    TestSupport.put(game, TestSupport.knight(p2), 0, 0);
+    game.setNumMoves(3);
+
+    Move move = TestSupport.move(4, 3, 2, 2);
+    assertNull(game.getWinner(p1, knight, move));
+  }
+
+  @Test
+  void getWinnerArcherMovingOffCentralDoesNotTriggerCentralCondition()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 4, 2);
+    TestSupport.put(game, TestSupport.knight(p2), 0, 0);
+    game.setNumMoves(3);
+
+    Move move = TestSupport.move(2, 2, 4, 2);
+    assertNull(game.getWinner(p1, archer, move));
+  }
+
+  @Test
+  void getWinnerWinsWhenOpponentHasNoPiecesLeft()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Archer archer = TestSupport.archer(p1);
+    TestSupport.put(game, archer, 1, 0);
+    game.setNumMoves(2);
+
+    Move move = TestSupport.move(0, 0, 1, 0);
+    assertSame(p1, game.getWinner(p1, archer, move));
   }
 
   @Test
   void updateScoreAddsManhattanDistance()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    p1.setScore(3);
-    game.updateScore(p1, knight(p1), move(0, 0, 2, 1));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(9, 0, p1, p2);
+    p1.setScore(5);
+    p2.setScore(3);
+
+    Knight knight = TestSupport.knight(p1);
+    game.updateScore(p1, knight, TestSupport.move(1, 1, 3, 4));
+
+    assertEquals(10, p1.getScore());
+    assertEquals(3, p2.getScore());
+  }
+
+  @Test
+  void updateScoreUsesAbsoluteDifferences()
+  {
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(9, 0, p1, p2);
+    p1.setScore(0);
+
+    game.updateScore(p1, TestSupport.archer(p1), TestSupport.move(4, 5, 1, 2));
     assertEquals(6, p1.getScore());
   }
 
   @Test
-  void updateScoreHandlesNegativeOffsets()
+  void movePieceMovesSourceToDestinationAndIncrementsNumMoves()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Knight knight = TestSupport.knight(p1);
+    Piece bystander = TestSupport.archer(p1);
+    TestSupport.put(game, knight, 0, 0);
+    TestSupport.put(game, bystander, 4, 4);
+    game.setNumMoves(3);
     p1.setScore(0);
-    game.updateScore(p1, archer(p1), move(4, 4, 2, 1));
-    assertEquals(5, p1.getScore());
+
+    game.movePiece(TestSupport.move(0, 0, 2, 1));
+
+    assertNull(game.getPiece(0, 0));
+    assertSame(knight, game.getPiece(2, 1));
+    assertSame(bystander, game.getPiece(4, 4));
+    assertEquals(4, game.getNumMoves());
+    assertEquals(0, p1.getScore());
   }
 
   @Test
-  void movePieceRelocatesPieceClearsSourceAndUpdatesState()
+  void movePieceRemovesCapturedDestinationOccupant()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Knight k = knight(p1);
-    game.getBoard()[0][0] = k;
-    game.setCurrentPlayer(p1);
-    game.setNumMoves(0);
-    p1.setScore(0);
-
-    game.movePiece(move(0, 0, 2, 1));
-
-    assertNull(game.getBoard()[0][0]);
-    assertSame(k, game.getBoard()[2][1]);
-    assertEquals(1, game.getNumMoves());
-    assertEquals(3, p1.getScore());
-  }
-
-  @Test
-  void movePieceCapturesPieceOnDestination()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Knight k = knight(p1);
-    Archer enemy = archer(p2);
-    game.getBoard()[0][0] = k;
-    game.getBoard()[2][1] = enemy;
-    game.setCurrentPlayer(p1);
-    game.setNumMoves(0);
-    p1.setScore(0);
-
-    game.movePiece(move(0, 0, 2, 1));
-
-    assertNull(game.getBoard()[0][0]);
-    assertSame(k, game.getBoard()[2][1]);
-    assertEquals(1, game.getNumMoves());
-    assertEquals(3, p1.getScore());
-  }
-
-  @Test
-  void getWinnerReturnsNullWhileProtectionActive()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 2, p1, p2);
-    Knight k = knight(p1);
-    game.getBoard()[4][3] = k;
-    game.getBoard()[0][0] = archer(p2);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    Knight knight = TestSupport.knight(p1);
+    Archer victim = TestSupport.archer(p2);
+    TestSupport.put(game, knight, 0, 0);
+    TestSupport.put(game, victim, 2, 1);
     game.setNumMoves(0);
 
-    Player winner = game.getWinner(p1, k, move(2, 2, 4, 3));
-    assertNull(winner);
-  }
+    game.movePiece(TestSupport.move(0, 0, 2, 1));
 
-  @Test
-  void getWinnerReturnsMoverWhenKnightLeavesCenterAfterProtection()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 2, p1, p2);
-    Knight k = knight(p1);
-    game.getBoard()[4][3] = k;
-    game.getBoard()[0][0] = archer(p2);
-    game.setNumMoves(2);
-
-    Player winner = game.getWinner(p1, k, move(2, 2, 4, 3));
-    assertSame(p1, winner);
-  }
-
-  @Test
-  void getWinnerReturnsMoverWhenOpponentHasNoPieces()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Archer a = archer(p1);
-    game.getBoard()[1][0] = a;
-    game.setNumMoves(1);
-
-    Player winner = game.getWinner(p1, a, move(0, 0, 1, 0));
-    assertSame(p1, winner);
-  }
-
-  @Test
-  void getWinnerReturnsNullWhenNoWinConditionHolds()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Archer a = archer(p1);
-    game.getBoard()[1][0] = a;
-    game.getBoard()[4][4] = archer(p2);
-    game.setNumMoves(1);
-
-    Player winner = game.getWinner(p1, a, move(0, 0, 1, 0));
-    assertNull(winner);
-  }
-
-  @Test
-  void startReturnsWinnerAfterKnightMovesOffCenter()
-  {
-    ScriptedPlayer p1 = new ScriptedPlayer("P1", 2, 2, 0, 1);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Knight k = knight(p1);
-    game.getBoard()[2][2] = k;
-    game.getBoard()[4][4] = archer(p2);
-    p1.setScore(0);
-
-    Player winner = game.start();
-
-    assertSame(p1, winner);
-    assertNull(game.getBoard()[2][2]);
-    assertSame(k, game.getBoard()[0][1]);
+    assertNull(game.getPiece(0, 0));
+    assertSame(knight, game.getPiece(2, 1));
     assertEquals(1, game.getNumMoves());
-    assertEquals(3, p1.getScore());
   }
 
   @Test
-  void startDeadlockAwardsHigherScorePlayer()
+  void getAvailableMovesAggregatesOnlyMovesOfOwnPieces()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    game.getBoard()[4][4] = archer(p2);
-    p1.setScore(0);
-    p2.setScore(5);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(3, 0, p1, p2);
+    Knight own = TestSupport.knight(p1);
+    Knight enemy = TestSupport.knight(p2);
+    TestSupport.put(game, own, 0, 0);
+    TestSupport.put(game, enemy, 2, 0);
 
-    Player winner = game.start();
+    org.eclipse.emf.common.util.EList<Move> moves = game.getAvailableMoves(p1);
 
-    assertSame(p2, winner);
-  }
-
-  @Test
-  void startDeadlockTieAwardsCurrentPlayer()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    game.getBoard()[4][4] = archer(p2);
-    p1.setScore(4);
-    p2.setScore(4);
-
-    Player winner = game.start();
-
-    assertSame(p1, winner);
-  }
-
-  @Test
-  void getAvailableMovesAggregatesMovesOfAllPlayerPieces()
-  {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    Knight k = knight(p1);
-    Archer a = archer(p1);
-    game.getBoard()[0][0] = k;
-    game.getBoard()[4][4] = a;
-    game.getBoard()[2][2] = archer(p2);
-
-    List<Move> list = game.getAvailableMoves(p1);
-
-    assertEquals(10, list.size());
-    assertTrue(hasMove(list, 0, 0, 2, 1));
-    assertTrue(hasMove(list, 0, 0, 1, 2));
-    assertTrue(hasMove(list, 4, 4, 0, 4));
-    assertTrue(hasMove(list, 4, 4, 4, 0));
-    for (Move m : list)
+    assertEquals(2, moves.size());
+    for (Move m : moves)
     {
-      assertFalse(m.getSource().getX() == 2 && m.getSource().getY() == 2);
+      assertEquals(0, m.getSource().getX());
+      assertEquals(0, m.getSource().getY());
     }
-    assertSame(k, game.getBoard()[0][0]);
-    assertSame(a, game.getBoard()[4][4]);
   }
 
   @Test
-  void getAvailableMovesIsEmptyWhenPlayerHasNoPieces()
+  void getAvailableMovesEmptyWhenPlayerHasNoPieces()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    JesonMor game = newGame(5, 0, p1, p2);
-    game.getBoard()[2][2] = archer(p2);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(3, 0, p1, p2);
+    TestSupport.put(game, TestSupport.knight(p2), 2, 0);
 
-    EList<Move> available = game.getAvailableMoves(p1);
-    assertTrue(available.isEmpty());
+    org.eclipse.emf.common.util.EList<Move> moves = game.getAvailableMoves(p1);
+    assertEquals(0, moves.size());
   }
 }

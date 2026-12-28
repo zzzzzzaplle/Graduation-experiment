@@ -104,49 +104,32 @@ public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container impl
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Disallow captures while the protection phase is active.
-   * Algorithm:
-   *   1. If game.numMoves >= numProtectedMoves, protection is inactive; return true.
-   *   2. Otherwise protection is active. Obtain sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).
-   *   3. If destinationPiece is null, return true.
-   *   4. Return true if destinationPiece belongs to the same player as sourcePiece; otherwise return false because the move would capture an opponent piece.
-   * Related Features: numProtectedMoves
-   * Related Classes: Game, Move, Place, Piece, Player
-   * Input: game: Game — current game; move: Move — candidate move.
-   * Output: boolean — true if the move is not a capture during an active protection phase; false if it is a prohibited capture.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece; numProtectedMoves is initialized from the configuration.
-   * Post-condition: Returns false exactly when game.numMoves < numProtectedMoves and the destination contains an opponent piece; otherwise returns true. Friendly-destination rejection remains the responsibility of VacantRule.
+   * 1. Summary: Prevents captures during the configured opening protection phase.
+   * 2. Algorithm: If game.numMoves >= numProtectedMoves, protection is inactive and return true. Otherwise protection is active: let destinationPiece = game.getPiece(move.destination). Return false iff destinationPiece is non-null and destinationPiece.player differs from game.currentPlayer, because the move would capture an opponent's piece. Return true if the destination is vacant or contains the current player's own piece; the latter is rejected separately by the global destination rule.
+   * 3. Related Features: numProtectedMoves.
+   * 4. Related Classes: Game, Move, Piece, Place, Player.
+   * 5. Input: game: current Game with numMoves >= 0 and a valid currentPlayer; move: Move with a non-null destination Place.
+   * 6. Output: boolean; true iff the move is allowed with respect to the protection rule.
+   * 7. Pre-condition: numProtectedMoves is non-negative and normally equals the Configuration's numMovesProtection; game and move are non-null, and move.destination is non-null.
+   * 8. Post-condition: No state is modified. Protection is active strictly when game.numMoves < numProtectedMoves. While active, this rule returns false iff the destination contains an opponent's piece and true otherwise; while inactive, it returns true for every destination.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    // Step 1: protection phase already over -> no restriction
     if (game.getNumMoves() >= getNumProtectedMoves())
     {
       return true;
     }
 
-    // Step 2: protection phase is active; inspect source and destination pieces
-    Piece sourcePiece = game.getPiece(move.getSource());
     Piece destinationPiece = game.getPiece(move.getDestination());
-
-    // Step 3: empty destination -> the move is not a capture
-    if (destinationPiece == null)
+    if (destinationPiece != null && destinationPiece.getPlayer() != game.getCurrentPlayer())
     {
-      return true;
+      return false;
     }
 
-    // Step 4: friendly destination is not a capture (VacantRule handles rejection)
-    if (sourcePiece != null && destinationPiece.getPlayer() != null
-      && destinationPiece.getPlayer().equal(sourcePiece.getPlayer()))
-    {
-      return true;
-    }
-
-    // Destination holds an opponent piece while protection is active -> prohibited capture
-    return false;
+    return true;
   }
 
   /**

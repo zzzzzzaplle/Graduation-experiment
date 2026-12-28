@@ -1,42 +1,47 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.knight;
-import static edu.pa20.TestSupportTest.move;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class VacantRuleTest
 {
-  private Player p1;
-  private Player p2;
-  private JesonMor game;
-  private VacantRule rule;
-
-  @BeforeEach
-  void setUp()
+  @Test
+  void emptyDestinationIsAllowed()
   {
-    p1 = randomPlayer("P1", Color.RED);
-    p2 = randomPlayer("P2", Color.BLUE);
-    game = newGame(5, 0, p1, p2);
-    rule = Pa20Factory.eINSTANCE.createVacantRule();
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    TestSupport.put(game, TestSupport.archer(p1), 0, 0);
+    VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
+
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 1, 1)));
   }
 
   @Test
-  void destinationEmptyAndSourceOccupiedIsValid()
+  void opponentDestinationIsAllowed()
   {
-    game.getBoard()[0][0] = knight(p1);
-    assertTrue(rule.validate(game, move(0, 0, 2, 2)));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    TestSupport.put(game, TestSupport.archer(p1), 0, 0);
+    TestSupport.put(game, TestSupport.knight(p2), 2, 2);
+    VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
+
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 2, 2)));
   }
 
   @Test
-  void sourceEmptyAndDestinationOccupiedIsInvalid()
+  void friendlyDestinationIsRejected()
   {
-    game.getBoard()[1][0] = knight(p2);
-    assertFalse(rule.validate(game, move(3, 3, 1, 0)));
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, 0, p1, p2);
+    TestSupport.put(game, TestSupport.archer(p1), 0, 0);
+    TestSupport.put(game, TestSupport.knight(p1), 0, 2);
+    VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
+
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 0, 2)));
   }
 }

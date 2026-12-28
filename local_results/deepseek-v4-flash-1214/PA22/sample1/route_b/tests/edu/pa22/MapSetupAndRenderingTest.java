@@ -1,25 +1,15 @@
 package edu.pa22;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-
-import java.util.Stack;
 
 import org.eclipse.emf.common.util.BasicEList;
-import org.eclipse.emf.common.util.EList;
 import org.junit.jupiter.api.Test;
 
 public class MapSetupAndRenderingTest {
-
-    private final Pa22Factory factory = Pa22Factory.eINSTANCE;
 
     private static Position pos(int x, int y) {
         Position p = Pa22Factory.eINSTANCE.createPosition();
@@ -28,113 +18,104 @@ public class MapSetupAndRenderingTest {
         return p;
     }
 
-    private GameState stateFromMap(GameMap map) {
-        GameState state = factory.createGameState();
+    private static GameState stateFrom(GameMap map) {
+        GameState state = Pa22Factory.eINSTANCE.createGameState();
         state.setUndoQuota(map.getUndoLimit());
         state.setBoardWidth(map.getMaxWidth());
         state.setBoardHeight(map.getMaxHeight());
         state.getDestinations().addAll(map.getDestinations());
-        state.setEntities(new HashMap<>(map.getMap()));
-        state.setCurrentTransition(factory.createGameStateTransition());
-        state.setHistory(new Stack<>());
+        state.setEntities(map.getMap());
+        state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+        state.setHistory(new java.util.Stack<>());
         return state;
     }
 
-    private static String[] lines(String text) {
-        return text.split("\\R");
-    }
-
     @Test
-    public void parseMapExposesDimensionsEntitiesAndPlayers() {
-        String mapText = String.join("\n",
-                "2",
-                "#####",
-                "#AB@#",
-                "#ab@#",
-                "#####");
-
-        PA22Helper helper = factory.createPA22Helper();
+    public void parseMapYieldsAscendingPlayerIdsAndPutEntityReplacesCells() {
+        String mapText = "0\n#######\n#B.A..#\n#b.a@@#\n#######";
+        PA22Helper helper = Pa22Factory.eINSTANCE.createPA22Helper();
         GameMap map = helper.parseGameMap(mapText);
 
-        assertEquals(5, map.getMaxWidth());
+        assertEquals(java.util.List.of(0, 1), map.getPlayerIds());
+        assertEquals(7, map.getMaxWidth());
         assertEquals(4, map.getMaxHeight());
-        assertEquals(2, map.getUndoLimit());
         assertEquals(2, map.getDestinations().size());
-        assertTrue(map.getDestinations().contains(pos(3, 1)));
-        assertTrue(map.getDestinations().contains(pos(3, 2)));
 
-        EList<Integer> playerIds = map.getPlayerIds();
-        assertEquals(2, playerIds.size());
-        assertEquals(0, playerIds.get(0));
-        assertEquals(1, playerIds.get(1));
+        GameMap built = helper.createGameMap1(3, 2, new BasicEList<>(), -1);
+        Position p = pos(1, 1);
 
-        GameState state = stateFromMap(map);
-        assertEquals(5, state.getBoardWidth());
-        assertEquals(4, state.getBoardHeight());
-        assertEquals(2, state.getUndoQuota());
-        assertFalse(state.isWin());
+        Wall wall = Pa22Factory.eINSTANCE.createWall();
+        built.putEntity(p, wall);
+        assertSame(wall, built.getMap().get(pos(1, 1)));
 
-        assertTrue(state.getEntity(pos(0, 0)) instanceof Wall);
-        assertTrue(state.getEntity(pos(3, 1)) instanceof Empty);
+        Empty empty = Pa22Factory.eINSTANCE.createEmpty();
+        built.putEntity(p, empty);
+        assertSame(empty, built.getMap().get(pos(1, 1)));
 
-        Entity player0 = state.getEntity(pos(1, 1));
-        assertTrue(player0 instanceof Player);
-        assertEquals(0, ((Player) player0).getId());
+        Box box = Pa22Factory.eINSTANCE.createBox();
+        box.setPlayerId(3);
+        built.putEntity(p, box);
+        assertSame(box, built.getMap().get(pos(1, 1)));
 
-        Entity box1 = state.getEntity(pos(2, 2));
-        assertTrue(box1 instanceof Box);
-        assertEquals(1, ((Box) box1).getPlayerId());
-
-        EList<Position> allPlayers = state.getAllPlayerPositions();
-        assertEquals(2, allPlayers.size());
-        assertEquals(pos(1, 1), allPlayers.get(0));
-        assertEquals(pos(2, 1), allPlayers.get(1));
-
-        assertEquals(pos(2, 1), state.getPlayerPositionById(1));
-        assertNull(state.getPlayerPositionById(7));
-        assertNull(state.getEntity(pos(9, 9)));
-
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        TerminalRenderingEngine rendering = factory.createTerminalRenderingEngine();
-        rendering.setOutputStream(new PrintStream(out, true, StandardCharsets.UTF_8));
-        rendering.render(state);
-
-        String[] renderedLines = lines(out.toString(StandardCharsets.UTF_8));
-        assertEquals(4, renderedLines.length);
-        assertEquals("#####", renderedLines[0]);
-        assertEquals("#AB@#", renderedLines[1]);
-        assertEquals("#ab@#", renderedLines[2]);
-        assertEquals("#####", renderedLines[3]);
+        built.putEntity(p, null);
+        assertNull(built.getMap().get(pos(1, 1)));
     }
 
     @Test
-    public void gameMapPutEntityAndPlayerIdsOrdering() {
-        EList<Position> destinations = new BasicEList<>();
-        GameMap map = factory.createPA22Helper().createGameMap1(3, 2, destinations, 0);
+    public void renderWritesExactGridWithSymbolsDestinationsAndSpacesForAbsentCells() {
+        String mapText = "0\n#####\n#A@a#\n###";
+        PA22Helper helper = Pa22Factory.eINSTANCE.createPA22Helper();
+        GameMap map = helper.parseGameMap(mapText);
+        GameState state = stateFrom(map);
 
-        Player player2 = factory.createPlayer();
-        player2.setId(2);
-        Player player0 = factory.createPlayer();
-        player0.setId(0);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        TerminalRenderingEngine renderer = Pa22Factory.eINSTANCE.createTerminalRenderingEngine();
+        renderer.setOutputStream(new PrintStream(out));
 
-        map.putEntity(pos(0, 0), player2);
-        map.putEntity(pos(2, 1), player0);
-        assertTrue(map.getMap().get(pos(0, 0)) == player2);
-        assertTrue(map.getMap().get(pos(2, 1)) == player0);
+        renderer.render(state);
 
-        EList<Integer> ids = map.getPlayerIds();
-        assertEquals(2, ids.size());
-        assertEquals(0, ids.get(0));
-        assertEquals(2, ids.get(1));
+        String expected = "#####\n#A@a#\n###  \n";
+        String actual = new String(out.toByteArray(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertEquals(expected, actual);
+    }
 
-        map.putEntity(pos(1, 0), factory.createWall());
-        assertTrue(map.getMap().get(pos(1, 0)) instanceof Wall);
+    @Test
+    public void renderShowsBoxLetterOnDestinationAndStateQueriesReturnExpectedValues() {
+        String mapText = "0\n#####\n#Aa@#\n#####";
+        PA22Helper helper = Pa22Factory.eINSTANCE.createPA22Helper();
+        GameMap map = helper.parseGameMap(mapText);
 
-        Empty replacement = factory.createEmpty();
-        map.putEntity(pos(1, 0), replacement);
-        assertTrue(map.getMap().get(pos(1, 0)) == replacement);
+        map.getMap().put(pos(1, 1), Pa22Factory.eINSTANCE.createEmpty());
+        map.getMap().put(pos(2, 1), Pa22Factory.eINSTANCE.createEmpty());
+        Box movedBox = Pa22Factory.eINSTANCE.createBox();
+        movedBox.setPlayerId(0);
+        map.getMap().put(pos(3, 1), movedBox);
 
-        map.putEntity(pos(1, 0), null);
-        assertNull(map.getMap().get(pos(1, 0)));
+        GameState state = stateFrom(map);
+
+        assertTrue(state.getEntity(pos(3, 1)) instanceof Box);
+        assertEquals(0, ((Box) state.getEntity(pos(3, 1))).getPlayerId());
+        assertNull(state.getEntity(pos(4, 1)));
+        assertTrue(state.getEntity(pos(1, 1)) instanceof Empty);
+
+        Position playerPosition = state.getPlayerPositionById(0);
+        assertEquals(pos(1, 1), playerPosition);
+        assertNull(state.getPlayerPositionById(1));
+        assertNull(state.getPlayerPositionById(25));
+        assertTrue(state.getPlayerPositionById(0) != null);
+        assertTrue(state.getEntity(playerPosition) instanceof Player);
+        assertEquals(0, ((Player) state.getEntity(playerPosition)).getId());
+
+        assertEquals(1, state.getAllPlayerPositions().size());
+        assertTrue(state.getAllPlayerPositions().contains(pos(1, 1)));
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        TerminalRenderingEngine renderer = Pa22Factory.eINSTANCE.createTerminalRenderingEngine();
+        renderer.setOutputStream(new PrintStream(out));
+        renderer.render(state);
+
+        String expected = "#####\n#.Aa#\n#####\n";
+        String actual = new String(out.toByteArray(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertEquals(expected, actual);
     }
 }

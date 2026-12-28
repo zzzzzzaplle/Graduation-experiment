@@ -1,34 +1,57 @@
 package edu.pa22;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
 
-class LeftTest {
+public class LeftTest
+{
+  private final Pa22Factory factory = Pa22Factory.eINSTANCE;
 
-    private static Position pos(int x, int y) {
-        Position p = Pa22Factory.eINSTANCE.createPosition();
-        p.setX(x);
-        p.setY(y);
-        return p;
-    }
+  private Position position(int x, int y)
+  {
+    Position p = factory.createPosition();
+    p.setX(x);
+    p.setY(y);
+    return p;
+  }
 
-    @Test
-    void nextPositionMovesLeft() {
-        Left left = Pa22Factory.eINSTANCE.createLeft();
-        Position current = pos(2, 3);
-        Position next = left.nextPosition(current);
-        assertEquals(1, next.getX());
-        assertEquals(3, next.getY());
-        assertNotSame(current, next);
-        assertEquals(2, current.getX());
-    }
+  @Test
+  public void nextPosition_decreasesXAndKeepsY()
+  {
+    Left left = factory.createLeft();
+    Position current = position(3, 5);
 
-    @Test
-    void nextPositionMayBeOutsideBoard() {
-        Left left = Pa22Factory.eINSTANCE.createLeft();
-        Position next = left.nextPosition(pos(0, 0));
-        assertEquals(-1, next.getX());
-        assertEquals(0, next.getY());
-    }
+    Position next = left.nextPosition(current);
+
+    assertNotNull(next);
+    assertEquals(2, next.getX());
+    assertEquals(5, next.getY());
+  }
+
+  @Test
+  public void nextPosition_doesNotModifyInputPosition()
+  {
+    Left left = factory.createLeft();
+    Position current = position(2, 2);
+
+    Position next = left.nextPosition(current);
+
+    assertFalse(next == current);
+    assertEquals(2, current.getX());
+    assertEquals(2, current.getY());
+  }
+
+  @Test
+  public void nextPosition_allowsCoordinatesOutsideBoard()
+  {
+    Left left = factory.createLeft();
+
+    Position next = left.nextPosition(position(0, 0));
+
+    assertEquals(-1, next.getX());
+    assertEquals(0, next.getY());
+  }
 }

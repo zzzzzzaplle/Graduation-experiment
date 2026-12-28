@@ -56,17 +56,13 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all legal moves for this Knight from the given source square, applying
-   *          L-shape movement and the blocking rule.
-   * Related Features: Knight.player (via Piece).
-   * Related Classes: Game, Place, Move, Piece, Rule, KnightMoveRule, KnightBlockRule,
-   *                  NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule,
-   *                  FirstNMovesProtectionRule, Player
-   * Input: game - current Game; source - the Place of this Knight.
-   * Output: List<Move> - all legal moves for this Knight from source; empty if none.
-   * Pre-condition: game initialized; source valid and holds this Knight.
-   * Post-condition: Returned list contains only moves satisfying all global and Knight rules;
-   *                 board state unmodified.
+   * Summary: Return all legal moves available to this Knight from the specified source square, considering all global rules and Knight-specific movement and blocking rules only.
+   * Related Features: None
+   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
+   * Input: game: Game — the current game, non-null; source: Place — the Knight's square, containing this Knight.
+   * Output: List<Move> — all legal moves for this Knight from source; empty if none exist.
+   * Pre-condition: game is initialized; source is within the board and contains this Knight.
+   * Post-condition: The returned list contains exactly the candidate moves satisfying all global rules and both Knight-specific rules; the game state is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

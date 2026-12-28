@@ -27,6 +27,7 @@ AGENTS_DIR = Path("/opt/iecoregen/agents")
 LIB_DIR = Path("/workspace/lib")
 JUNIT_NAME = "junit-platform-console-standalone-1.13.3.jar"
 GENERATION_TOOL = Path(__file__).with_name("iecoregen_generate.js")
+GW_TESTPLAN_TOOL = Path(__file__).with_name("gw_testplan.js")
 
 SKELETON_READY_MARKER = "Enhancing generated code at"
 GENERATION_FAILURE = re.compile(
@@ -146,6 +147,22 @@ def copy_matching_files(source: Path, dest: Path, pattern: str) -> int:
         return count
     for file in sorted(source.rglob(pattern)):
         if not file.is_file():
+            continue
+        target = dest / file.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+        count += 1
+    return count
+
+
+def copy_suffix_files(source: Path, dest: Path, suffixes: set[str]) -> int:
+    if dest.exists():
+        shutil.rmtree(dest)
+    count = 0
+    if not source.is_dir():
+        return count
+    for file in sorted(source.rglob("*")):
+        if not file.is_file() or file.suffix.lower() not in suffixes:
             continue
         target = dest / file.relative_to(source)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -440,6 +457,19 @@ def format_failure_report(summary: dict, failed_cases: list[dict]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def format_compile_failure(title: str, log_path: Path, max_lines: int = 100) -> str:
+    lines = [title, ""]
+    if log_path.is_file():
+        raw = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        excerpt = raw[:max_lines]
+        if excerpt:
+            lines.append(f"Compiler output ({log_path.name}):")
+            lines.extend(excerpt)
+            if len(raw) > max_lines:
+                lines.append(f"... ({len(raw) - max_lines} more lines truncated)")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def execute_junit_suite(code_dir: Path, tests_dir: Path, report_dir: Path, timeout: int) -> dict:
     if report_dir.exists():
         shutil.rmtree(report_dir)
@@ -474,7 +504,10 @@ def execute_junit_suite(code_dir: Path, tests_dir: Path, report_dir: Path, timeo
         try:
             if compile_java_files(code_files, code_classes, deps, work, report_dir / "compile-code.log", timeout):
                 write_json(report_dir / "summary.json", summary)
-                (report_dir / "junit_failures.txt").write_text("Business code failed to compile.\n", encoding="utf-8")
+                (report_dir / "junit_failures.txt").write_text(
+                    format_compile_failure("Business code failed to compile.", report_dir / "compile-code.log"),
+                    encoding="utf-8",
+                )
                 return summary
             summary["code_compiled"] = True
 
@@ -515,7 +548,8 @@ def execute_junit_suite(code_dir: Path, tests_dir: Path, report_dir: Path, timeo
                     summary["status"] = "test_compile_error"
                     write_json(report_dir / "summary.json", summary)
                     (report_dir / "junit_failures.txt").write_text(
-                        "All generated test files failed to compile.\n", encoding="utf-8",
+                        format_compile_failure("All generated test files failed to compile.", report_dir / "compile-tests.log"),
+                        encoding="utf-8",
                     )
                     return summary
 
@@ -562,7 +596,7 @@ def execute_junit_suite(code_dir: Path, tests_dir: Path, report_dir: Path, timeo
 
 
 def stage_route_workspace(work_dir: Path, static_dir: Path, skeleton_dir: Path,
-                          properties: dict[str, str], *, with_diagrams: bool) -> None:
+                          properties: dict[str, str]) -> None:
     work_dir.mkdir(parents=True, exist_ok=True)
     for filename in ("requirement.txt", "class_diagram.puml", "target_operations.md"):
         dest = work_dir / filename
@@ -570,14 +604,30 @@ def stage_route_workspace(work_dir: Path, static_dir: Path, skeleton_dir: Path,
         make_tree_readonly(dest)
     shutil.copytree(skeleton_dir, work_dir / "skeleton")
     make_tree_readonly(work_dir / "skeleton")
-    (work_dir / "test").mkdir(exist_ok=True)
-    if with_diagrams:
-        (work_dir / "diagrams").mkdir(exist_ok=True)
+    for subdir in ("diagrams", "gw_models", "test_plan", "test"):
+        (work_dir / subdir).mkdir(exist_ok=True)
+    tool_dir = work_dir / ".opencode" / "tools"
+    tool_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(GW_TESTPLAN_TOOL, tool_dir / GW_TESTPLAN_TOOL.name)
     write_opencode_config(work_dir, properties)
 
 
+def export_route_a_artifacts(work_a: Path, out_a: Path) -> dict[str, int | bool]:
+    tests_count = copy_java_tree(work_a / "test", out_a / "tests")
+    diagrams_count = copy_matching_files(work_a / "diagrams", out_a / "diagrams", "*.json")
+    gw_models_count = copy_matching_files(work_a / "gw_models", out_a / "gw_models", "*.gw.json")
+    test_plan_count = copy_suffix_files(work_a / "test_plan", out_a / "test_plan", {".json", ".md"})
+    return {
+        "diagram_count": diagrams_count,
+        "gw_model_count": gw_models_count,
+        "test_plan_ready": (out_a / "test_plan" / "test_plan.json").is_file(),
+        "test_plan_file_count": test_plan_count,
+        "test_file_count": tests_count,
+    }
+
+
 def run_route_feedback(route_key: str, original_sources: Path, static_dir: Path,
-                       tests_dir: Path, diagrams_dir: Path | None, out_dir: Path,
+                       tests_dir: Path, test_plan_dir: Path | None, out_dir: Path,
                        properties: dict[str, str], task: dict) -> dict:
     credentials = properties["apikey"]
     model_name = properties["model"]
@@ -586,14 +636,21 @@ def run_route_feedback(route_key: str, original_sources: Path, static_dir: Path,
     max_repair = task["max_repair_iterations"]
     repair_log = WORKSPACE / f"repair_{route_key}.log"
     repair_dir = MBTEST_TMP / f"repair_{route_key}"
+    if repair_dir.exists():
+        shutil.rmtree(repair_dir)
     repair_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copytree(original_sources, repair_dir / "src-gen")
+    copy_java_tree(tests_dir, repair_dir / "test")
     for filename in ("requirement.txt", "class_diagram.puml"):
-        shutil.copyfile(static_dir / filename, repair_dir / filename)
-        make_tree_readonly(repair_dir / filename)
+        dest = repair_dir / filename
+        shutil.copyfile(static_dir / filename, dest)
+        make_tree_readonly(dest)
+    if test_plan_dir is not None and test_plan_dir.is_dir():
+        copy_suffix_files(test_plan_dir, repair_dir / "test_plan", {".json", ".md"})
+        make_tree_readonly(repair_dir / "test_plan")
 
-    eval_before = execute_junit_suite(repair_dir / "src-gen", tests_dir, out_dir / "eval_before", test_timeout)
+    eval_before = execute_junit_suite(repair_dir / "src-gen", repair_dir / "test", out_dir / "eval_before", test_timeout)
     route_status = {
         "eval_before": eval_before,
         "repair_rounds": 0,
@@ -618,17 +675,6 @@ def run_route_feedback(route_key: str, original_sources: Path, static_dir: Path,
         current_eval = eval_before
 
         for round_idx in range(1, max_repair + 1):
-            backup_src = MBTEST_TMP / f".backup_{route_key}_round{round_idx}"
-            if backup_src.exists():
-                shutil.rmtree(backup_src)
-            shutil.copytree(repair_dir / "src-gen", backup_src)
-
-            # Refresh read-only test/ (and diagrams/) before every repair round
-            copy_java_tree(tests_dir, repair_dir / "test")
-            make_tree_readonly(repair_dir / "test")
-            if diagrams_dir is not None and diagrams_dir.is_dir():
-                copy_matching_files(diagrams_dir, repair_dir / "diagrams", "*.puml")
-                make_tree_readonly(repair_dir / "diagrams")
             shutil.copyfile(current_failures_file, repair_dir / "junit_failures.txt")
 
             header = f"=== Feedback Repair Round {round_idx}/{max_repair} ===\n"
@@ -642,15 +688,7 @@ def run_route_feedback(route_key: str, original_sources: Path, static_dir: Path,
             if diagnosis.is_file():
                 shutil.copyfile(diagnosis, out_dir / "repair_diagnosis.md")
 
-            eval_after = execute_junit_suite(repair_dir / "src-gen", tests_dir, out_dir / "eval_after", test_timeout)
-            if eval_after["status"] == "code_compile_error":
-                # Do not leave uncompilable business code; roll back to last compilable snapshot.
-                shutil.rmtree(repair_dir / "src-gen")
-                shutil.copytree(backup_src, repair_dir / "src-gen")
-                eval_after = execute_junit_suite(repair_dir / "src-gen", tests_dir, out_dir / "eval_after", test_timeout)
-                eval_after["reverted_uncompilable_repair"] = True
-            shutil.rmtree(backup_src, ignore_errors=True)
-
+            eval_after = execute_junit_suite(repair_dir / "src-gen", repair_dir / "test", out_dir / "eval_after", test_timeout)
             route_status["eval_after"] = eval_after
             if timed_out:
                 route_status["repair_status"] = "timeout"
@@ -661,10 +699,11 @@ def run_route_feedback(route_key: str, original_sources: Path, static_dir: Path,
             route_status["repair_status"] = "completed"
             current_eval = eval_after
             current_failures_file = out_dir / "eval_after" / "junit_failures.txt"
-            if current_eval["status"] != "ok" or (current_eval["failures"] + current_eval["errors"]) == 0:
+            if current_eval["status"] == "ok" and (current_eval["failures"] + current_eval["errors"]) == 0:
                 break
 
     copy_java_tree(repair_dir / "src-gen", out_dir / "sources")
+    route_status["test_file_count"] = copy_java_tree(repair_dir / "test", out_dir / "tests")
     return route_status
 
 
@@ -677,7 +716,7 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
     test_timeout = task["test_timeout"]
     max_test_repair = task["max_test_repair_iterations"]
 
-    for log_name in ("compile_fix.log", "route_a.log", "route_b.log", "repair_a.log", "repair_b.log"):
+    for log_name in ("compile_fix.log", "route_a.log", "repair_a.log"):
         (WORKSPACE / log_name).write_text(f"{log_name} did not start.\n", encoding="utf-8")
 
     MBTEST_TMP.mkdir(parents=True, exist_ok=True)
@@ -686,11 +725,8 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
 
     skeleton_dir = WORKSPACE / "skeleton"
     work_a = MBTEST_TMP / "work_a"
-    work_b = MBTEST_TMP / "work_b"
     out_a = WORKSPACE / "out_a"
-    out_b = WORKSPACE / "out_b"
     out_a.mkdir(exist_ok=True)
-    out_b.mkdir(exist_ok=True)
 
     testgen_results: dict[str, dict] = {}
     testgen_threads: list[Thread] = []
@@ -716,13 +752,10 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
             shutil.copytree(project / "src-gen", skeleton_dir)
             copy_helpers_into(project, skeleton_dir, case)
             skeleton_state["stripped_methods"] = strip_algorithm_from_skeleton(skeleton_dir)
-            stage_route_workspace(work_a, static_dir, skeleton_dir, properties, with_diagrams=False)
-            stage_route_workspace(work_b, static_dir, skeleton_dir, properties, with_diagrams=True)
+            stage_route_workspace(work_a, static_dir, skeleton_dir, properties)
             ta = Thread(target=launch_route_testgen, args=("a", work_a, AGENTS_DIR / "route_a.md", WORKSPACE / "route_a.log"))
-            tb = Thread(target=launch_route_testgen, args=("b", work_b, AGENTS_DIR / "route_b.md", WORKSPACE / "route_b.log"))
             ta.start()
-            tb.start()
-            testgen_threads.extend((ta, tb))
+            testgen_threads.append(ta)
         except OSError as err:
             skeleton_state["error"] = str(err)
 
@@ -732,6 +765,8 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
     if status["iecoregen_status"] != "completed" or not has_sources(project):
         for t in testgen_threads:
             t.join()
+        if work_a.is_dir():
+            export_route_a_artifacts(work_a, out_a)
         status["status"] = status["iecoregen_status"] if status["iecoregen_status"] != "completed" else "failed"
         status["reason"] = "iEcoreGen did not complete generation. See iecoregen.log."
         return 1
@@ -750,7 +785,7 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
     install_helpers(project, case)
     shutil.copytree(project / "src-gen", WORKSPACE / "iecoregen-sources")
 
-    # Ensure Original business code compiles before running Route A and Route B JUnit suites.
+    # Ensure Original business code compiles before running Route A JUnit suite.
     status["stage"] = "compile_fix"
     if can_compile_sources(project / "src-gen", test_timeout):
         status["original_compile_status"] = "compiled_directly"
@@ -774,10 +809,7 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
             for t in testgen_threads:
                 t.join()
             if work_a.is_dir():
-                copy_java_tree(work_a / "test", out_a / "tests")
-            if work_b.is_dir():
-                copy_java_tree(work_b / "test", out_b / "tests")
-                copy_matching_files(work_b / "diagrams", out_b / "diagrams", "*.puml")
+                export_route_a_artifacts(work_a, out_a)
             status["reason"] = "Original sources failed to compile after compile_fixer. See compile_fix.log."
             return 1
 
@@ -788,46 +820,28 @@ def run_mbtest(task: dict, project: Path, properties: dict[str, str],
     for t in testgen_threads:
         t.join()
 
-    tests_a_count = copy_java_tree(work_a / "test", out_a / "tests")
-    tests_b_count = copy_java_tree(work_b / "test", out_b / "tests")
-    diagrams_b_count = copy_matching_files(work_b / "diagrams", out_b / "diagrams", "*.puml")
+    artifact_counts = export_route_a_artifacts(work_a, out_a)
 
     status["stage"] = "feedback_repair"
-    feedback_results: dict[str, dict] = {}
-
-    def run_feedback_worker(key: str, out_dir: Path, diagrams_dir: Path | None) -> None:
-        feedback_results[key] = run_route_feedback(
-            key, original_sources, static_dir, out_dir / "tests", diagrams_dir,
-            out_dir, properties, task,
-        )
-
-    fa = Thread(target=run_feedback_worker, args=("a", out_a, None))
-    fb = Thread(target=run_feedback_worker, args=("b", out_b, out_b / "diagrams"))
-    fa.start()
-    fb.start()
-    fa.join()
-    fb.join()
+    feedback_result = run_route_feedback(
+        "a", original_sources, static_dir,
+        out_a / "tests", out_a / "test_plan",
+        out_a, properties, task,
+    )
 
     route_a_info = {
         **testgen_results.get("a", {"testgen_status": "not_started"}),
-        "test_file_count": tests_a_count,
-        **feedback_results["a"],
+        **artifact_counts,
+        **feedback_result,
     }
-    route_a_info["status"] = "completed" if route_a_info.get("testgen_status") == "completed" else route_a_info.get("testgen_status", "failed")
-
-    route_b_info = {
-        **testgen_results.get("b", {"testgen_status": "not_started"}),
-        "diagram_count": diagrams_b_count,
-        "test_file_count": tests_b_count,
-        **feedback_results["b"],
-    }
-    route_b_info["status"] = "completed" if route_b_info.get("testgen_status") == "completed" else route_b_info.get("testgen_status", "failed")
+    route_a_info["status"] = (
+        "completed"
+        if route_a_info.get("testgen_status") == "completed"
+        else route_a_info.get("testgen_status", "failed")
+    )
 
     status["route_a"] = route_a_info
-    status["route_b"] = route_b_info
-    status["opencode_status"] = "completed" if (
-        route_a_info["status"] == "completed" and route_b_info["status"] == "completed"
-    ) else "partial"
+    status["opencode_status"] = "completed" if route_a_info["status"] == "completed" else "partial"
     status.update(status="completed", stage="complete", evaluable=True)
     return 0
 
@@ -882,7 +896,7 @@ def main() -> int:
                 return 1
             status["opencode_status"] = "completed"
         elif mode == "iecoregen-mbtest":
-            opencode_log.write_text("See route_a/, route_b/ and compile_fix.log for iecoregen-mbtest logs.\n", encoding="utf-8")
+            opencode_log.write_text("See route_a/ and compile_fix.log for iecoregen-mbtest logs.\n", encoding="utf-8")
             return run_mbtest(task, project, properties, project_config, status)
         else:
             raise ValueError(f"Unsupported mode: {mode}")

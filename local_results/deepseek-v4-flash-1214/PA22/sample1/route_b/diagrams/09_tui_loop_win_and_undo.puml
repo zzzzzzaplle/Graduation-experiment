@@ -1,0 +1,48 @@
+@startuml
+title TUI session: push wins immediately, and undo status with exit
+
+actor User
+participant "game : TerminalSokobanGame" as Game
+participant "renderer : TerminalRenderingEngine" as Renderer
+participant "input : TerminalInputEngine" as Input
+participant "state : GameState" as State
+participant "out : PrintStream" as Out
+
+== Session A: win after box push ==
+User -> Game : run()
+Game -> Renderer : render(state)
+Renderer -> Out : initial board
+
+Game -> Input : fetchAction() ("s")
+Input --> Game : Down(initiator = 0)
+Game -> Game : processAction(Down)
+Game -> State : move(playerPos, target)
+
+Game -> Input : fetchAction() ("d")
+Input --> Game : Right(initiator = 0)
+Game -> Game : processAction(Right)
+Game -> State : move(boxPos, destPos)
+Game -> State : move(playerPos, boxPos)
+Game -> State : checkpoint()
+Game -> State : isWin() == true
+Game -> Renderer : message(WIN_MESSAGE)
+Renderer -> Out : "You win." + newline
+Game -> Renderer : render(state)
+Renderer -> Out : final board with box letter on destination
+Game --> User : run() returns because shouldStop() is true
+
+== Session B: push, undo, then exit ==
+User -> Game : run() with finite undoQuota = 2
+Game -> Renderer : render(state)
+Game -> Input : fetchAction() ("s") -> Down
+Game -> Input : fetchAction() ("d") -> Right; box pushed; checkpoint; quota still 2
+Game -> Input : fetchAction() ("r") -> Undo(initiator = 0)
+Game -> State : undo()
+State -> State : restore box and player; quota becomes 1
+Game -> Renderer : message("Undo Quota: 1")
+Game -> Renderer : render(state)
+Game -> Input : fetchAction() ("exit") -> Exit
+Game -> Renderer : message(GAME_EXIT_MESSAGE)
+Game -> Renderer : render(state)
+Game --> User : run() returns
+@enduml

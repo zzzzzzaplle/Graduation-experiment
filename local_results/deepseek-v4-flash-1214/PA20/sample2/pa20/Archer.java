@@ -57,122 +57,63 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all legal moves for this Archer from the given source square.
+   * Summary: Return all legal moves available to this Archer from the specified source square, considering all global rules and Archer-specific movement rules only.
    * Algorithm:
-   *   1. If source is null or game is null, return an empty list.
-   *   2. If game.getPiece(source) is not this Archer (or is null), return an empty list.
-   *   3. For each direction (dx, dy) in {(1,0), (-1,0), (0,1), (0,-1)}:
-   *        a. Walk step-by-step from source along the direction until leaving the board.
-   *        b. Track the number of pieces encountered between source and the current square.
-   *        c. For each candidate destination:
-   *             - Build Move(source, destination).
-   *             - If piecesBetween == 0: non-capturing move; validate against global rules
-   *               (NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule,
-   *               and ArcherMoveRule non-capture branch). If all pass, add to result.
-   *             - If piecesBetween == 1: capturing move; validate against global rules including
-   *               ArcherMoveRule capture branch (exactly one screen, destination holds enemy piece).
-   *             - If piecesBetween >= 2: stop scanning this direction (cannot capture further).
-   *             - Increment piecesBetween if current square is occupied (after evaluating destination).
-   *   4. Return the accumulated list of legal Moves.
-   * Related Features: Piece.player (via Piece), Piece.getAvailableMoves contract.
-   * Related Classes: Game, Place, Move, Piece, Rule, ArcherMoveRule, NilMoveRule,
-   *                  OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule, Player
-   * Input: game - the current Game instance (non-null); source - the Place of this Archer (non-null, within board).
-   * Output: List<Move> - all legal moves for this Archer from source; empty list if none or invalid input.
-   * Pre-condition: game is initialized with a valid board; source is a valid Place within board bounds;
-   *                the piece at source is this Archer instance.
-   * Post-condition: Returned list contains only moves that satisfy all global rules and Archer-specific
-   *                 movement rules; board state is not modified.
+   *   1. Let N be the board size from game.configuration.size.
+   *   2. For each of the four orthogonal directions (1,0), (-1,0), (0,1), and (0,-1), generate every destination square in that direction within the board. Do not stop at the first occupied square because an Archer may capture over a screen.
+   *   3. For each candidate destination, construct a Move from source to the destination.
+   *   4. Add the Move to the result only if it satisfies NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule, and ArcherMoveRule.
+   *   5. Return the resulting list. No Knight-specific rules and no additional player-level filtering are applied.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Place, Move, ArcherMoveRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
+   * Input: game: Game — the current game, non-null; source: Place — the Archer's square, with 0 <= x,y < board size and containing this Archer.
+   * Output: List<Move> — all legal moves for this Archer from source; empty if none exist.
+   * Pre-condition: game is a valid initialized game; source is within the board and contains this Archer.
+   * Post-condition: The returned list contains exactly the moves from source that satisfy all global rules and Archer-specific rules; the game state is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public EList<Move> getAvailableMoves(final Game game, final Place source)
   {
-    EList<Move> availableMoves = new BasicEList<Move>();
+    final EList<Move> availableMoves = new BasicEList<Move>();
+    final int size = game.getConfiguration().getSize();
 
-    if (game == null || source == null)
+    final NilMoveRule nilMoveRule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    final OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
+    final OutOfBoundaryRule outOfBoundaryRule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    final VacantRule vacantRule = Pa20Factory.eINSTANCE.createVacantRule();
+    final FirstNMovesProtectionRule firstNMovesProtectionRule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
+    firstNMovesProtectionRule.setNumProtectedMoves(game.getConfiguration().getNumMovesProtection());
+    final ArcherMoveRule archerMoveRule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+
+    final int[][] directions = new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    for (final int[] direction : directions)
     {
-      return availableMoves;
-    }
-
-    if (game.getPiece(source) != this)
-    {
-      return availableMoves;
-    }
-
-    final Pa20Factory factory = Pa20Factory.eINSTANCE;
-    final NilMoveRule nilMoveRule = factory.createNilMoveRule();
-    final OutOfBoundaryRule outOfBoundaryRule = factory.createOutOfBoundaryRule();
-    final OccupiedRule occupiedRule = factory.createOccupiedRule();
-    final VacantRule vacantRule = factory.createVacantRule();
-    final FirstNMovesProtectionRule firstNMovesProtectionRule =
-      factory.createFirstNMovesProtectionRule();
-    final ArcherMoveRule archerMoveRule = factory.createArcherMoveRule();
-
-    final int[][] directions = {
-      { 1, 0 },
-      { -1, 0 },
-      { 0, 1 },
-      { 0, -1 }
-    };
-
-    for (int[] direction : directions)
-    {
-      final int dx = direction[0];
-      final int dy = direction[1];
-      int x = source.getX() + dx;
-      int y = source.getY() + dy;
-      int piecesBetween = 0;
-
-      while (true)
+      int x = source.getX() + direction[0];
+      int y = source.getY() + direction[1];
+      while (x >= 0 && x < size && y >= 0 && y < size)
       {
-        final Place destination = factory.createPlace();
+        final Place destination = Pa20Factory.eINSTANCE.createPlace();
         destination.setX(x);
         destination.setY(y);
 
-        final Move move = factory.createMove();
+        final Move move = Pa20Factory.eINSTANCE.createMove();
         move.setSource(source);
         move.setDestination(destination);
 
-        if (!outOfBoundaryRule.validate(game, move))
+        if (nilMoveRule.validate(game, move)
+            && occupiedRule.validate(game, move)
+            && outOfBoundaryRule.validate(game, move)
+            && vacantRule.validate(game, move)
+            && firstNMovesProtectionRule.validate(game, move)
+            && archerMoveRule.validate(game, move))
         {
-          break;
+          availableMoves.add(move);
         }
 
-        if (piecesBetween == 0)
-        {
-          if (nilMoveRule.validate(game, move)
-              && occupiedRule.validate(game, move)
-              && vacantRule.validate(game, move)
-              && firstNMovesProtectionRule.validate(game, move)
-              && archerMoveRule.validate(game, move))
-          {
-            availableMoves.add(move);
-          }
-        }
-        else if (piecesBetween == 1)
-        {
-          if (nilMoveRule.validate(game, move)
-              && occupiedRule.validate(game, move)
-              && firstNMovesProtectionRule.validate(game, move)
-              && archerMoveRule.validate(game, move))
-          {
-            availableMoves.add(move);
-          }
-        }
-        else
-        {
-          break;
-        }
-
-        if (game.getPiece(x, y) != null)
-        {
-          piecesBetween++;
-        }
-
-        x += dx;
-        y += dy;
+        x += direction[0];
+        y += direction[1];
       }
     }
 

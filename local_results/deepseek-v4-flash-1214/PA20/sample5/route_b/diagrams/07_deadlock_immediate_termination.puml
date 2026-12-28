@@ -1,0 +1,54 @@
+@startuml
+title 07 Deadlock Immediate Termination
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "ConsolePlayer" as P1
+participant "RandomPlayer" as P2
+participant "Knight" as Knight
+participant "Move" as Move
+
+== Deadlock on first turn with tied scores ==
+Tester -> Factory : createConfiguration()
+Tester -> Config : InitConfiguration(3, players, 2)
+Tester -> Factory : createRandomPlayer() as P1
+Tester -> Factory : createRandomPlayer() as P2
+Tester -> Factory : createKnight() as Knight (P2)
+Tester -> Config : addInitialPiece(Knight, 0, 0)
+Tester -> Factory : createJesonMor() as Game
+Tester -> Game : setConfiguration(Config), setCurrentPlayer(P1)
+Tester -> Game : start()
+Game -> Game : getAvailableMoves(P1)
+note right of Game : P1 has no pieces -> empty during protection too
+Game -> Game : compare scores P1=0, P2=0 (tie)
+Game -> Game : current player P1 wins
+Game --> Tester : P1
+Tester -> Game : assert numMoves == 0
+
+== Deadlock after a scoring move during protection ==
+Tester -> Factory : createConfiguration2()
+Tester -> Config2 : InitConfiguration(5, players2, 5)
+Tester -> Factory : createConsolePlayer() as C1
+Tester -> Factory : createRandomPlayer() as C2
+Tester -> Factory : createKnight() as Knight2 (C1)
+Tester -> Config2 : addInitialPiece(Knight2, 0, 0)
+Tester -> Factory : createJesonMor() as Game2
+Tester -> Game2 : setConfiguration(Config2), setCurrentPlayer(C1)
+Tester -> Tester : System.in = "a1->c2\n"
+Tester -> Game2 : start()
+Game2 -> Game2 : getAvailableMoves(C1)
+Game2 -> C1 : nextMove(Game2, availableMoves)
+C1 --> Game2 : Move((0,0)->(2,1))
+Game2 -> Game2 : movePiece(move), updateScore(C1, Knight2, move)
+note right of Game2 : numMoves=1, C1.score=3, protection still active (1 < 5)
+Game2 -> Game2 : getWinner(C1, Knight2, move)
+note right of Game2 : protection active => null, game continues
+Game2 -> Game2 : switch currentPlayer to C2
+Game2 -> Game2 : getAvailableMoves(C2)
+note right of Game2 : C2 has no pieces -> deadlock during protection
+Game2 -> Game2 : C1.score=3 > C2.score=0 => C1 wins
+Game2 --> Tester : C1
+Tester -> Game2 : assert C1.score == 3 and numMoves == 1
+@enduml

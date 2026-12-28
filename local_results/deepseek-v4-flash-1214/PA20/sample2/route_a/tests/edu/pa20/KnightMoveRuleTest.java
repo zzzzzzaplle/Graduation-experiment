@@ -1,55 +1,46 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.move;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class KnightMoveRuleTest
 {
-  private JesonMor game;
-  private KnightMoveRule rule;
-
-  @BeforeEach
-  void setUp()
+  private JesonMor minimalGame()
   {
-    Player p1 = randomPlayer("P1", Color.RED);
-    Player p2 = randomPlayer("P2", Color.BLUE);
-    game = newGame(5, 0, p1, p2);
-    rule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    return TestSupport.game(5, 0, p1, p2);
   }
 
   @Test
-  void allKnightLShapesAreValid()
+  void allEightLShapesAreAccepted()
   {
-    assertTrue(rule.validate(game, move(2, 2, 0, 1)));
-    assertTrue(rule.validate(game, move(2, 2, 0, 3)));
-    assertTrue(rule.validate(game, move(2, 2, 1, 0)));
-    assertTrue(rule.validate(game, move(2, 2, 1, 4)));
-    assertTrue(rule.validate(game, move(2, 2, 3, 0)));
-    assertTrue(rule.validate(game, move(2, 2, 3, 4)));
-    assertTrue(rule.validate(game, move(2, 2, 4, 1)));
-    assertTrue(rule.validate(game, move(2, 2, 4, 3)));
+    JesonMor game = minimalGame();
+    KnightMoveRule rule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    int[][] offsets = {
+        {2, 1}, {1, 2}, {-1, 2}, {-2, 1}, {-2, -1}, {-1, -2}, {1, -2}, {2, -1}
+    };
+    for (int[] o : offsets)
+    {
+      assertTrue(rule.validate(game, TestSupport.move(2, 2, 2 + o[0], 2 + o[1])),
+          "Expected valid for offset " + o[0] + "," + o[1]);
+    }
   }
 
   @Test
-  void nonLShapedMovesAreInvalid()
+  void nonLShapedMovesAreRejected()
   {
-    assertFalse(rule.validate(game, move(2, 2, 3, 2)));
-    assertFalse(rule.validate(game, move(2, 2, 2, 3)));
-    assertFalse(rule.validate(game, move(2, 2, 3, 3)));
-    assertFalse(rule.validate(game, move(2, 2, 4, 2)));
-    assertFalse(rule.validate(game, move(2, 2, 2, 2)));
-    assertFalse(rule.validate(game, move(2, 2, 3, 1)));
-  }
-
-  @Test
-  void nullMoveIsInvalid()
-  {
-    assertFalse(rule.validate(game, null));
+    JesonMor game = minimalGame();
+    KnightMoveRule rule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    int[][] offsets = {
+        {0, 0}, {1, 1}, {2, 2}, {3, 1}, {1, 3}, {0, 1}, {1, 0}, {2, 0}, {0, 2}
+    };
+    for (int[] o : offsets)
+    {
+      assertFalse(rule.validate(game, TestSupport.move(2, 2, 2 + o[0], 2 + o[1])),
+          "Expected invalid for offset " + o[0] + "," + o[1]);
+    }
   }
 }

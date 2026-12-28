@@ -1,0 +1,155 @@
+{
+  "type" : "SD_FRAME",
+  "elements" : [ {
+    "type" : "LOOP_FRAME",
+    "elements" : [ {
+      "type" : "MESSAGE",
+      "source" : {
+        "name" : "Game"
+      },
+      "target" : {
+        "name" : "DelayBar"
+      },
+      "body" : "countdown()",
+      "asObjectInvocation" : "DelayBar.countdown()"
+    }, {
+      "type" : "MESSAGE",
+      "source" : {
+        "name" : "DelayBar"
+      },
+      "target" : {
+        "name" : "DelayBar"
+      },
+      "body" : "currentValue--",
+      "asObjectInvocation" : "DelayBar.currentValue--"
+    }, {
+      "type" : "MESSAGE",
+      "source" : {
+        "name" : "Game"
+      },
+      "target" : {
+        "name" : "DelayBar"
+      },
+      "body" : "distance()",
+      "asObjectInvocation" : "DelayBar.distance()"
+    }, {
+      "type" : "ALT_FRAME",
+      "elements" : [ {
+        "type" : "ELSE_FRAME",
+        "elements" : [ {
+          "type" : "MESSAGE",
+          "source" : {
+            "name" : "DelayBar"
+          },
+          "target" : {
+            "name" : "Game"
+          },
+          "body" : "0",
+          "asObjectInvocation" : "Game.0"
+        } ],
+        "guard" : "currentValue >= 0 (delay still active)"
+      }, {
+        "type" : "ELSE_FRAME",
+        "elements" : [ {
+          "type" : "MESSAGE",
+          "source" : {
+            "name" : "DelayBar"
+          },
+          "target" : {
+            "name" : "Game"
+          },
+          "body" : "positive distance",
+          "asObjectInvocation" : "Game.positive distance"
+        }, {
+          "type" : "MESSAGE",
+          "source" : {
+            "name" : "Game"
+          },
+          "target" : {
+            "name" : "Map"
+          },
+          "body" : "fillTiles(distance)",
+          "asObjectInvocation" : "Map.fillTiles(distance)"
+        }, {
+          "type" : "MESSAGE",
+          "source" : {
+            "name" : "Map"
+          },
+          "target" : {
+            "name" : "Map"
+          },
+          "body" : "fillBeginTile()",
+          "asObjectInvocation" : "Map.fillBeginTile()"
+        }, {
+          "type" : "MESSAGE",
+          "source" : {
+            "name" : "Map"
+          },
+          "target" : {
+            "name" : "TerminationCell"
+          },
+          "body" : "setFilled(true)",
+          "asObjectInvocation" : "TerminationCell.setFilled(true)"
+        }, {
+          "type" : "LOOP_FRAME",
+          "elements" : [ {
+            "type" : "MESSAGE",
+            "source" : {
+              "name" : "Map"
+            },
+            "target" : {
+              "name" : "FillableCell"
+            },
+            "body" : "getPipe()",
+            "asObjectInvocation" : "FillableCell.getPipe()"
+          }, {
+            "type" : "MESSAGE",
+            "source" : {
+              "name" : "FillableCell"
+            },
+            "target" : {
+              "name" : "Pipe"
+            },
+            "body" : "getConnections()",
+            "asObjectInvocation" : "Pipe.getConnections()"
+          }, {
+            "type" : "MESSAGE",
+            "source" : {
+              "name" : "Pipe"
+            },
+            "target" : {
+              "name" : "FillableCell"
+            },
+            "body" : "opening directions",
+            "asObjectInvocation" : "FillableCell.opening directions"
+          }, {
+            "type" : "MESSAGE",
+            "source" : {
+              "name" : "Map"
+            },
+            "target" : {
+              "name" : "Pipe"
+            },
+            "body" : "setFilled(true) when mutually connected",
+            "asObjectInvocation" : "Pipe.setFilled(true) when mutually connected"
+          } ],
+          "guard" : "BFS up to distance"
+        } ],
+        "guard" : "delay passed, water flowing"
+      } ],
+      "guard" : null
+    }, {
+      "type" : "MESSAGE",
+      "source" : {
+        "name" : "Map"
+      },
+      "target" : {
+        "name" : "Map"
+      },
+      "body" : "update filledTiles / prevFilledTiles",
+      "asObjectInvocation" : "Map.update filledTiles / prevFilledTiles"
+    } ],
+    "guard" : "each round"
+  } ],
+  "guard" : null
+}

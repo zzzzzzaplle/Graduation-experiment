@@ -1,0 +1,43 @@
+@startuml
+title 05 Move Execution and Scoring
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "Player" as P1
+participant "Player" as P2
+participant "Knight" as Knight
+participant "Archer" as Archer
+participant "Move" as Move
+
+Tester -> Factory : createConfiguration()
+Tester -> Config : InitConfiguration(5, players, 2)
+Tester -> Factory : createJesonMor() as Game
+Tester -> Game : setConfiguration(Config), setCurrentPlayer(P1)
+Tester -> Factory : createKnight() as Knight (P1)
+Tester -> Factory : createArcher() as Archer (P2)
+Tester -> Game : setBoard(board: Knight at (0,0), Archer at (2,1); numMoves=0)
+Tester -> Factory : createMove((0,0) -> (2,1))
+
+Tester -> Game : movePiece(move)
+Game -> Game : getPiece(source)
+note right of Game : returns Knight
+Game -> Game : clear board[0][0]
+Game -> Game : place Knight at board[2][1] (captures Archer)
+Game -> Game : setNumMoves(numMoves + 1)
+Game --> Tester : numMoves == 1, source empty, destination holds Knight
+
+Tester -> Game : updateScore(P1, Knight, move)
+Game -> Game : compute |2-0| + |1-0| = 3
+Game -> P1 : setScore(score + 3)
+Game --> Tester : P1.score == 3, P2.score == 0
+
+Tester -> Game : updateScore(P1, Knight, move)
+Game -> P1 : setScore(score + 3)
+Game --> Tester : P1.score == 6 (additive)
+
+Tester -> Factory : createMove((0,0) -> (3,0))
+Tester -> Game : updateScore(P1, Archer, Move((0,0)->(3,0)))
+Game --> Tester : P1.score increased by Manhattan distance 3
+@enduml

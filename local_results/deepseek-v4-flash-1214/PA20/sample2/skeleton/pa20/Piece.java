@@ -118,14 +118,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract declaration; concrete pieces return their single-character label
-   *          ('K' for Knight, 'A' for Archer).
-   * Related Features: None.
+   * Summary: Abstract contract returning the single-character display label identifying the concrete piece type.
+   * Related Features: None
    * Related Classes: None
    * Input: None.
-   * Output: char - the piece's label character ('K' or 'A').
+   * Output: char — the piece-type label, 'A' for Archer or 'K' for Knight.
    * Pre-condition: None.
-   * Post-condition: No state modified; returns the piece label.
+   * Post-condition: Returns the fixed uppercase label associated with the concrete piece type.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -144,14 +143,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract declaration; concrete pieces (Knight, Archer) implement this to return all
-   *          legal moves from the given source square, validating against global and piece rules.
-   * Related Features: Piece.player.
+   * Summary: Abstract contract for obtaining all legal moves of a concrete piece from a source square using all global rules and only that piece's own movement rules.
+   * Related Features: None
    * Related Classes: Game, Place, Move, Rule
-   * Input: game - current Game; source - the Place of this piece.
-   * Output: List<Move> - all legal moves for this piece from source.
-   * Pre-condition: game initialized; source valid and holds this piece.
-   * Post-condition: Returned list contains only legal moves; board state unmodified.
+   * Input: game: Game — current game; source: Place — square containing this piece.
+   * Output: List<Move> — all legal moves of this piece from source; empty if none exist.
+   * Pre-condition: game is initialized; source is within the board and contains this piece.
+   * Post-condition: The concrete implementation returns exactly the legal moves under global rules and its own piece-specific rules; the game state is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

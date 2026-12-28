@@ -4,59 +4,49 @@ Thanks for using JUnit! Support its development at https://junit.org/sponsoring
 ╷
 ├─ JUnit Platform Suite ✔
 ├─ JUnit Jupiter ✔
-│  ├─ TerminalInputEngineTest ✔
-│  │  ├─ surroundingWhitespaceIsNotIgnored() ✔
-│  │  └─ mapsTwoPlayerCommandsCaseInsensitively() ✔
-│  ├─ UndoQuotaTest ✔
-│  │  ├─ unlimitedQuotaNeverDecrements() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-│  │  ├─ undoFailsWhenQuotaIsZero() ✔
-│  │  ├─ finiteQuotaStopsFurtherUndoAfterBeingExhausted() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-│  │  ├─ undoRevertsLatestCheckpointAndUncheckpointedMoves() ✔
-│  │  └─ undoWithoutCheckpointLeavesStateUnchanged() ✔
-│  ├─ TerminalRenderingTest ✔
-│  │  ├─ messageWritesContentFollowedByNewline() ✔
-│  │  └─ rendersAllSymbolsNullCellsAndDestinationPrecedence() ✔
+│  ├─ InvalidExitAndStopTest ✔
+│  │  └─ invalidInputFailsWithoutStateChangeAndExitMarksGameToStop() ✔
+│  ├─ TuiLoopWinAndUndoTest ✔
+│  │  ├─ runStopsWhenBoxPushWinsAndPrintsWinMessageWithFinalBoard() ✘ expected: <true> but was: <false>
+│  │  └─ runUndoPrintsQuotaStatusRestoresBoardThenExitStops() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+│  ├─ DirectionVectorsTest ✔
+│  │  ├─ nextPositionComputesEachDirectionWithoutChangingCurrentPosition() ✔
+│  │  └─ nextPositionAtOriginMayProduceNegativeCoordinates() ✔
+│  ├─ UndoAtomicRestoreTest ✔
+│  │  ├─ undoWithoutCheckpointRevertsPlainMovesWithoutDecrementingQuota() ✔
+│  │  ├─ undoRestoresCheckpointAndSubsequentPlainMoveThenEarlierCheckpoint() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+│  │  ├─ unlimitedUndoQuotaRemainsMinusOneAfterUndo() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+│  │  ├─ zeroQuotaBlocksUndoAtGameAndKeepsStateWhenStateUndoCalledDirectly() ✔
+│  │  └─ undoWithNothingToUndoLeavesStateUnchanged() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
 │  ├─ MapSetupAndRenderingTest ✔
-│  │  ├─ gameMapPutEntityAndPlayerIdsOrdering() ✔
-│  │  └─ parseMapExposesDimensionsEntitiesAndPlayers() ✘ expected: <true> but was: <false>
-│  ├─ TerminalGameLoopExitTest ✔
-│  │  └─ runRendersUpdatesAndStopsOnExitAfterInvalidInput() ✔
-│  ├─ MoveAndValidationTest ✔
-│  │  ├─ exitActionMarksGameToStop() ✔
-│  │  ├─ invalidInputAndUnknownPlayerProduceFailedResults() ✔
-│  │  ├─ plainStepUsesOneMoveWithoutCheckpoint() ✔
-│  │  ├─ directionActionsComputeAdjacentPositions() ✔
-│  │  └─ blockedMovesLeaveStateUnchanged() ✔
-│  ├─ PushBoxWinTest ✔
-│  │  ├─ pushMovesBoxThenPlayerAndRecordsCheckpoint() ✔
-│  │  ├─ cannotPushOtherPlayersBoxOrMoveThroughPlayer() ✔
-│  │  └─ twoPlayersPushOwnBoxesUntilVictoryAndUndoLastPush() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-│  └─ TerminalGameLoopWinTest ✔
-│     ├─ runHandlesPushUndoQuotaMessageThenExit() ✘ Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-│     └─ runStopsOnVictoryAndPrintsWinMessageWithFinalBoard() ✔
+│  │  ├─ parseMapYieldsAscendingPlayerIdsAndPutEntityReplacesCells() ✔
+│  │  ├─ renderWritesExactGridWithSymbolsDestinationsAndSpacesForAbsentCells() ✘ expected: <#####
+│  │  │        #A@a#
+│  │  │        ###  
+│  │  │        > but was: <#####
+│  │  │        #A.a#
+│  │  │        ###  
+│  │  │        >
+│  │  └─ renderShowsBoxLetterOnDestinationAndStateQueriesReturnExpectedValues() ✘ expected: <null> but was: <edu.pa22.Wall@1d2bd371>
+│  ├─ TuiLoopExitTest ✔
+│  │  └─ runRendersInitialBoardPrintsInvalidInputMessageRendersAgainAndStopsOnExit() ✘ expected: <true> but was: <false>
+│  ├─ InputCommandMappingTest ✔
+│  │  ├─ fetchActionMapsPlayerZeroAndOneCommandsCaseInsensitively() ✔
+│  │  └─ fetchActionHandlesExitInvalidAndUnavailableInput() ✔
+│  ├─ PushCheckpointAndWinTest ✔
+│  │  ├─ pushingOwnBoxOntoDestinationRecordsCheckpointAndWins() ✘ expected: <edu.pa22.Position@401 (x: 2, y: 2)> but was: <null>
+│  │  ├─ directMoveAndCheckpointUpdateEntitiesTransitionAndHistory() ✘ expected: <2> but was: <1>
+│  │  └─ pushNotReachingDestinationDoesNotWinAndKeepsHistoryGrowing() ✔
+│  └─ MoveAndBlockedActionsTest ✔
+│     ├─ blockedMoveByWallOrOtherPlayersBoxFailsWithoutStateChanges() ✔
+│     ├─ moveByAbsentPlayerFails() ✔
+│     ├─ boxWithBlockedSpaceBehindCannotBePushed() ✔
+│     └─ plainStepMovesPlayerAndRecordsOneMoveWithoutCheckpoint() ✔
 └─ JUnit Vintage ✔
 
-Failures (5):
-  JUnit Jupiter:UndoQuotaTest:unlimitedQuotaNeverDecrements()
-    MethodSource [className = 'edu.pa22.UndoQuotaTest', methodName = 'unlimitedQuotaNeverDecrements', methodParameterTypes = '']
-    => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-       edu.pa22.GameState.undo(GameState.java:484)
-       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:250)
-       edu.pa22.UndoQuotaTest.unlimitedQuotaNeverDecrements(UndoQuotaTest.java:192)
-       java.base/java.lang.reflect.Method.invoke(Method.java:580)
-       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-  JUnit Jupiter:UndoQuotaTest:finiteQuotaStopsFurtherUndoAfterBeingExhausted()
-    MethodSource [className = 'edu.pa22.UndoQuotaTest', methodName = 'finiteQuotaStopsFurtherUndoAfterBeingExhausted', methodParameterTypes = '']
-    => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-       edu.pa22.GameState.undo(GameState.java:484)
-       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:250)
-       edu.pa22.UndoQuotaTest.finiteQuotaStopsFurtherUndoAfterBeingExhausted(UndoQuotaTest.java:153)
-       java.base/java.lang.reflect.Method.invoke(Method.java:580)
-       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-  JUnit Jupiter:MapSetupAndRenderingTest:parseMapExposesDimensionsEntitiesAndPlayers()
-    MethodSource [className = 'edu.pa22.MapSetupAndRenderingTest', methodName = 'parseMapExposesDimensionsEntitiesAndPlayers', methodParameterTypes = '']
+Failures (10):
+  JUnit Jupiter:TuiLoopWinAndUndoTest:runStopsWhenBoxPushWinsAndPrintsWinMessageWithFinalBoard()
+    MethodSource [className = 'edu.pa22.TuiLoopWinAndUndoTest', methodName = 'runStopsWhenBoxPushWinsAndPrintsWinMessageWithFinalBoard', methodParameterTypes = '']
     => org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
        org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
        org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
@@ -64,41 +54,130 @@ Failures (5):
        org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
        org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
        org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
-       edu.pa22.MapSetupAndRenderingTest.parseMapExposesDimensionsEntitiesAndPlayers(MapSetupAndRenderingTest.java:63)
+       edu.pa22.TuiLoopWinAndUndoTest.runStopsWhenBoxPushWinsAndPrintsWinMessageWithFinalBoard(TuiLoopWinAndUndoTest.java:61)
        java.base/java.lang.reflect.Method.invoke(Method.java:580)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-  JUnit Jupiter:PushBoxWinTest:twoPlayersPushOwnBoxesUntilVictoryAndUndoLastPush()
-    MethodSource [className = 'edu.pa22.PushBoxWinTest', methodName = 'twoPlayersPushOwnBoxesUntilVictoryAndUndoLastPush', methodParameterTypes = '']
+  JUnit Jupiter:TuiLoopWinAndUndoTest:runUndoPrintsQuotaStatusRestoresBoardThenExitStops()
+    MethodSource [className = 'edu.pa22.TuiLoopWinAndUndoTest', methodName = 'runUndoPrintsQuotaStatusRestoresBoardThenExitStops', methodParameterTypes = '']
     => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-       edu.pa22.GameState.undo(GameState.java:484)
-       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:250)
-       edu.pa22.PushBoxWinTest.twoPlayersPushOwnBoxesUntilVictoryAndUndoLastPush(PushBoxWinTest.java:119)
+       edu.pa22.GameState.undo(GameState.java:498)
+       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:249)
+       edu.pa22.TerminalSokobanGame.run(TerminalSokobanGame.java:219)
+       edu.pa22.TuiLoopWinAndUndoTest.runUndoPrintsQuotaStatusRestoresBoardThenExitStops(TuiLoopWinAndUndoTest.java:72)
        java.base/java.lang.reflect.Method.invoke(Method.java:580)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-  JUnit Jupiter:TerminalGameLoopWinTest:runHandlesPushUndoQuotaMessageThenExit()
-    MethodSource [className = 'edu.pa22.TerminalGameLoopWinTest', methodName = 'runHandlesPushUndoQuotaMessageThenExit', methodParameterTypes = '']
+  JUnit Jupiter:UndoAtomicRestoreTest:undoRestoresCheckpointAndSubsequentPlainMoveThenEarlierCheckpoint()
+    MethodSource [className = 'edu.pa22.UndoAtomicRestoreTest', methodName = 'undoRestoresCheckpointAndSubsequentPlainMoveThenEarlierCheckpoint', methodParameterTypes = '']
     => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
-       edu.pa22.GameState.undo(GameState.java:484)
-       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:250)
-       edu.pa22.TerminalSokobanGame.run(TerminalSokobanGame.java:214)
-       edu.pa22.TerminalGameLoopWinTest.runHandlesPushUndoQuotaMessageThenExit(TerminalGameLoopWinTest.java:90)
+       edu.pa22.GameState.undo(GameState.java:498)
+       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:249)
+       edu.pa22.UndoAtomicRestoreTest.undoRestoresCheckpointAndSubsequentPlainMoveThenEarlierCheckpoint(UndoAtomicRestoreTest.java:79)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:UndoAtomicRestoreTest:unlimitedUndoQuotaRemainsMinusOneAfterUndo()
+    MethodSource [className = 'edu.pa22.UndoAtomicRestoreTest', methodName = 'unlimitedUndoQuotaRemainsMinusOneAfterUndo', methodParameterTypes = '']
+    => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+       edu.pa22.GameState.undo(GameState.java:498)
+       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:249)
+       edu.pa22.UndoAtomicRestoreTest.unlimitedUndoQuotaRemainsMinusOneAfterUndo(UndoAtomicRestoreTest.java:180)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:UndoAtomicRestoreTest:undoWithNothingToUndoLeavesStateUnchanged()
+    MethodSource [className = 'edu.pa22.UndoAtomicRestoreTest', methodName = 'undoWithNothingToUndoLeavesStateUnchanged', methodParameterTypes = '']
+    => java.lang.NullPointerException: Cannot invoke "java.util.Map.isEmpty()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+       edu.pa22.GameState.undo(GameState.java:543)
+       edu.pa22.AbstractSokobanGame.processAction(AbstractSokobanGame.java:249)
+       edu.pa22.UndoAtomicRestoreTest.undoWithNothingToUndoLeavesStateUnchanged(UndoAtomicRestoreTest.java:197)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:MapSetupAndRenderingTest:renderWritesExactGridWithSymbolsDestinationsAndSpacesForAbsentCells()
+    MethodSource [className = 'edu.pa22.MapSetupAndRenderingTest', methodName = 'renderWritesExactGridWithSymbolsDestinationsAndSpacesForAbsentCells', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <#####
+#A@a#
+###  
+> but was: <#####
+#A.a#
+###  
+>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       edu.pa22.MapSetupAndRenderingTest.renderWritesExactGridWithSymbolsDestinationsAndSpacesForAbsentCells(MapSetupAndRenderingTest.java:79)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:MapSetupAndRenderingTest:renderShowsBoxLetterOnDestinationAndStateQueriesReturnExpectedValues()
+    MethodSource [className = 'edu.pa22.MapSetupAndRenderingTest', methodName = 'renderShowsBoxLetterOnDestinationAndStateQueriesReturnExpectedValues', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <null> but was: <edu.pa22.Wall@1d2bd371>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertNull.failNotNull(AssertNull.java:50)
+       org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:35)
+       org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:30)
+       org.junit.jupiter.api.Assertions.assertNull(Assertions.java:279)
+       edu.pa22.MapSetupAndRenderingTest.renderShowsBoxLetterOnDestinationAndStateQueriesReturnExpectedValues(MapSetupAndRenderingTest.java:98)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:TuiLoopExitTest:runRendersInitialBoardPrintsInvalidInputMessageRendersAgainAndStopsOnExit()
+    MethodSource [className = 'edu.pa22.TuiLoopExitTest', methodName = 'runRendersInitialBoardPrintsInvalidInputMessageRendersAgainAndStopsOnExit', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+       edu.pa22.TuiLoopExitTest.runRendersInitialBoardPrintsInvalidInputMessageRendersAgainAndStopsOnExit(TuiLoopExitTest.java:59)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:PushCheckpointAndWinTest:pushingOwnBoxOntoDestinationRecordsCheckpointAndWins()
+    MethodSource [className = 'edu.pa22.PushCheckpointAndWinTest', methodName = 'pushingOwnBoxOntoDestinationRecordsCheckpointAndWins', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <edu.pa22.Position@401 (x: 2, y: 2)> but was: <null>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       edu.pa22.PushCheckpointAndWinTest.pushingOwnBoxOntoDestinationRecordsCheckpointAndWins(PushCheckpointAndWinTest.java:66)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:PushCheckpointAndWinTest:directMoveAndCheckpointUpdateEntitiesTransitionAndHistory()
+    MethodSource [className = 'edu.pa22.PushCheckpointAndWinTest', methodName = 'directMoveAndCheckpointUpdateEntitiesTransitionAndHistory', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:145)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:531)
+       edu.pa22.PushCheckpointAndWinTest.directMoveAndCheckpointUpdateEntitiesTransitionAndHistory(PushCheckpointAndWinTest.java:128)
        java.base/java.lang.reflect.Method.invoke(Method.java:580)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
        java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 
-Test run finished after 671 ms
-[        11 containers found      ]
+Test run finished after 535 ms
+[        12 containers found      ]
 [         0 containers skipped    ]
-[        11 containers started    ]
+[        12 containers started    ]
 [         0 containers aborted    ]
-[        11 containers successful ]
+[        12 containers successful ]
 [         0 containers failed     ]
-[        22 tests found           ]
+[        23 tests found           ]
 [         0 tests skipped         ]
-[        22 tests started         ]
+[        23 tests started         ]
 [         0 tests aborted         ]
-[        17 tests successful      ]
-[         5 tests failed          ]
+[        13 tests successful      ]
+[        10 tests failed          ]
 

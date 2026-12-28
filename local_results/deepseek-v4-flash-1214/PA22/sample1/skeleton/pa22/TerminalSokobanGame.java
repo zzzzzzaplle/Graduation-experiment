@@ -176,13 +176,13 @@ public class TerminalSokobanGame extends AbstractSokobanGame
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Runs the terminal game loop, rendering the board, fetching and processing actions, printing feedback, and stopping on Exit or victory.
-   * Related Features: inputEngine, renderingEngine, state, processAction, shouldStop
-   * Related Classes: InputEngine, RenderingEngine, GameState, Action, ActionResult, Failed, Success, Exit, Undo
-   * Input: None directly; actions are obtained repeatedly from inputEngine while the game is running.
-   * Output: None returned. The method writes the initial board, status/error/win/exit messages, and updated board renderings to renderingEngine.
-   * Pre-condition: inputEngine, renderingEngine, and state are initialized and non-null; input is available whenever the loop requests an action; isExitSpecified starts false.
-   * Post-condition: The loop terminates only when shouldStop() is true, i.e. an Exit action has been processed or the game is won. Invalid input and failed actions produce error messages without changing game state. Successful Undo displays the remaining quota. Exit and win produce feedback. The final state is rendered before termination.
+   * Summary: Runs the terminal game loop: renders the board, fetches and processes actions, prints feedback/status, and repeats until exit or win.
+   * Related Features: inputEngine, renderingEngine, state, shouldStop, processAction
+   * Related Classes: InputEngine, RenderingEngine, GameState, Action, ActionResult, Failed, Exit
+   * Input: None.
+   * Output: None (void).
+   * Pre-condition: state, inputEngine, and renderingEngine are initialized and non-null.
+   * Post-condition: The loop terminates when shouldStop() becomes true, i.e., after an Exit action is processed or the game is won. Error, exit, win, and undo-quota status messages are printed as specified, and the board is rendered after each processed action including the terminal action.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

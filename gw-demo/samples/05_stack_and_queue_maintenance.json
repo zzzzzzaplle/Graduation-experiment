@@ -1,0 +1,112 @@
+{
+  "scenario": "05_stack_and_queue_maintenance",
+  "title": "CellStack and PipeQueue maintenance",
+  "actor": "TestClient",
+  "participants": ["CellStack", "PipeQueue"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "pop()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "stack is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "no exception is thrown"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "stack is non-empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "topCell",
+              "checks": [
+                "top cell is removed from stack"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "push(cell1)",
+      "return": "void"
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "push(cell2)",
+      "return": "void"
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "getUndoCount()",
+      "return": "undoCount",
+      "checks": [
+        "tracks number of successful undos rather than current stack size"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "peek()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "queue is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null"
+            }
+          ]
+        },
+        {
+          "condition": "queue is non-empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "frontPipe",
+              "checks": [
+                "queue contents remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "consume()",
+      "return": "void",
+      "checks": [
+        "front pipe is removed and queue refills to maxGenLength"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "undo(restoredPipe)",
+      "return": "void",
+      "checks": [
+        "restoredPipe is inserted at front of queue"
+      ]
+    }
+  ]
+}

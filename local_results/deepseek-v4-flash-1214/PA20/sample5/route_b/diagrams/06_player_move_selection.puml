@@ -1,0 +1,41 @@
+@startuml
+title 06 Console and Random Player Move Selection
+
+actor Tester
+participant "Pa20Factory" as Factory
+participant "Configuration" as Config
+participant "JesonMor" as Game
+participant "ConsolePlayer" as Console
+participant "RandomPlayer" as Random
+participant "Move" as Move
+
+Tester -> Factory : createConfiguration()
+Tester -> Config : InitConfiguration(5, players, 0)
+Tester -> Factory : createJesonMor() as Game
+Tester -> Game : setConfiguration(Config)
+Tester -> Factory : createConsolePlayer() as Console
+Tester -> Factory : createRandomPlayer() as Random
+Tester -> Factory : createMove((0,0)->(2,1)), createMove((0,0)->(1,2))
+Tester -> Tester : availableMoves = [move1, move2]
+Tester -> Tester : System.in = "bogus\na1->a1\na1->z9\na1->c2\n"
+
+Tester -> Console : nextMove(Game, availableMoves)
+loop until input is valid and present in availableMoves
+  Console -> Console : read line from System.in
+  alt malformed input "bogus"
+    Console -> Console : print error message
+    Console -> Console : prompt again
+  else nil move "a1->a1" or out of bounds "a1->z9"
+    Console -> Console : print error message
+    Console -> Console : prompt again
+  else valid "a1->c2" maps to (0,0)->(2,1)
+    Console -> Console : locate move in availableMoves
+    Console --> Tester : matching Move
+  end
+end
+
+Tester -> Random : nextMove(Game, availableMoves)
+Random -> Random : choose random index in [0, availableMoves.size)
+Random --> Tester : Move contained in availableMoves
+Tester -> Tester : repeat 50 times; every result is an element of availableMoves
+@enduml

@@ -44,14 +44,13 @@ public class ConsolePlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Prompts the user via standard input for a move in "source->destination" format,
-   *          validates it against availableMoves, and returns a legal Move, reprompting on error.
-   * Related Features: Player.name, Player.color (for prompt display).
-   * Related Classes: Game, Move, Place, Player
-   * Input: game - current Game (non-null); availableMoves - list of legal Moves for this player (non-null, non-empty).
-   * Output: Move - a Move instance that is present in availableMoves.
-   * Pre-condition: availableMoves is non-null and non-empty; stdin is readable.
-   * Post-condition: Returned Move is guaranteed to be one of availableMoves; no board state modified.
+   * Summary: Read a move from standard input in "source->destination" format, validate it against the available legal moves, and repeat until a valid move is supplied.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Move, Place
+   * Input: game: Game — current game; availableMoves: List<Move> — non-empty list of legal moves for the current player.
+   * Output: Move — a move equal to one element of availableMoves.
+   * Pre-condition: game is valid; availableMoves is non-null and non-empty; the input stream eventually provides a valid move.
+   * Post-condition: Returns a Move that is present in availableMoves; malformed, out-of-bounds, or unavailable input causes an error message and another prompt; availableMoves and the game state are not modified.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

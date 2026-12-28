@@ -44,40 +44,24 @@ public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a move has the correct Knight L-shape geometry (2x1 or 1x2 offset).
+   * Summary: Validate the Knight's L-shaped movement geometry.
    * Algorithm:
-   *   1. If move is null, return false.
-   *   2. dx = |move.destination.x - move.source.x|.
-   *   3. dy = |move.destination.y - move.source.y|.
-   *   4. Return ((dx == 2 && dy == 1) || (dx == 1 && dy == 2)).
-   * Related Features: None (stateless rule).
+   *   1. Compute dx = |destination.x - source.x| and dy = |destination.y - source.y|.
+   *   2. Return (dx == 2 && dy == 1) || (dx == 1 && dy == 2).
+   * Related Features: None
    * Related Classes: Move, Place
-   * Input: game - current Game (unused); move - the Move to validate.
-   * Output: boolean - true if the offset is a valid Knight L-shape, false otherwise.
-   * Pre-condition: None (must handle null move gracefully).
-   * Post-condition: No state modified; returns true iff the move is an L-shape.
+   * Input: game: Game — current game, not required for the geometric check; move: Move — candidate move.
+   * Output: boolean — true if the displacement is one of the two valid L-shapes; false otherwise.
+   * Pre-condition: move is non-null and has non-null source and destination Places.
+   * Post-condition: Returns true exactly when the absolute coordinate differences are (2,1) or (1,2).
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (move == null)
-    {
-      return false;
-    }
-
-    final Place source = move.getSource();
-    final Place destination = move.getDestination();
-
-    if (source == null || destination == null)
-    {
-      return false;
-    }
-
-    final int dx = Math.abs(destination.getX() - source.getX());
-    final int dy = Math.abs(destination.getY() - source.getY());
-
+    final int dx = Math.abs(move.getDestination().getX() - move.getSource().getX());
+    final int dy = Math.abs(move.getDestination().getY() - move.getSource().getY());
     return (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
   }
 

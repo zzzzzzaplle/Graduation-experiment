@@ -1,116 +1,118 @@
 package edu.pa20;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.eclipse.emf.common.util.EList;
 import org.junit.jupiter.api.Test;
 
-public class KnightTest
-{
-  @Test
-  void openCenterHasEightLShapedMoves()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 2, 2);
+class KnightTest extends BaseTest {
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(2, 2));
+    @Test
+    void returnsAllEightMovesFromOpenCentralArea() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(9, 0, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 3, 3);
+        JesonMor game = newGame(c);
 
-    assertEquals(8, moves.size());
-    int[][] expected = {
-        {0, 1}, {0, 3}, {1, 0}, {1, 4}, {3, 0}, {3, 4}, {4, 1}, {4, 3}
-    };
-    for (int[] d : expected)
-    {
-      assertTrue(TestSupport.hasDestination(moves, d[0], d[1]),
-          "Expected destination " + d[0] + "," + d[1]);
+        EList<Move> moves = knight.getAvailableMoves(game, place(3, 3));
+
+        assertNotNull(moves);
+        assertEquals(8, moves.size());
+        assertHasMove(moves, 3, 3, 5, 4);
+        assertHasMove(moves, 3, 3, 5, 2);
+        assertHasMove(moves, 3, 3, 1, 4);
+        assertHasMove(moves, 3, 3, 1, 2);
+        assertHasMove(moves, 3, 3, 4, 5);
+        assertHasMove(moves, 3, 3, 2, 5);
+        assertHasMove(moves, 3, 3, 4, 1);
+        assertHasMove(moves, 3, 3, 2, 1);
     }
-  }
 
-  @Test
-  void cornerAtThreeByThreeBoardHasTwoMoves()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(3, 0, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 0, 0);
+    @Test
+    void excludesMovesOutsideBoard() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(5, 0, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 0, 0);
+        JesonMor game = newGame(c);
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(0, 0));
+        EList<Move> moves = knight.getAvailableMoves(game, place(0, 0));
 
-    assertEquals(2, moves.size());
-    assertTrue(TestSupport.hasDestination(moves, 2, 1));
-    assertTrue(TestSupport.hasDestination(moves, 1, 2));
-  }
+        assertEquals(2, moves.size());
+        assertHasMove(moves, 0, 0, 2, 1);
+        assertHasMove(moves, 0, 0, 1, 2);
+    }
 
-  @Test
-  void blockingPieceOnTwoSquareAxisPreventsMove()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 2, 2);
-    TestSupport.put(game, TestSupport.archer(p2), 3, 2);
+    @Test
+    void excludesMovesBlockedOnLegSquare() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(9, 0, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 3, 3);
+        c.addInitialPiece(newKnight(p2), 4, 3);
+        JesonMor game = newGame(c);
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(2, 2));
+        EList<Move> moves = knight.getAvailableMoves(game, place(3, 3));
 
-    assertEquals(6, moves.size());
-    assertFalse(TestSupport.hasDestination(moves, 4, 1));
-    assertFalse(TestSupport.hasDestination(moves, 4, 3));
-    assertTrue(TestSupport.hasDestination(moves, 0, 1));
-  }
+        assertEquals(6, moves.size());
+        assertNoMove(moves, 3, 3, 5, 4);
+        assertNoMove(moves, 3, 3, 5, 2);
+        assertHasMove(moves, 3, 3, 1, 4);
+        assertHasMove(moves, 3, 3, 4, 5);
+    }
 
-  @Test
-  void friendlyDestinationIsExcluded()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 2, 2);
-    TestSupport.put(game, TestSupport.archer(p1), 4, 1);
+    @Test
+    void excludesFriendlyOccupiedDestination() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(9, 0, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 3, 3);
+        c.addInitialPiece(newKnight(p1), 5, 4);
+        JesonMor game = newGame(c);
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(2, 2));
+        EList<Move> moves = knight.getAvailableMoves(game, place(3, 3));
 
-    assertEquals(7, moves.size());
-    assertFalse(TestSupport.hasDestination(moves, 4, 1));
-  }
+        assertEquals(7, moves.size());
+        assertNoMove(moves, 3, 3, 5, 4);
+        assertHasMove(moves, 3, 3, 5, 2);
+    }
 
-  @Test
-  void enemyDestinationIsCapturableWhenProtectionInactive()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 2, 2);
-    TestSupport.put(game, TestSupport.archer(p2), 4, 1);
+    @Test
+    void allowsEnemyOccupiedDestinationOutsideProtection() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(9, 0, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 3, 3);
+        c.addInitialPiece(newKnight(p2), 5, 4);
+        JesonMor game = newGame(c);
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(2, 2));
+        EList<Move> moves = knight.getAvailableMoves(game, place(3, 3));
 
-    assertEquals(8, moves.size());
-    assertTrue(TestSupport.hasDestination(moves, 4, 1));
-  }
+        assertEquals(8, moves.size());
+        assertHasMove(moves, 3, 3, 5, 4);
+    }
 
-  @Test
-  void enemyDestinationExcludedDuringProtection()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 1, p1, p2);
-    Knight knight = TestSupport.knight(p1);
-    TestSupport.put(game, knight, 2, 2);
-    TestSupport.put(game, TestSupport.archer(p2), 4, 1);
-    game.setNumMoves(0);
+    @Test
+    void excludesEnemyCaptureDuringProtection() {
+        Player p1 = newRandomPlayer("P1", Color.RED);
+        Player p2 = newRandomPlayer("P2", Color.BLUE);
+        Configuration c = newConfiguration(9, 3, p1, p2);
+        Knight knight = newKnight(p1);
+        c.addInitialPiece(knight, 3, 3);
+        c.addInitialPiece(newKnight(p2), 5, 4);
+        JesonMor game = newGame(c);
+        game.setNumMoves(0);
 
-    EList<Move> moves = knight.getAvailableMoves(game, TestSupport.place(2, 2));
+        EList<Move> moves = knight.getAvailableMoves(game, place(3, 3));
 
-    assertEquals(7, moves.size());
-    assertFalse(TestSupport.hasDestination(moves, 4, 1));
-  }
+        assertEquals(7, moves.size());
+        assertNoMove(moves, 3, 3, 5, 4);
+    }
 }

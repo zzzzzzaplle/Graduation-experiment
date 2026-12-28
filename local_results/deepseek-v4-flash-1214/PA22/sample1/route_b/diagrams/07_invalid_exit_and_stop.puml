@@ -1,0 +1,31 @@
+@startuml
+title Invalid input, exit handling and game stop predicate
+
+actor Client
+participant "game : TerminalSokobanGame" as Game
+participant "state : GameState" as State
+participant "invalid : InvalidInput" as Invalid
+participant "exit : Exit" as Exit
+participant "result : ActionResult" as Result
+
+Client -> Game : shouldStop()
+Game -> State : isWin()
+Game --> Client : false (not won, exit not specified)
+
+Client -> Game : processAction(invalid)
+Game -> Result : createFailed(reason non-empty)
+Game --> Client : Failed(action = invalid)
+note over Game, State : isExitSpecified and state are unchanged
+
+Client -> Game : processAction(exit)
+Game -> Game : setIsExitSpecified(true)
+Game -> Result : createSuccess(action = exit)
+Game --> Client : Success(action = exit)
+
+Client -> Game : shouldStop()
+Game -> State : isWin()
+Game --> Client : true (exit specified)
+
+Client -> State : isWin()
+State --> Client : true only if every destination holds a Box
+@enduml

@@ -44,27 +44,21 @@ public class OccupiedRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the source square is occupied by a piece (a move must originate
-   *          from an occupied square).
+   * Summary: Require the source square to contain a piece.
    * Algorithm:
-   *   1. If game is null or move is null, return false.
-   *   2. Return (game.getPiece(move.source) != null).
-   * Related Features: None (stateless rule).
+   *   1. Return game.getPiece(move.source) != null.
+   * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game; move - the Move to validate.
-   * Output: boolean - true if the source square holds a piece, false otherwise.
-   * Pre-condition: game non-null and initialized; move non-null.
-   * Post-condition: No state modified; returns true iff source is occupied.
+   * Input: game: Game — current game; move: Move — candidate move.
+   * Output: boolean — true if the source square contains a piece; false otherwise.
+   * Pre-condition: game and move are non-null; move.source is non-null and within the board.
+   * Post-condition: Returns true exactly when the source square is occupied.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (game == null || move == null)
-    {
-      return false;
-    }
     return game.getPiece(move.getSource()) != null;
   }
 

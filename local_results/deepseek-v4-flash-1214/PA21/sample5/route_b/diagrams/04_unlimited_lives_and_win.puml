@@ -1,0 +1,76 @@
+@startuml
+title Scenario 04: Unlimited lives mode and winning by collecting all Gems
+
+autonumber
+actor Tester
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+participant "GameBoardView" as VIEW
+
+note over GS
+  numLives < 0 => hasUnlimitedLives() = true,
+  getnumLives() = Integer.MAX_VALUE,
+  raw getNumLives() remains negative sentinel
+end note
+
+Tester -> GS: hasUnlimitedLives()
+GS --> Tester: true
+Tester -> GS: getnumLives()
+GS --> Tester: Integer.MAX_VALUE
+Tester -> GS: increaseNumLives(2)
+GS --> Tester: -1
+Tester -> GS: decreaseNumLives(3)
+GS --> Tester: -1
+
+Tester -> GC: processMove(RIGHT) [passes ExtraLife, stops at Wall]
+GC -> GS: getGameBoardController()
+GS --> GC: GBC
+GC -> GBC: makeMove(RIGHT)
+GBC -> GB: slide over ExtraLife cell to stop position
+GBC --> GC: Alive(collectedExtraLives=[pos])
+GC -> GS: incrementNumMoves()
+GC -> GS: hasUnlimitedLives()
+GS --> GC: true
+note over GS: ExtraLife gain does NOT change unlimited lives
+GC -> MS: push(Alive)
+GC --> Tester: Alive
+
+Tester -> GC: processUndo()
+GC -> MS: pop()
+MS --> GC: Alive
+GC -> GBC: undoMove(Alive)
+GC -> GS: hasUnlimitedLives()
+GS --> GC: true
+note over GS: no life decrease in unlimited mode
+GC --> Tester: true
+
+Tester -> GC: processMove(RIGHT) [hits Mine]
+GC -> GBC: makeMove(RIGHT)
+GBC --> GC: Dead(minePosition, origPosition)
+GC -> GS: incrementNumMoves()
+GC -> GS: incrementNumDeaths()
+GC -> GS: decrementNumLives()
+GS --> GC: -1 (unchanged)
+GC --> Tester: Dead
+Tester -> GS: hasLost()
+GS --> Tester: false
+
+Tester -> GC: processMove(RIGHT) [collects last Gem in winning board]
+GC -> GBC: makeMove(RIGHT)
+GBC -> GB: remove all collected Gems and move Player
+GBC --> GC: Alive(collectedGems=[...])
+GC -> GS: incrementNumMoves()
+GC -> MS: push(Alive)
+GC --> Tester: Alive
+Tester -> GS: hasWon()
+GS -> GB: getNumGems()
+GB --> GS: 0
+GS --> Tester: true
+Tester -> GS: getScore()
+GS --> Tester: numRows*numCols + 10*collected - moves - 2*undoes - 4*deaths
+Tester -> GS: getGameBoardView()
+GS --> Tester: VIEW referencing state.gameBoard
+@enduml

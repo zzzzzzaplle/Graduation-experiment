@@ -1,0 +1,37 @@
+@startuml
+title Terminal game loop: invalid input then exit
+
+actor User
+participant "game : TerminalSokobanGame" as Game
+participant "renderer : TerminalRenderingEngine" as Renderer
+participant "input : TerminalInputEngine" as Input
+participant "state : GameState" as State
+participant "out : PrintStream" as Out
+
+User -> Game : run()
+Game -> Renderer : render(state)
+Renderer -> Out : initial board
+
+loop until shouldStop()
+  Game -> Input : fetchAction()
+  Input --> Game : Action
+  Game -> Game : processAction(action)
+  alt result instanceof Failed
+    Game -> Renderer : message(failed.getReason())
+    Renderer -> Out : reason + newline
+  else action instanceof Exit
+    Game -> Renderer : message(GAME_EXIT_MESSAGE)
+    Renderer -> Out : "Game exits." + newline
+  else successful Undo
+    Game -> Renderer : message(UNDO_QUOTA_TEMPLATE formatted)
+    Renderer -> Out : "Undo Quota: ..." + newline
+  end
+  Game -> Renderer : render(state)
+  Renderer -> Out : updated board (including terminal action)
+  alt state.isWin()
+    Game -> Renderer : message(WIN_MESSAGE)
+    Renderer -> Out : "You win." + newline
+  end
+  Game -> Game : shouldStop() = isExitSpecified || state.isWin()
+end
+@enduml

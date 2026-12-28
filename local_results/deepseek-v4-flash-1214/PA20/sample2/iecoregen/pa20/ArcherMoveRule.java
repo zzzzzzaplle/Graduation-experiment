@@ -44,94 +44,66 @@ public class ArcherMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates whether a move obeys Archer movement rules (orthogonal, clear path for
-   *          non-capture, exactly one screen for capture).
+   * Summary: Validate the Archer's orthogonal movement and its cannon-like non-capturing/capturing path requirements.
    * Algorithm:
-   *   1. If move is null or game is null, return false.
-   *   2. Let src = move.source, dst = move.destination.
-   *   3. If src.x != dst.x and src.y != dst.y, return false (must be orthogonal).
-   *   4. If src equals dst, return false.
-   *   5. Count pieces strictly between src and dst along the shared row/column (exclusive of endpoints).
-   *   6. Determine destination occupancy: dstPiece = game.getPiece(dst).
-   *   7. If dstPiece is null (non-capturing move):
-   *        - Return (piecesBetween == 0).
-   *   8. Else (capturing move):
-   *        - Return (piecesBetween == 1).
-   *   9. Otherwise return false.
-   * Related Features: None (stateless rule).
+   *   1. Let dx = destination.x - source.x and dy = destination.y - source.y.
+   *   2. If dx and dy are both non-zero, return false. If dx and dy are both zero, return false.
+   *   3. Count all pieces strictly between source and destination along the same row or column, excluding both endpoints.
+   *   4. Let destinationPiece = game.getPiece(move.destination).
+   *   5. If destinationPiece is null, return true exactly when the intervening piece count is 0.
+   *   6. Otherwise, return true exactly when the intervening piece count is 1.
+   * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game; move - the Move to validate (source/destination Places).
-   * Output: boolean - true if the move satisfies Archer movement rules, false otherwise.
-   * Pre-condition: game is non-null and initialized; move is non-null with valid Places.
-   * Post-condition: No state is modified; returns true iff the move is a legal Archer move
-   *                 with respect to movement geometry, blocking, and capture-screen rules.
+   * Input: game: Game — current game; move: Move — candidate move with non-null source and destination.
+   * Output: boolean — true if the move satisfies Archer movement and path/screen rules; false otherwise.
+   * Pre-condition: game and move are non-null; source and destination are within the board; source contains an Archer.
+   * Post-condition: Returns true exactly for a non-zero orthogonal move whose path is clear when the destination is empty, or which has exactly one intervening piece when the destination is occupied. Ownership of the destination piece is handled by VacantRule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (game == null || move == null)
+    final int dx = move.getDestination().getX() - move.getSource().getX();
+    final int dy = move.getDestination().getY() - move.getSource().getY();
+
+    if ((dx != 0 && dy != 0) || (dx == 0 && dy == 0))
     {
       return false;
     }
 
-    final Place src = move.getSource();
-    final Place dst = move.getDestination();
+    int interveningPieces = 0;
 
-    if (src == null || dst == null)
+    if (dx == 0)
     {
-      return false;
-    }
-
-    final int srcX = src.getX();
-    final int srcY = src.getY();
-    final int dstX = dst.getX();
-    final int dstY = dst.getY();
-
-    if (srcX != dstX && srcY != dstY)
-    {
-      return false;
-    }
-
-    if (srcX == dstX && srcY == dstY)
-    {
-      return false;
-    }
-
-    int piecesBetween = 0;
-
-    if (srcX == dstX)
-    {
-      final int step = srcY < dstY ? 1 : -1;
-      for (int y = srcY + step; y != dstY; y += step)
+      final int step = dy > 0 ? 1 : -1;
+      for (int y = move.getSource().getY() + step; y != move.getDestination().getY(); y += step)
       {
-        if (game.getPiece(srcX, y) != null)
+        if (game.getPiece(move.getSource().getX(), y) != null)
         {
-          piecesBetween++;
+          interveningPieces++;
         }
       }
     }
     else
     {
-      final int step = srcX < dstX ? 1 : -1;
-      for (int x = srcX + step; x != dstX; x += step)
+      final int step = dx > 0 ? 1 : -1;
+      for (int x = move.getSource().getX() + step; x != move.getDestination().getX(); x += step)
       {
-        if (game.getPiece(x, srcY) != null)
+        if (game.getPiece(x, move.getSource().getY()) != null)
         {
-          piecesBetween++;
+          interveningPieces++;
         }
       }
     }
 
-    final Piece dstPiece = game.getPiece(dst);
-
-    if (dstPiece == null)
+    final Piece destinationPiece = game.getPiece(move.getDestination());
+    if (destinationPiece == null)
     {
-      return piecesBetween == 0;
+      return interveningPieces == 0;
     }
 
-    return piecesBetween == 1;
+    return interveningPieces == 1;
   }
 
   /**

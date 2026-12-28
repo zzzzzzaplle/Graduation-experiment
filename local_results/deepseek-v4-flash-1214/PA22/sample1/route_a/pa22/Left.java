@@ -42,24 +42,24 @@ public class Left extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position immediately to the left of the supplied position.
-   * Algorithm: Return new Position(currentPosition.x - 1, currentPosition.y).
+   * Summary: Computes the grid position immediately to the left of the given position.
+   * Algorithm: Return a new Position with x = currentPosition.x - 1 and y = currentPosition.y.
    * Related Features: None
    * Related Classes: Position
-   * Input: currentPosition: a non-null Position with integer coordinates x and y.
-   * Output: A new Position with x equal to currentPosition.x - 1 and the same y coordinate. The result may lie outside the board and is validated by the caller.
-   * Pre-condition: currentPosition is not null.
-   * Post-condition: currentPosition is unchanged and a new adjacent Position object is returned.
+   * Input: currentPosition: Position, non-null. x and y are zero-based integer grid coordinates.
+   * Output: Position: new Position with x decreased by 1 and the same y. The result may be outside the board; bounds are not checked here.
+   * Pre-condition: currentPosition is non-null and currentPosition.x > Integer.MIN_VALUE.
+   * Post-condition: currentPosition is unchanged; returned Position is non-null and represents one cell leftward.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Position nextPosition(final Position currentPosition)
   {
-    Position position = Pa22Factory.eINSTANCE.createPosition();
-    position.setX(currentPosition.getX() - 1);
-    position.setY(currentPosition.getY());
-    return position;
+    Position newPosition = Pa22Factory.eINSTANCE.createPosition();
+    newPosition.setX(currentPosition.getX() - 1);
+    newPosition.setY(currentPosition.getY());
+    return newPosition;
   }
 
 } // Left

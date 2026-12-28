@@ -44,13 +44,13 @@ public class ConsolePlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Read a move from standard input in "source->destination" format, validate it against the available legal moves, and repeat until a valid move is supplied.
-   * Related Features: None
-   * Related Classes: Game, Configuration, Move, Place
-   * Input: game: Game — current game; availableMoves: List<Move> — non-empty list of legal moves for the current player.
-   * Output: Move — a move equal to one element of availableMoves.
-   * Pre-condition: game is valid; availableMoves is non-null and non-empty; the input stream eventually provides a valid move.
-   * Post-condition: Returns a Move that is present in availableMoves; malformed, out-of-bounds, or unavailable input causes an error message and another prompt; availableMoves and the game state are not modified.
+   * 1. Summary: Repeatedly reads a move from standard input until a syntactically valid, in-bounds move that is present in availableMoves is entered.
+   * 3. Related Features: None.
+   * 4. Related Classes: Configuration, Game, Move, Place.
+   * 5. Input: game: current Game; availableMoves: non-empty list of legal moves. Standard input must provide text in "source->destination" format, for example "a1->b2"; column letters map to zero-based x and row numbers are one-based.
+   * 6. Output: A Move contained in availableMoves. Error messages are written to standard output while invalid input is rejected.
+   * 7. Pre-condition: availableMoves is non-null and non-empty; game.configuration.size is a valid board size; standard input is available.
+   * 8. Post-condition: The returned Move is an element of availableMoves and has in-bounds source and destination coordinates; no game state is modified; invalid attempts produce error messages and are not returned.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

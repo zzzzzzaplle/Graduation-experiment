@@ -19,8 +19,9 @@ RUN echo "f9bd30ed7c87c745cf4161c19362729976d79f2650d8f8c83eebb86b840981252a1ae1
     && rm -rf /tmp/opencode.tgz /tmp/opencode-package
 
 COPY iEcoreGen-standalone.jar /opt/iecoregen/iEcoreGen-standalone.jar
+COPY gw-testplan-standalone.jar /opt/iecoregen/gw-testplan-standalone.jar
 COPY lib/ /workspace/lib/
-COPY automation/common.py automation/prepare_inputs.py docker/run_sample.py docker/iecoregen_generate.js /opt/iecoregen/
+COPY automation/common.py automation/prepare_inputs.py docker/run_sample.py docker/iecoregen_generate.js docker/gw_testplan.js /opt/iecoregen/
 COPY docker/agents/ /opt/iecoregen/agents/
 COPY iecoregen-generate/SKILL.md /opt/iecoregen/iecoregen-generate/SKILL.md
 ENV PYTHONUNBUFFERED=1

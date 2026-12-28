@@ -56,16 +56,13 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all legal moves for this Archer from the given source square.
-   * Related Features: Piece.player (via Piece), Piece.getAvailableMoves contract.
-   * Related Classes: Game, Place, Move, Piece, Rule, ArcherMoveRule, NilMoveRule,
-   *                  OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule, Player
-   * Input: game - the current Game instance (non-null); source - the Place of this Archer (non-null, within board).
-   * Output: List<Move> - all legal moves for this Archer from source; empty list if none or invalid input.
-   * Pre-condition: game is initialized with a valid board; source is a valid Place within board bounds;
-   *                the piece at source is this Archer instance.
-   * Post-condition: Returned list contains only moves that satisfy all global rules and Archer-specific
-   *                 movement rules; board state is not modified.
+   * Summary: Return all legal moves available to this Archer from the specified source square, considering all global rules and Archer-specific movement rules only.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Place, Move, ArcherMoveRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
+   * Input: game: Game — the current game, non-null; source: Place — the Archer's square, with 0 <= x,y < board size and containing this Archer.
+   * Output: List<Move> — all legal moves for this Archer from source; empty if none exist.
+   * Pre-condition: game is a valid initialized game; source is within the board and contains this Archer.
+   * Post-condition: The returned list contains exactly the moves from source that satisfy all global rules and Archer-specific rules; the game state is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -44,29 +44,25 @@ public class NilMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reject a move whose source and destination are the same square, or whose move, source, or destination is null.
-   * Algorithm:
-   *   1. If move is null, move.source is null, or move.destination is null, return false.
-   *   2. Return false if source.x == destination.x and source.y == destination.y; otherwise return true.
-   * Related Features: None
-   * Related Classes: Move, Place
-   * Input: game: Game — current game, not required for this check; move: Move — candidate move.
-   * Output: boolean — true if move, move.source, and move.destination are non-null and the source and destination coordinates differ; false otherwise.
-   * Pre-condition: None beyond the operation's parameter types.
-   * Post-condition: Returns true exactly when the move has non-null, distinct source and destination squares.
+   * 1. Summary: Rejects a move whose source and destination are the same square.
+   * 2. Algorithm: Compare move.source.x with move.destination.x and move.source.y with move.destination.y. Return false if both pairs are equal; otherwise return true.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place.
+   * 5. Input: game: current Game; move: Move whose source and destination are non-null Places.
+   * 6. Output: boolean; true iff source and destination are different squares.
+   * 7. Pre-condition: move and its source/destination are non-null.
+   * 8. Post-condition: No state is modified; returns false exactly for a nil move (source coordinates equal destination coordinates).
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (move == null || move.getSource() == null || move.getDestination() == null)
-    {
-      return false;
-    }
+    final Place source = move.getSource();
+    final Place destination = move.getDestination();
 
-    return move.getSource().getX() != move.getDestination().getX()
-        || move.getSource().getY() != move.getDestination().getY();
+    return source.getX() != destination.getX()
+        || source.getY() != destination.getY();
   }
 
   /**

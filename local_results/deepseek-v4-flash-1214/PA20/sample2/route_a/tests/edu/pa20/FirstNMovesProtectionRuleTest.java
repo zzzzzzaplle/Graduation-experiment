@@ -1,57 +1,70 @@
 package edu.pa20;
 
-import static edu.pa20.TestSupportTest.archer;
-import static edu.pa20.TestSupportTest.move;
-import static edu.pa20.TestSupportTest.newGame;
-import static edu.pa20.TestSupportTest.randomPlayer;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class FirstNMovesProtectionRuleTest
 {
-  private Player p1;
-  private Player p2;
-  private JesonMor game;
-  private FirstNMovesProtectionRule rule;
-
-  @BeforeEach
-  void setUp()
+  private JesonMor gameWithProtection(int protection, int numMoves)
   {
-    p1 = randomPlayer("P1", Color.RED);
-    p2 = randomPlayer("P2", Color.BLUE);
-    game = newGame(5, 2, p1, p2);
-    game.getBoard()[2][2] = archer(p2);
-    rule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
-    rule.setNumProtectedMoves(2);
+    Player p1 = TestSupport.player("P1");
+    Player p2 = TestSupport.player("P2");
+    JesonMor game = TestSupport.game(5, protection, p1, p2);
+    TestSupport.put(game, TestSupport.archer(p1), 0, 0);
+    TestSupport.put(game, TestSupport.knight(p2), 2, 2);
+    TestSupport.put(game, TestSupport.knight(p1), 0, 2);
+    game.setNumMoves(numMoves);
+    return game;
+  }
+
+  private FirstNMovesProtectionRule rule(int protection)
+  {
+    FirstNMovesProtectionRule rule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
+    rule.setNumProtectedMoves(protection);
+    return rule;
   }
 
   @Test
-  void captureIsForbiddenWhileProtectionActive()
+  void captureDuringProtectionIsRejected()
   {
-    game.setNumMoves(0);
-    assertFalse(rule.validate(game, move(0, 0, 2, 2)));
-    game.setNumMoves(1);
-    assertFalse(rule.validate(game, move(0, 0, 2, 2)));
+    JesonMor game = gameWithProtection(3, 2);
+    assertFalse(rule(3).validate(game, TestSupport.move(0, 0, 2, 2)));
   }
 
   @Test
-  void nonCaptureIsAllowedWhileProtectionActive()
+  void nonCaptureDuringProtectionIsAllowed()
   {
-    game.setNumMoves(0);
-    assertTrue(rule.validate(game, move(0, 0, 1, 1)));
-    game.setNumMoves(1);
-    assertTrue(rule.validate(game, move(0, 0, 1, 1)));
+    JesonMor game = gameWithProtection(3, 2);
+    assertTrue(rule(3).validate(game, TestSupport.move(0, 0, 1, 1)));
   }
 
   @Test
-  void captureIsAllowedOnceProtectionIsOver()
+  void friendlyDestinationDuringProtectionIsAllowed()
   {
-    game.setNumMoves(2);
-    assertTrue(rule.validate(game, move(0, 0, 2, 2)));
-    game.setNumMoves(3);
-    assertTrue(rule.validate(game, move(0, 0, 2, 2)));
+    JesonMor game = gameWithProtection(3, 2);
+    assertTrue(rule(3).validate(game, TestSupport.move(0, 0, 0, 2)));
+  }
+
+  @Test
+  void captureAtExactProtectionBoundaryIsAllowed()
+  {
+    JesonMor game = gameWithProtection(3, 3);
+    assertTrue(rule(3).validate(game, TestSupport.move(0, 0, 2, 2)));
+  }
+
+  @Test
+  void captureAfterProtectionPhaseIsAllowed()
+  {
+    JesonMor game = gameWithProtection(3, 4);
+    assertTrue(rule(3).validate(game, TestSupport.move(0, 0, 2, 2)));
+  }
+
+  @Test
+  void captureWithZeroProtectionIsAllowed()
+  {
+    JesonMor game = gameWithProtection(0, 0);
+    assertTrue(rule(0).validate(game, TestSupport.move(0, 0, 2, 2)));
   }
 }

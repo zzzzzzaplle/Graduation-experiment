@@ -42,14 +42,14 @@ public class Up extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position immediately above the supplied position.
-   * Algorithm: Return new Position(currentPosition.x, currentPosition.y - 1).
+   * Summary: Computes the grid position immediately above the given position.
+   * Algorithm: Return a new Position with x = currentPosition.x and y = currentPosition.y - 1.
    * Related Features: None
    * Related Classes: Position
-   * Input: currentPosition: a non-null Position with integer coordinates x and y.
-   * Output: A new Position with the same x coordinate and y coordinate equal to currentPosition.y - 1. The result may lie outside the board and is validated by the caller.
-   * Pre-condition: currentPosition is not null.
-   * Post-condition: currentPosition is unchanged and a new adjacent Position object is returned.
+   * Input: currentPosition: Position, non-null. x and y are zero-based integer grid coordinates.
+   * Output: Position: new Position with the same x and y decreased by 1. The result may be outside the board; bounds are not checked here.
+   * Pre-condition: currentPosition is non-null and currentPosition.y > Integer.MIN_VALUE.
+   * Post-condition: currentPosition is unchanged; returned Position is non-null and represents one cell upward.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

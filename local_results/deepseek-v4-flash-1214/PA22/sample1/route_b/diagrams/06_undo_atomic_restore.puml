@@ -1,0 +1,44 @@
+@startuml
+title Undo restores checkpointed push and accumulated plain moves atomically
+
+actor Client
+participant "game : TerminalSokobanGame" as Game
+participant "state : GameState" as State
+participant "history : Stack<GameStateTransition>" as History
+participant "current : GameStateTransition" as Current
+participant "undo : Undo" as Undo
+
+note over Client, State
+  Setup: undoQuota = 2. Box push #1 created checkpoint cp1.
+  Box push #2 created checkpoint cp2. Then a plain step added one
+  move to the new currentTransition while cp2 remained on history.
+end note
+
+alt processAction(Undo) with undoQuota == 0
+  Client -> Game : processAction(Undo)
+  Game --> Client : Failed(reason), no state/history/quota change
+else processAction(Undo) with quota != 0
+  Client -> Game : processAction(Undo)
+  Game -> State : undo()
+  State -> Current : reverse accumulated plain move(s)
+  State -> State : apply reversed moves to entities
+  State -> History : pop cp2
+  History --> State : cp2
+  State -> cp2 : reverse()
+  State -> State : apply reversed cp2 moves to entities (box and player)
+  State -> History : keep cp1
+  State -> State : currentTransition = empty
+  alt undoQuota > 0
+    State -> State : undoQuota = undoQuota - 1
+  else undoQuota == -1
+    State -> State : undoQuota remains -1
+  end
+  Game --> Client : Success(action = Undo)
+end
+
+note over Client, State
+  Direct state.undo() when undoQuota == 0 changes nothing.
+  Direct state.undo() with only accumulated moves and empty history
+  reverses those moves, empties currentTransition and leaves quota unchanged.
+end note
+@enduml

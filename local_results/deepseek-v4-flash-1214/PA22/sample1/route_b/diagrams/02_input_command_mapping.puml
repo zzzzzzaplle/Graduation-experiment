@@ -1,0 +1,29 @@
+@startuml
+title Terminal input command mapping
+
+actor User
+participant "input : TerminalInputEngine" as Input
+participant "scanner : Scanner" as Scanner
+participant "Action" as Action
+
+loop for each scripted input line
+  User -> Input : fetchAction()
+  Input -> Scanner : hasNextLine() / nextLine()
+  alt no line available
+    Scanner --> Input : end of stream
+    Input --> User : InvalidInput(initiator = -1)
+  else line equalsIgnoreCase "exit"
+    Input --> User : Exit(initiator = -1)
+  else line matches W/A/S/D
+    Input --> User : Up/Left/Down/Right(initiator = 0)
+  else line matches K/H/J/L
+    Input --> User : Up/Left/Down/Right(initiator = 1)
+  else line equalsIgnoreCase "r"
+    Input --> User : Undo(initiator = 0)
+  else line equalsIgnoreCase "u"
+    Input --> User : Undo(initiator = 1)
+  else any other text
+    Input --> User : InvalidInput(initiator = -1)
+  end
+end
+@enduml

@@ -44,64 +44,50 @@ public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rul
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a Knight's L-shape move is not blocked by a piece on the orthogonally
-   *          adjacent square along the two-square axis (Horse-leg rule).
+   * Summary: Validate that a Knight is not blocked by a piece on the orthogonally adjacent square along its two-square movement axis.
    * Algorithm:
-   *   1. If game is null or move is null, return false.
-   *   2. Let dx = move.destination.x - move.source.x, dy = move.destination.y - move.source.y.
-   *   3. If |dx| == 2 and |dy| == 1:
-   *        - legX = move.source.x + sign(dx); legY = move.source.y.
-   *   4. Else if |dx| == 1 and |dy| == 2:
-   *        - legX = move.source.x; legY = move.source.y + sign(dy).
-   *   5. Else: return false (not a valid L-shape; defer to KnightMoveRule).
-   *   6. Return (game.getPiece(legX, legY) == null)  // leg square must be empty.
-   * Related Features: None (stateless rule).
+   *   1. Let dx = destination.x - source.x and dy = destination.y - source.y.
+   *   2. If |dx| == 2 and |dy| == 1, set block = (source.x + sign(dx), source.y).
+   *   3. Otherwise, if |dy| == 2 and |dx| == 1, set block = (source.x, source.y + sign(dy)).
+   *   4. Otherwise return true because no blocking square applies to a non-L-shaped move; L-shape validity is handled by KnightMoveRule.
+   *   5. Return game.getPiece(block) == null.
+   * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game; move - the Move to validate.
-   * Output: boolean - true if the blocking leg square is empty, false if occupied or invalid shape.
-   * Pre-condition: game non-null and initialized; move non-null.
-   * Post-condition: No state modified; returns true iff the Knight's leg square is unoccupied.
+   * Input: game: Game — current game; move: Move — candidate Knight move.
+   * Output: boolean — true if the move is not L-shaped or the relevant blocking square is empty; false if the move is L-shaped and the blocking square is occupied.
+   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a Knight.
+   * Post-condition: Returns true when the move is not L-shaped or the orthogonally adjacent square on the two-square axis contains no piece; returns false only when the move is L-shaped and that square contains a piece.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    if (game == null || move == null)
-    {
-      return false;
-    }
-
     final Place source = move.getSource();
     final Place destination = move.getDestination();
-    if (source == null || destination == null)
-    {
-      return false;
-    }
 
     final int dx = destination.getX() - source.getX();
     final int dy = destination.getY() - source.getY();
-    final int absDx = Math.abs(dx);
-    final int absDy = Math.abs(dy);
 
-    final int legX;
-    final int legY;
-    if (absDx == 2 && absDy == 1)
+    final int blockX;
+    final int blockY;
+
+    if (Math.abs(dx) == 2 && Math.abs(dy) == 1)
     {
-      legX = source.getX() + Integer.signum(dx);
-      legY = source.getY();
+      blockX = source.getX() + Integer.signum(dx);
+      blockY = source.getY();
     }
-    else if (absDx == 1 && absDy == 2)
+    else if (Math.abs(dy) == 2 && Math.abs(dx) == 1)
     {
-      legX = source.getX();
-      legY = source.getY() + Integer.signum(dy);
+      blockX = source.getX();
+      blockY = source.getY() + Integer.signum(dy);
     }
     else
     {
-      return false;
+      return true;
     }
 
-    return game.getPiece(legX, legY) == null;
+    return game.getPiece(blockX, blockY) == null;
   }
 
   /**

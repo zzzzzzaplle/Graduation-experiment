@@ -105,13 +105,13 @@ public class TerminalInputEngine extends InputEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reads one terminal command and converts it into the corresponding Action object using the two-player command mapping.
+   * Summary: Reads one terminal input line and converts it into the corresponding game action using case-insensitive command matching.
    * Related Features: terminalScanner
    * Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
-   * Input: None directly; one command line is consumed from terminalScanner.
-   * Output: An Action subtype: Up, Down, Left, Right, Undo, Exit, or InvalidInput. Direction and Undo actions carry initiator 0 or 1; Exit carries initiator -1; InvalidInput carries initiator -1 and a non-empty message.
-   * Pre-condition: terminalScanner is initialized and a line of input is available.
-   * Post-condition: Exactly one input line has been consumed. No game state is modified. Command matching is case-insensitive only; whitespace is not ignored, and only the listed commands are accepted.
+   * Input: None (reads from terminalScanner).
+   * Output: Action, non-null: one of Up, Down, Left, Right, Undo, Exit, or InvalidInput. Move/Undo initiators are 0 or 1; Exit and InvalidInput initiators are -1.
+   * Pre-condition: terminalScanner is initialized and open for reading.
+   * Post-condition: If a line was available, exactly one line is consumed; the returned action matches the command case-insensitively. Unrecognized or unavailable input returns InvalidInput with initiator -1.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -1,0 +1,62 @@
+@startuml
+title Scenario 05: Load state from text, play Alive move, Undo, and save state
+
+autonumber
+actor Tester
+participant "GameStateSerializer" as SER
+participant "GameBoard" as GB
+participant "GameState" as GS
+participant "GameController" as GC
+participant "GameBoardController" as GBC
+participant "MoveStack" as MS
+
+Tester -> SER: loadFrom(BufferedReader)
+SER -> SER: read numRows, numCols, lives line
+alt lives line blank
+  SER -> GS: setNumLives(-1) (unlimited sentinel)
+else finite lives line
+  SER -> GS: setNumLives(parsedValue)
+end
+loop each board row/column
+  SER -> SER: fromCellChar(W/P/S/G/M/L/.)
+  SER -> GB: create cells and set Position
+end
+SER -> GS: setGameBoard(gameBoard)
+SER --> Tester: GameState
+
+note over Tester,GB
+  Scenario fixture completes derived fields:
+  board.setPlayer(player found in P cell),
+  state.setMoveStack(new MoveStack),
+  state.setInitialNumOfGems(board.getNumGems())
+end note
+Tester -> GB: setPlayer(player)
+Tester -> GS: setMoveStack(MoveStack)
+Tester -> GS: setInitialNumOfGems(2)
+
+Tester -> GC: processMove(RIGHT)
+GC -> GS: getGameBoardController()
+GS --> GC: GBC
+GC -> GBC: makeMove(RIGHT)
+GBC -> GB: slide over two Gems, stop before Wall
+GBC --> GC: Alive(collectedGems=[(1,2),(1,3)])
+GC -> GS: incrementNumMoves()
+GC -> MS: push(Alive)
+GC --> Tester: Alive
+Tester -> GS: hasWon()
+GS --> Tester: true (remaining Gems = 0)
+
+Tester -> GC: processUndo()
+GC -> MS: pop()
+MS -> MS: popCount = popCount + 1
+GC -> GBC: undoMove(Alive)
+GBC -> GB: restore Player and both Gems
+GC --> Tester: true
+Tester -> GS: hasWon()
+GS --> Tester: false
+
+Tester -> SER: writeTo(GameState, BufferedWriter)
+SER -> GB: read numRows, numCols, board cells
+SER -> GS: hasUnlimitedLives()/getNumLives()
+SER --> Tester: text format (W,P,S,G,M,L)
+@enduml

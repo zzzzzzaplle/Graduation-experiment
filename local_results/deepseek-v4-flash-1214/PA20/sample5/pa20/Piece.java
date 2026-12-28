@@ -118,15 +118,14 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract returning the single-character display label identifying the concrete piece type.
-   * Algorithm:
-   *   Concrete subclasses return a fixed character: Archer returns 'A' and Knight returns 'K'.
-   * Related Features: None
-   * Related Classes: None
-   * Input: None.
-   * Output: char — the piece-type label, 'A' for Archer or 'K' for Knight.
-   * Pre-condition: None.
-   * Post-condition: Returns the fixed uppercase label associated with the concrete piece type.
+   * 1. Summary: Abstract contract returning the single-character label used to display this piece.
+   * 2. Algorithm: Implemented by each concrete Piece subclass; Knight returns 'K' and Archer returns 'A'.
+   * 3. Related Features: None.
+   * 4. Related Classes: None.
+   * 5. Input: None.
+   * 6. Output: char label of the concrete piece type; 'K' for Knight and 'A' for Archer.
+   * 7. Pre-condition: The concrete piece object is properly initialized.
+   * 8. Post-condition: No state is modified; returns the piece-type label required for board display.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -141,19 +140,14 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract for obtaining all legal moves of a concrete piece from a source square using all global rules and only that piece's own movement rules.
-   * Algorithm:
-   *   This operation is abstract. Each concrete subclass must:
-   *   1. Enumerate candidate destinations allowed by its piece geometry.
-   *   2. Validate each candidate against all global rules, including NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, and FirstNMovesProtectionRule.
-   *   3. Validate it against only the piece-specific rules belonging to that concrete piece type.
-   *   4. Return all surviving Moves without additional player-level filtering.
-   * Related Features: None
-   * Related Classes: Game, Place, Move, Rule
-   * Input: game: Game — current game; source: Place — square containing this piece.
-   * Output: List<Move> — all legal moves of this piece from source; empty if none exist.
-   * Pre-condition: game is initialized; source is within the board and contains this piece.
-   * Post-condition: The concrete implementation returns exactly the legal moves under global rules and its own piece-specific rules; the game state is not modified.
+   * 1. Summary: Abstract contract for obtaining all legal moves of a specific piece from a source square.
+   * 2. Algorithm: Implemented by concrete subclasses. A subclass must enumerate its piece-specific candidate destinations and validate each candidate against all applicable global rules and only that piece type's own movement rules. Archer uses ArcherMoveRule; Knight uses KnightMoveRule and KnightBlockRule. The abstract operation itself defines no concrete enumeration.
+   * 3. Related Features: player.
+   * 4. Related Classes: Game, Move, Place.
+   * 5. Input: game: current Game; source: Place containing this piece.
+   * 6. Output: List<Move> of legal moves for this piece from source; may be empty.
+   * 7. Pre-condition: game is initialized; source is non-null, in bounds, and contains this piece.
+   * 8. Post-condition: No state is modified; every returned move is legal under all global rules and the concrete piece's own rules, and no such legal move is omitted.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

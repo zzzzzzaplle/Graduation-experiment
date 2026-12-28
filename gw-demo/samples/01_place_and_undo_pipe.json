@@ -1,0 +1,74 @@
+{
+  "scenario": "01_place_and_undo_pipe",
+  "title": "Place a pipe and undo it",
+  "actor": "Player",
+  "participants": ["Game", "FillableCell"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "placePipe(2, 'B')"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target cell is inside playable area, fillable, and empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "PipeQueue consumes front pipe",
+                "CellStack pushes placed cell",
+                "Game.getNumOfSteps() increments by 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "toSingleChar()",
+              "return": "pipe rendering char",
+              "checks": [
+                "rendered character matches placed pipe shape and filled state"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "true",
+              "checks": [
+                "last placed FillableCell is cleared",
+                "removed pipe is returned to front of PipeQueue",
+                "CellStack.getUndoCount() increments by 1",
+                "Game.getNumOfSteps() increments by 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell is wall, occupied, or out of bounds with empty history",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "board, queue, history stack, and step count remain unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "false",
+              "checks": [
+                "board, queue, history stack, and step count remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

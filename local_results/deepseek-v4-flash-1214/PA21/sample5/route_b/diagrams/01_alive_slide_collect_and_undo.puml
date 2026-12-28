@@ -1,0 +1,67 @@
+@startuml
+title Scenario 01: Alive slide collecting Gems followed by Undo
+
+autonumber
+actor Tester
+participant "GameController" as GC
+participant "GameState" as GS
+participant "GameBoardController" as GBC
+participant "GameBoard" as GB
+participant "MoveStack" as MS
+
+Tester -> GC: processMove(RIGHT)
+GC -> GS: getGameBoardController()
+GS --> GC: GBC (gameBoard = state.gameBoard)
+GC -> GBC: makeMove(RIGHT)
+GBC -> GB: getPlayer()
+GBC -> GB: getCell (original position)
+loop slide until Wall / boundary / StopCell / Mine
+  GBC -> GB: getCell2(nextPosition)
+  alt next cell is Gem
+    GBC -> GBC: record collected Gem position
+  else next cell is blocked (Wall / out of bounds)
+    GBC -> GBC: stop before blocker
+  end
+end
+GBC -> GB: remove collected Gems from their EntityCells
+GBC -> GB: move Player to final stop position
+GBC --> GC: Alive(newPosition, origPosition, collectedGems)
+GC -> GS: incrementNumMoves()
+GC -> GS: increaseNumLives(collectedExtraLives.size()) [finite lives]
+GC -> MS: push(Alive)
+GC --> Tester: Alive
+
+note over GS,GB
+  numMoves = 1, remaining Gems reduced,
+  initialNumOfGems - getNumGems() = collected,
+  MoveStack.popCount unchanged (0)
+end note
+
+Tester -> GC: processUndo()
+GC -> GS: getMoveStack()
+GC -> GS: getGameBoardController()
+GC -> MS: moveStack.isEmpty()
+MS --> GC: false
+GC -> MS: pop()
+MS -> MS: popCount = popCount + 1
+MS --> GC: Alive(result)
+GC -> GBC: undoMove(Alive)
+GBC -> GB: clear post-move player cell
+GBC -> GB: restore Player at origPosition
+loop each recorded collected position
+  GBC -> GB: restore Gem / ExtraLife entity
+end
+GC -> GS: decreaseNumLives(collectedExtraLives.size()) [finite lives]
+GC --> Tester: true
+
+note over GS,GB
+  numMoves unchanged (1), popCount = 1,
+  Gems restored, player at origPosition,
+  score includes -2 * popCount
+end note
+
+Tester -> GC: processUndo()
+GC -> MS: isEmpty()
+MS --> GC: true
+GC --> Tester: false
+@enduml
