@@ -1,0 +1,364 @@
+{
+  "models": [
+    {
+      "name": "01_place_then_undo",
+      "id": "m_01_place_then_undo",
+      "startElementId": "v01_start",
+      "vertices": [
+        {"id": "v01_start", "name": "v_start"},
+        {"id": "v01_placed", "name": "v_placed"},
+        {"id": "v01_undone", "name": "v_undone"},
+        {"id": "v01_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e01_step_1_Game_placePipe",
+          "name": "e_step_1_Game_placePipe",
+          "sourceVertexId": "v01_start",
+          "targetVertexId": "v01_placed",
+          "description": "Fixture: Game with rows=5, cols=5, delay=2, source at [1][1] pointing RIGHT, sink at [3][3] pointing LEFT, fillable cell [1][2] empty, and PipeQueue front P1=HORIZONTAL. Game.placePipe(1,'B') returns true. Check [1][2] contains P1; FillableCell.toSingleChar() returns the PipePatterns filled horizontal character; P1.getConnections() returns LEFT and RIGHT; queue front advanced and refilled to maxGenLength; numOfSteps increased by 1; CellStack has one pushed cell and getUndoCount() is 0."
+        },
+        {
+          "id": "e01_step_2_Game_undoStep",
+          "name": "e_step_2_Game_undoStep",
+          "sourceVertexId": "v01_placed",
+          "targetVertexId": "v01_undone",
+          "description": "Game.undoStep() returns true. Check [1][2] is empty; P1 is restored to the queue front; numOfSteps increased by 1; CellStack.getUndoCount() is 1; Map.undo(Coordinate(2,1)) cleared the placed pipe and history is empty."
+        },
+        {
+          "id": "e01_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v01_undone",
+          "targetVertexId": "v01_end",
+          "description": "Workflow complete: successful placement followed by successful undo."
+        },
+        {
+          "id": "e01_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v01_end",
+          "targetVertexId": "v01_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "02_place_fail_occupied",
+      "id": "m_02_place_fail_occupied",
+      "startElementId": "v02_start",
+      "vertices": [
+        {"id": "v02_start", "name": "v_start"},
+        {"id": "v02_placed", "name": "v_placed"},
+        {"id": "v02_failed", "name": "v_failed"},
+        {"id": "v02_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e02_step_1_Game_placePipe",
+          "name": "e_step_1_Game_placePipe",
+          "sourceVertexId": "v02_start",
+          "targetVertexId": "v02_placed",
+          "description": "Fixture: Game with source at [1][1] pointing RIGHT, sink at [3][3] pointing LEFT, fillable cell [1][2] empty, and PipeQueue front P1=HORIZONTAL then P2=VERTICAL. Game.placePipe(1,'B') returns true. Check [1][2] contains P1; queue front is P2; numOfSteps increased by 1; history contains [1][2]."
+        },
+        {
+          "id": "e02_step_2_Game_placePipe",
+          "name": "e_step_2_Game_placePipe",
+          "sourceVertexId": "v02_placed",
+          "targetVertexId": "v02_failed",
+          "description": "Game.placePipe(1,'B') returns false because [1][2] is already occupied. Map.tryPlacePipe(1,1,P2) returns false. Check the board still contains P1 at [1][2]; queue front remains P2; numOfSteps is unchanged; history size remains 1."
+        },
+        {
+          "id": "e02_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v02_failed",
+          "targetVertexId": "v02_end",
+          "description": "Workflow complete: occupied-cell placement failure leaves state unchanged."
+        },
+        {
+          "id": "e02_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v02_end",
+          "targetVertexId": "v02_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "03_skip_then_undo",
+      "id": "m_03_skip_then_undo",
+      "startElementId": "v03_start",
+      "vertices": [
+        {"id": "v03_start", "name": "v_start"},
+        {"id": "v03_placed", "name": "v_placed"},
+        {"id": "v03_skipped", "name": "v_skipped"},
+        {"id": "v03_undone", "name": "v_undone"},
+        {"id": "v03_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e03_step_1_Game_placePipe",
+          "name": "e_step_1_Game_placePipe",
+          "sourceVertexId": "v03_start",
+          "targetVertexId": "v03_placed",
+          "description": "Fixture: Game with source at [1][1] pointing RIGHT, sink at [3][3] pointing LEFT, fillable cell [1][2] empty, and PipeQueue front P1=HORIZONTAL then P2=VERTICAL. Game.placePipe(1,'B') returns true. Check [1][2] contains P1; queue front is P2; numOfSteps increased by 1; history contains [1][2]."
+        },
+        {
+          "id": "e03_step_2_Game_skipPipe",
+          "name": "e_step_2_Game_skipPipe",
+          "sourceVertexId": "v03_placed",
+          "targetVertexId": "v03_skipped",
+          "description": "Game.skipPipe() is void. Check P2 is removed from the queue front and the queue is refilled to maxGenLength; numOfSteps increased by 1; [1][2] still contains P1; history still contains [1][2]."
+        },
+        {
+          "id": "e03_step_3_Game_undoStep",
+          "name": "e_step_3_Game_undoStep",
+          "sourceVertexId": "v03_skipped",
+          "targetVertexId": "v03_undone",
+          "description": "Game.undoStep() returns true. Check [1][2] is empty; P1 is restored to the queue front before the refilled pipes; numOfSteps increased by 1; CellStack.getUndoCount() is 1; history is empty."
+        },
+        {
+          "id": "e03_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v03_undone",
+          "targetVertexId": "v03_end",
+          "description": "Workflow complete: placement, skip, and undo verified."
+        },
+        {
+          "id": "e03_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v03_end",
+          "targetVertexId": "v03_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "04_undo_empty_then_place",
+      "id": "m_04_undo_empty_then_place",
+      "startElementId": "v04_start",
+      "vertices": [
+        {"id": "v04_start", "name": "v_start"},
+        {"id": "v04_failed", "name": "v_failed"},
+        {"id": "v04_placed", "name": "v_placed"},
+        {"id": "v04_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e04_step_1_Game_undoStep",
+          "name": "e_step_1_Game_undoStep",
+          "sourceVertexId": "v04_start",
+          "targetVertexId": "v04_failed",
+          "description": "Fixture: Game with source at [1][1] pointing RIGHT, sink at [3][3] pointing LEFT, fillable cell [1][2] empty, empty placement history, and PipeQueue front P1=HORIZONTAL. Game.undoStep() returns false. Check CellStack.pop() returns null; board remains empty; queue front remains P1; numOfSteps is unchanged; CellStack.getUndoCount() is 0."
+        },
+        {
+          "id": "e04_step_2_Game_placePipe",
+          "name": "e_step_2_Game_placePipe",
+          "sourceVertexId": "v04_failed",
+          "targetVertexId": "v04_placed",
+          "description": "Game.placePipe(1,'B') returns true after the failed undo left state unchanged. Check [1][2] contains P1; queue front advanced and refilled; numOfSteps increased by 1; history contains [1][2]."
+        },
+        {
+          "id": "e04_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v04_placed",
+          "targetVertexId": "v04_end",
+          "description": "Workflow complete: empty undo failure followed by successful placement."
+        },
+        {
+          "id": "e04_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v04_end",
+          "targetVertexId": "v04_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "05_flow_win",
+      "id": "m_05_flow_win",
+      "startElementId": "v05_start",
+      "vertices": [
+        {"id": "v05_start", "name": "v_start"},
+        {"id": "v05_updated", "name": "v_updated"},
+        {"id": "v05_won", "name": "v_won"},
+        {"id": "v05_lostcheck", "name": "v_lostcheck"},
+        {"id": "v05_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e05_step_1_Game_updateState",
+          "name": "e_step_1_Game_updateState",
+          "sourceVertexId": "v05_start",
+          "targetVertexId": "v05_updated",
+          "description": "Fixture: Game with delay=0 and DelayBar.currentValue=0, source at [1][1] pointing RIGHT, sink at [1][3] pointing LEFT, fillable cell [1][2] containing HORIZONTAL, and water not yet begun. Game.updateState() is void. Check Map.fillBeginTile() marks source [1][1] filled; Map.fillTiles(distance) fills [1][2] through mutual LEFT-RIGHT connections; Map.checkPath() returns true; hasLost() is false."
+        },
+        {
+          "id": "e05_step_2_Game_hasWon",
+          "name": "e_step_2_Game_hasWon",
+          "sourceVertexId": "v05_updated",
+          "targetVertexId": "v05_won",
+          "description": "Game.hasWon() returns true. Check Map.checkPath() returns true because source [1][1], pipe [1][2], and sink [1][3] are mutually connected regardless of filled state."
+        },
+        {
+          "id": "e05_step_3_Game_hasLost",
+          "name": "e_step_3_Game_hasLost",
+          "sourceVertexId": "v05_won",
+          "targetVertexId": "v05_lostcheck",
+          "description": "Game.hasLost() returns false. Check the update advanced water into [1][2] and Map.hasLost() is false."
+        },
+        {
+          "id": "e05_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v05_lostcheck",
+          "targetVertexId": "v05_end",
+          "description": "Workflow complete: water update reaches a winning path."
+        },
+        {
+          "id": "e05_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v05_end",
+          "targetVertexId": "v05_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "06_flow_loss",
+      "id": "m_06_flow_loss",
+      "startElementId": "v06_start",
+      "vertices": [
+        {"id": "v06_start", "name": "v_start"},
+        {"id": "v06_updated", "name": "v_updated"},
+        {"id": "v06_lost", "name": "v_lost"},
+        {"id": "v06_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e06_step_1_Game_updateState",
+          "name": "e_step_1_Game_updateState",
+          "sourceVertexId": "v06_start",
+          "targetVertexId": "v06_updated",
+          "description": "Fixture: Game with delay=0 and DelayBar.currentValue=0, source at [1][1] pointing RIGHT, sink at [3][3] pointing LEFT, no pipe connecting source to sink, and water already advancing with prevFilledDistance=0. Game.updateState() is void. Check Map.fillTiles(distance) fills no new pipes; Map.hasLost() returns true."
+        },
+        {
+          "id": "e06_step_2_Game_hasLost",
+          "name": "e_step_2_Game_hasLost",
+          "sourceVertexId": "v06_updated",
+          "targetVertexId": "v06_lost",
+          "description": "Game.hasLost() returns true. Check Map.hasLost() is true and filledTiles did not gain any new pipe after the update."
+        },
+        {
+          "id": "e06_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v06_lost",
+          "targetVertexId": "v06_end",
+          "description": "Workflow complete: water-flow update with no new fill causes loss."
+        },
+        {
+          "id": "e06_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v06_end",
+          "targetVertexId": "v06_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "07_queue_peek_consume_undo",
+      "id": "m_07_queue_peek_consume_undo",
+      "startElementId": "v07_start",
+      "vertices": [
+        {"id": "v07_start", "name": "v_start"},
+        {"id": "v07_peeked", "name": "v_peeked"},
+        {"id": "v07_consumed", "name": "v_consumed"},
+        {"id": "v07_undone", "name": "v_undone"},
+        {"id": "v07_peekagain", "name": "v_peekagain"},
+        {"id": "v07_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e07_step_1_PipeQueue_peek",
+          "name": "e_step_1_PipeQueue_peek",
+          "sourceVertexId": "v07_start",
+          "targetVertexId": "v07_peeked",
+          "description": "Fixture: PipeQueue with maxGenLength=3 containing P1=HORIZONTAL, P2=VERTICAL, P3=TOP_LEFT in that order. PipeQueue.peek() returns P1. Check queue size remains 3 and the front remains P1."
+        },
+        {
+          "id": "e07_step_2_PipeQueue_consume",
+          "name": "e_step_2_PipeQueue_consume",
+          "sourceVertexId": "v07_peeked",
+          "targetVertexId": "v07_consumed",
+          "description": "PipeQueue.consume() is void. Check P1 is removed; generateNewPipe() refills the queue to maxGenLength=3; queue front is P2; queue size is 3."
+        },
+        {
+          "id": "e07_step_3_PipeQueue_undo",
+          "name": "e_step_3_PipeQueue_undo",
+          "sourceVertexId": "v07_consumed",
+          "targetVertexId": "v07_undone",
+          "description": "PipeQueue.undo(P1) is void. Check P1 is inserted at the front of the queue and P2 is immediately after P1."
+        },
+        {
+          "id": "e07_step_4_PipeQueue_peek",
+          "name": "e_step_4_PipeQueue_peek",
+          "sourceVertexId": "v07_undone",
+          "targetVertexId": "v07_peekagain",
+          "description": "PipeQueue.peek() returns P1. Check the restored pipe identity is at the front after undo."
+        },
+        {
+          "id": "e07_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v07_peekagain",
+          "targetVertexId": "v07_end",
+          "description": "Workflow complete: peek, consume, refill, undo, and peek verified."
+        },
+        {
+          "id": "e07_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v07_end",
+          "targetVertexId": "v07_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    },
+    {
+      "name": "08_delay_countdown_distance",
+      "id": "m_08_delay_countdown_distance",
+      "startElementId": "v08_start",
+      "vertices": [
+        {"id": "v08_start", "name": "v_start"},
+        {"id": "v08_counted", "name": "v_counted"},
+        {"id": "v08_distance", "name": "v_distance"},
+        {"id": "v08_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e08_step_1_DelayBar_countdown",
+          "name": "e_step_1_DelayBar_countdown",
+          "sourceVertexId": "v08_start",
+          "targetVertexId": "v08_counted",
+          "description": "Fixture: DelayBar with initialValue=1 and currentValue=1. DelayBar.countdown() is void. Check currentValue becomes 0; no water-flow distance has advanced yet."
+        },
+        {
+          "id": "e08_step_2_DelayBar_distance",
+          "name": "e_step_2_DelayBar_distance",
+          "sourceVertexId": "v08_counted",
+          "targetVertexId": "v08_distance",
+          "description": "DelayBar.distance() returns 0. Check currentValue is 0 and distance remains 0 before a Game.updateState() advances water fill distance."
+        },
+        {
+          "id": "e08_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v08_distance",
+          "targetVertexId": "v08_end",
+          "description": "Workflow complete: delay countdown and distance check verified."
+        },
+        {
+          "id": "e08_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v08_end",
+          "targetVertexId": "v08_start",
+          "description": "Reset model to start for another traversal."
+        }
+      ]
+    }
+  ]
+}

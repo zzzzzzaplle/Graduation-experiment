@@ -53,9 +53,9 @@ public class TestPlanGenerator {
 
         Machine machine = new SimpleMachine(context);
 
-        List<List<String>> rawTraversals = new ArrayList<>();
-        List<String> currentEdges = new ArrayList<>();
-        Set<String> visitedEdgeIds = new LinkedHashSet<>();
+        List<List<String>> rawTraversals = new ArrayList<>(); //存储原始路径
+        List<String> currentEdges = new ArrayList<>(); //存储当前路径
+        Set<String> visitedEdgeIds = new LinkedHashSet<>(); //存储已访问边
 
         while (machine.hasNextStep()) {
             machine.getNextStep();

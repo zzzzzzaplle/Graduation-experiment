@@ -1,0 +1,372 @@
+{
+  "models": [
+    {
+      "name": "01_place_and_undo",
+      "id": "m_01_place_and_undo",
+      "startElementId": "v01_start",
+      "vertices": [
+        {"id": "v01_start", "name": "v_start"},
+        {"id": "v01_1", "name": "v_1"},
+        {"id": "v01_final", "name": "v_final"},
+        {"id": "v01_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e01_step_1_Game_placePipe",
+          "name": "e_step_1_Game_placePipe",
+          "sourceVertexId": "v01_start",
+          "targetVertexId": "v01_1",
+          "description": "Setup fixture G01 = Pa19Helper.createGame(5,5,0, map with empty fillable cell [1][1], source [3][3] pointing RIGHT, sink [3][4] pointing LEFT, [Pipe(HORIZONTAL)]). Call G01.placePipe(1, 'A'); returns true. Check G01.numOfSteps == 1, cell [1][1] contains the placed HORIZONTAL pipe, FillableCell.toSingleChar() for [1][1] matches the filled horizontal pattern, Pipe(HORIZONTAL).getConnections() contains LEFT and RIGHT, and G01.pipeQueue.peek() is not the consumed HORIZONTAL pipe."
+        },
+        {
+          "id": "e01_step_2_Game_undoStep",
+          "name": "e_step_2_Game_undoStep",
+          "sourceVertexId": "v01_1",
+          "targetVertexId": "v01_final",
+          "description": "Call G01.undoStep(); returns true. Check cell [1][1] is empty again, G01.pipeQueue.peek() returns the restored HORIZONTAL pipe at the front, and G01.cellStack.getUndoCount() == 1."
+        },
+        {
+          "id": "e01_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v01_final",
+          "targetVertexId": "v01_end",
+          "description": "Workflow complete: placement followed by successful undo."
+        },
+        {
+          "id": "e01_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v01_end",
+          "targetVertexId": "v01_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "02_place_fail_then_skip",
+      "id": "m_02_place_fail_then_skip",
+      "startElementId": "v02_start",
+      "vertices": [
+        {"id": "v02_start", "name": "v_start"},
+        {"id": "v02_1", "name": "v_1"},
+        {"id": "v02_final", "name": "v_final"},
+        {"id": "v02_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e02_step_1_Game_placePipe",
+          "name": "e_step_1_Game_placePipe",
+          "sourceVertexId": "v02_start",
+          "targetVertexId": "v02_1",
+          "description": "Setup fixture G02 = Pa19Helper.createGame(5,5,0, map with fillable cell [1][1] already occupied by Pipe(VERTICAL), source [3][3] pointing RIGHT, sink [3][4] pointing LEFT, [Pipe(HORIZONTAL)]). Call G02.placePipe(1, 'A'); returns false because [1][1] is occupied. Check state is unchanged: G02.numOfSteps == 0, cell [1][1] still contains VERTICAL, and G02.pipeQueue.peek() is still HORIZONTAL."
+        },
+        {
+          "id": "e02_step_2_Game_skipPipe",
+          "name": "e_step_2_Game_skipPipe",
+          "sourceVertexId": "v02_1",
+          "targetVertexId": "v02_final",
+          "description": "Call G02.skipPipe(); returns void. Check G02.numOfSteps == 1, G02.pipeQueue.peek() is no longer the skipped HORIZONTAL pipe, and placement history is still empty."
+        },
+        {
+          "id": "e02_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v02_final",
+          "targetVertexId": "v02_end",
+          "description": "Workflow complete: failed placement followed by skip."
+        },
+        {
+          "id": "e02_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v02_end",
+          "targetVertexId": "v02_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "03_skip_then_undo_fails",
+      "id": "m_03_skip_then_undo_fails",
+      "startElementId": "v03_start",
+      "vertices": [
+        {"id": "v03_start", "name": "v_start"},
+        {"id": "v03_1", "name": "v_1"},
+        {"id": "v03_final", "name": "v_final"},
+        {"id": "v03_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e03_step_1_Game_skipPipe",
+          "name": "e_step_1_Game_skipPipe",
+          "sourceVertexId": "v03_start",
+          "targetVertexId": "v03_1",
+          "description": "Setup fixture G03 = Pa19Helper.createGame(5,5,0, map with empty fillable cell [1][1], source [3][3] pointing RIGHT, sink [3][4] pointing LEFT, [Pipe(HORIZONTAL)]). Call G03.skipPipe(); returns void. Check G03.numOfSteps == 1, G03.pipeQueue.peek() is a newly generated pipe and not HORIZONTAL, and G03.cellStack history is still empty."
+        },
+        {
+          "id": "e03_step_2_Game_undoStep",
+          "name": "e_step_2_Game_undoStep",
+          "sourceVertexId": "v03_1",
+          "targetVertexId": "v03_final",
+          "description": "Call G03.undoStep(); returns false because no placement is recorded. Check G03.numOfSteps is still 1, G03.pipeQueue.peek() is unchanged from the post-skip value, cell [1][1] is still empty, and G03.cellStack.getUndoCount() == 0."
+        },
+        {
+          "id": "e03_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v03_final",
+          "targetVertexId": "v03_end",
+          "description": "Workflow complete: skip followed by failed undo."
+        },
+        {
+          "id": "e03_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v03_end",
+          "targetVertexId": "v03_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "04_update_state_loss",
+      "id": "m_04_update_state_loss",
+      "startElementId": "v04_start",
+      "vertices": [
+        {"id": "v04_start", "name": "v_start"},
+        {"id": "v04_1", "name": "v_1"},
+        {"id": "v04_2", "name": "v_2"},
+        {"id": "v04_final", "name": "v_final"},
+        {"id": "v04_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e04_step_1_Game_updateState",
+          "name": "e_step_1_Game_updateState",
+          "sourceVertexId": "v04_start",
+          "targetVertexId": "v04_1",
+          "description": "Setup fixture G04 = Pa19Helper.createGame(5,5,0, map with source [2][2] pointing RIGHT, all adjacent fillable cells empty, sink [2][4] pointing LEFT, [Pipe(HORIZONTAL)]). Call G04.updateState(); returns void. Check G04.map.sourceCell.filled == true and G04.map.filledTiles contains only coordinate [2][2], because no outgoing pipe connects from the source."
+        },
+        {
+          "id": "e04_step_2_Game_updateState",
+          "name": "e_step_2_Game_updateState",
+          "sourceVertexId": "v04_1",
+          "targetVertexId": "v04_2",
+          "description": "Call G04.updateState(); returns void again. Check G04.map.filledTiles size is still 1 after water advances, so this update filled no new pipes."
+        },
+        {
+          "id": "e04_step_3_Game_hasLost",
+          "name": "e_step_3_Game_hasLost",
+          "sourceVertexId": "v04_2",
+          "targetVertexId": "v04_final",
+          "description": "Call G04.hasLost(); returns true. Check the loss condition holds after the delay ended and a water update filled no new pipes."
+        },
+        {
+          "id": "e04_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v04_final",
+          "targetVertexId": "v04_end",
+          "description": "Workflow complete: repeated update state produces loss."
+        },
+        {
+          "id": "e04_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v04_end",
+          "targetVertexId": "v04_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "05_delay_countdown_distance",
+      "id": "m_05_delay_countdown_distance",
+      "startElementId": "v05_start",
+      "vertices": [
+        {"id": "v05_start", "name": "v_start"},
+        {"id": "v05_1", "name": "v_1"},
+        {"id": "v05_final", "name": "v_final"},
+        {"id": "v05_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e05_step_1_DelayBar_countdown",
+          "name": "e_step_1_DelayBar_countdown",
+          "sourceVertexId": "v05_start",
+          "targetVertexId": "v05_1",
+          "description": "Setup fixture D05 is a DelayBar with initialValue 2 and currentValue 2. Call D05.countdown(); returns void. Check D05.currentValue == 1 and D05.distance() == 0 because the delay remains positive."
+        },
+        {
+          "id": "e05_step_2_DelayBar_distance",
+          "name": "e_step_2_DelayBar_distance",
+          "sourceVertexId": "v05_1",
+          "targetVertexId": "v05_final",
+          "description": "Call D05.distance(); returns 0. Check the returned distance is still zero after the countdown while currentValue is positive."
+        },
+        {
+          "id": "e05_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v05_final",
+          "targetVertexId": "v05_end",
+          "description": "Workflow complete: delay countdown followed by distance observation."
+        },
+        {
+          "id": "e05_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v05_end",
+          "targetVertexId": "v05_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "06_pipequeue_peek_consume_undo",
+      "id": "m_06_pipequeue_peek_consume_undo",
+      "startElementId": "v06_start",
+      "vertices": [
+        {"id": "v06_start", "name": "v_start"},
+        {"id": "v06_1", "name": "v_1"},
+        {"id": "v06_2", "name": "v_2"},
+        {"id": "v06_final", "name": "v_final"},
+        {"id": "v06_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e06_step_1_PipeQueue_peek",
+          "name": "e_step_1_PipeQueue_peek",
+          "sourceVertexId": "v06_start",
+          "targetVertexId": "v06_1",
+          "description": "Setup fixture Q06 is a PipeQueue with maxGenLength 1 and pipeQueue containing only Pipe(HORIZONTAL). Call Q06.peek(); returns the HORIZONTAL pipe. Check the queue is unchanged and still has HORIZONTAL at the front."
+        },
+        {
+          "id": "e06_step_2_PipeQueue_consume",
+          "name": "e_step_2_PipeQueue_consume",
+          "sourceVertexId": "v06_1",
+          "targetVertexId": "v06_2",
+          "description": "Call Q06.consume(); returns void. Check the consumed HORIZONTAL pipe is gone, Q06.peek() is a newly generated random pipe that is not HORIZONTAL, and the queue length is 1."
+        },
+        {
+          "id": "e06_step_3_PipeQueue_undo",
+          "name": "e_step_3_PipeQueue_undo",
+          "sourceVertexId": "v06_2",
+          "targetVertexId": "v06_final",
+          "description": "Call Q06.undo(HORIZONTAL); returns void. Check Q06.peek() returns HORIZONTAL at the front and the previously generated random pipe remains after it."
+        },
+        {
+          "id": "e06_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v06_final",
+          "targetVertexId": "v06_end",
+          "description": "Workflow complete: peek, consume, and undo on the pipe queue."
+        },
+        {
+          "id": "e06_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v06_end",
+          "targetVertexId": "v06_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "07_cellstack_push_pop",
+      "id": "m_07_cellstack_push_pop",
+      "startElementId": "v07_start",
+      "vertices": [
+        {"id": "v07_start", "name": "v_start"},
+        {"id": "v07_1", "name": "v_1"},
+        {"id": "v07_2", "name": "v_2"},
+        {"id": "v07_final", "name": "v_final"},
+        {"id": "v07_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e07_step_1_CellStack_push",
+          "name": "e_step_1_CellStack_push",
+          "sourceVertexId": "v07_start",
+          "targetVertexId": "v07_1",
+          "description": "Setup fixture S07 is an empty CellStack and F07 is a FillableCell containing Pipe(VERTICAL). Call S07.push(F07); returns void. Check S07.stack size is 1 with F07 at the top and S07.getUndoCount() == 0 because no undo action has occurred."
+        },
+        {
+          "id": "e07_step_2_CellStack_pop",
+          "name": "e_step_2_CellStack_pop",
+          "sourceVertexId": "v07_1",
+          "targetVertexId": "v07_2",
+          "description": "Call S07.pop(); returns F07. Check the stack is empty again and S07.getUndoCount() is still 0."
+        },
+        {
+          "id": "e07_step_3_CellStack_pop",
+          "name": "e_step_3_CellStack_pop",
+          "sourceVertexId": "v07_2",
+          "targetVertexId": "v07_final",
+          "description": "Call S07.pop(); returns null without throwing an exception. Check the stack remains empty."
+        },
+        {
+          "id": "e07_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v07_final",
+          "targetVertexId": "v07_end",
+          "description": "Workflow complete: push followed by pop and empty pop."
+        },
+        {
+          "id": "e07_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v07_end",
+          "targetVertexId": "v07_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    },
+    {
+      "name": "08_map_place_fill_check_undo",
+      "id": "m_08_map_place_fill_check_undo",
+      "startElementId": "v08_start",
+      "vertices": [
+        {"id": "v08_start", "name": "v_start"},
+        {"id": "v08_1", "name": "v_1"},
+        {"id": "v08_2", "name": "v_2"},
+        {"id": "v08_3", "name": "v_3"},
+        {"id": "v08_final", "name": "v_final"},
+        {"id": "v08_end", "name": "v_end"}
+      ],
+      "edges": [
+        {
+          "id": "e08_step_1_Map_tryPlacePipe",
+          "name": "e_step_1_Map_tryPlacePipe",
+          "sourceVertexId": "v08_start",
+          "targetVertexId": "v08_1",
+          "description": "Setup fixture M08 = Pa19Helper.mapFromString(5,5, representation with source [2][2] pointing RIGHT, empty fillable cell [2][3], sink [2][4] pointing LEFT, walls elsewhere). Call M08.tryPlacePipe(2, 3, Pipe(HORIZONTAL)); returns true. Check cell [2][3] contains the HORIZONTAL pipe."
+        },
+        {
+          "id": "e08_step_2_Map_fillTiles",
+          "name": "e_step_2_Map_fillTiles",
+          "sourceVertexId": "v08_1",
+          "targetVertexId": "v08_2",
+          "description": "Call M08.fillTiles(1); returns void. Check source [2][2] is filled, pipe cell [2][3] is filled, and M08.hasLost() is false because this update filled a new tile."
+        },
+        {
+          "id": "e08_step_3_Map_checkPath",
+          "name": "e_step_3_Map_checkPath",
+          "sourceVertexId": "v08_2",
+          "targetVertexId": "v08_3",
+          "description": "Call M08.checkPath(); returns true. Check the connected path from source [2][2] through pipe [2][3] to sink [2][4] exists."
+        },
+        {
+          "id": "e08_step_4_Map_undo",
+          "name": "e_step_4_Map_undo",
+          "sourceVertexId": "v08_3",
+          "targetVertexId": "v08_final",
+          "description": "Call M08.undo(new Coordinate(2,3)); returns void. Check cell [2][3] is empty again and no longer contains the HORIZONTAL pipe."
+        },
+        {
+          "id": "e08_complete",
+          "name": "e_complete",
+          "sourceVertexId": "v08_final",
+          "targetVertexId": "v08_end",
+          "description": "Workflow complete: map placement, fill, path check, and undo."
+        },
+        {
+          "id": "e08_reset",
+          "name": "e_reset",
+          "sourceVertexId": "v08_end",
+          "targetVertexId": "v08_start",
+          "description": "Reset structural edge to start vertex for next traversal."
+        }
+      ]
+    }
+  ]
+}

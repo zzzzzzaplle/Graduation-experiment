@@ -1,0 +1,45 @@
+{
+  "id": "05_game_has_won-03",
+  "choices": [
+    {
+      "kind": "alt",
+      "condition": "front horizontal pipe creates a connected source-to-sink path"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "target": "Pa19Helper",
+      "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+      "expectedReturn": "Game initialized with queue [HZ, VT, TL, TR, BL] and source at [1][1] pointing RIGHT",
+      "checks": [
+        "game.getMap().getSourceCell().getPointingTo() is RIGHT",
+        "game.getMap().getSinkCell().getCoord().getRow() is 1 and col is 3"
+      ]
+    },
+    {
+      "index": 2,
+      "target": "Game",
+      "call": "placePipe(1, 'B')",
+      "expectedReturn": "true",
+      "checks": [
+        "cell [1][2] contains the HORIZONTAL pipe",
+        "placed pipe has filled state false"
+      ]
+    },
+    {
+      "index": 3,
+      "target": "Game",
+      "call": "hasWon()",
+      "expectedReturn": "true",
+      "checks": [
+        "hasWon() returns true",
+        "cell [1][2] still contains the HORIZONTAL pipe",
+        "placed pipe filled state remains false",
+        "map.getFilledTiles() is empty",
+        "numOfSteps is 1"
+      ]
+    }
+  ],
+  "notes": []
+}

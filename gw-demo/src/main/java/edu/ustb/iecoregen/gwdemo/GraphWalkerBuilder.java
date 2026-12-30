@@ -98,9 +98,10 @@ public class GraphWalkerBuilder {
 
     private Vertex buildFlow(List<SequenceDiagramJson.FlowNode> nodes, Vertex entry) {
         Vertex cursor = entry;
+        // 拿到所有流程节点，从入口开始，逐个查看节点是什么类型
         for (SequenceDiagramJson.FlowNode node : nodes) {
             switch (node.type) {
-                case "step" -> {
+                case "step" -> { //遇到step按照操作处理
                     int id = nextId();
                     Vertex next = addVertex("v_step_" + id, "v_step_" + id);
                     String edgeId = "e_step_" + id;
@@ -111,7 +112,7 @@ public class GraphWalkerBuilder {
                             trimOrNull(node.expectedReturn), node.checks, null, null));
                     cursor = next;
                 }
-                case "expect" -> {
+                case "expect" -> {//遇到expect按照预期检查处理
                     int id = nextId();
                     Vertex next = addVertex("v_expect_" + id, "v_expect_" + id);
                     String edgeId = "e_expect_" + id;
@@ -122,7 +123,7 @@ public class GraphWalkerBuilder {
                             null, null, trimOrNull(node.expectedReturn), node.checks, null, null));
                     cursor = next;
                 }
-                case "alt" -> {
+                case "alt" -> {//按照条件分支处理
                     int altId = nextId();
                     Vertex merge = addVertex("v_alt_end_" + altId, "v_alt_end_" + altId);
                     for (int b = 0; b < node.branches.size(); b++) {
@@ -144,7 +145,7 @@ public class GraphWalkerBuilder {
                     }
                     cursor = merge;
                 }
-                case "loop" -> {
+                case "loop" -> { //按循环处理   
                     int loopId = nextId();
                     Vertex loopExit = addVertex("v_loop_end_" + loopId, "v_loop_end_" + loopId);
 
