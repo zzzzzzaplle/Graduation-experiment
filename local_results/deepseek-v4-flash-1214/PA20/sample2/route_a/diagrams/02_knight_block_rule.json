@@ -1,0 +1,56 @@
+{
+  "scenario": "02_knight_block_rule",
+  "title": "Knight leg-square blocking validation",
+  "actor": "TestClient",
+  "participants": ["KnightBlockRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "KnightBlockRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the move is L-shaped and the orthogonally adjacent leg square along the two-square axis is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move is L-shaped but the orthogonally adjacent leg square along the two-square axis is occupied by a piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move is not L-shaped or the coordinates are null or outside the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

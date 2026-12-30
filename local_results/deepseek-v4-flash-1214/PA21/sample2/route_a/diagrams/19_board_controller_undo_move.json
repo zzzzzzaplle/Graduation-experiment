@@ -1,0 +1,65 @@
+{
+  "scenario": "19_board_controller_undo_move",
+  "title": "GameBoardController undo restores player and collected entities",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "Direction"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "alive move collected a Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "result.getCollectedGems() contains the gem position"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(aliveResult)",
+              "checks": [
+                "player returns to aliveResult.getOrigPosition()",
+                "the previous player cell is vacated",
+                "the collected gem is restored at its recorded position",
+                "no other cells change"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "alive move collected an ExtraLife and stopped on a StopCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(DOWN)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "result.getCollectedExtraLives() contains the extra life position"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(aliveResult)",
+              "checks": [
+                "player returns to aliveResult.getOrigPosition()",
+                "the StopCell is empty again",
+                "the collected extra life is restored at its recorded position",
+                "no other cells change"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

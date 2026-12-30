@@ -80,6 +80,13 @@ public class Place extends MinimalEObjectImpl.Container implements EObject
     super();
   }
 
+  public Place(int x, int y)
+  {
+    super();
+    this.x = x;
+    this.y = y;
+  }
+
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->

@@ -1,0 +1,43 @@
+{
+  "scenario": "11_gamestate_get_player_position_by_id",
+  "title": "GameState.getPlayerPositionById returns the matching player position or null when absent",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a Player with the requested id exists on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(0)",
+              "return": "Position(1,1)",
+              "checks": [
+                "returned position has x=1 and y=1",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no Player has the requested id",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(5)",
+              "return": "null",
+              "checks": [
+                "returns null",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

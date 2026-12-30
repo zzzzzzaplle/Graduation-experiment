@@ -1,0 +1,55 @@
+{
+  "scenario": "12_game_state_has_lost",
+  "title": "Loss check for finite and unlimited lives",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "finite lives remain positive",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost returns false when finite numLives is greater than zero"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives have reached zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasLost()",
+              "return": "true",
+              "checks": [
+                "hasLost returns true when finite numLives equals zero"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "lives are unlimited",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost returns false when numLives is negative"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -56,13 +56,13 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes all legal moves for this Knight piece from the given source square.
-   * Related Features: Piece.player, Knight.getLabel()
-   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, OutOfBoundaryRule, OccupiedRule, VacantRule, NilMoveRule, FirstNMovesProtectionRule
-   * Input: game - current Game (non-null); source - the Place from which the Knight moves (non-null, within bounds, contains this Knight).
-   * Output: List<Move> - all legal moves for this Knight; may be empty.
-   * Pre-condition: source is within board bounds and board[source.x][source.y] is this Knight; game is non-null.
-   * Post-condition: Every returned Move satisfies all global rules, KnightMoveRule, and KnightBlockRule; list is non-null.
+   * Summary: Returns all legal moves for this Knight from the specified source square, considering all global move rules and Knight-specific rules.
+   * Related Features: player
+   * Related Classes: Game, Place, Move, Piece, Player, KnightMoveRule, KnightBlockRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule
+   * Input: game: Game, non-null and initialized; source: Place within the board containing this Knight.
+   * Output: List<Move> containing every legal Knight move from source; empty if none exist. Order is unspecified and no duplicate moves are produced.
+   * Pre-condition: game is non-null; source is non-null; source is within the board; the board at source contains this Knight.
+   * Post-condition: The returned list contains exactly those moves from source that satisfy all global rules and Knight-specific rules; the board and game state are not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

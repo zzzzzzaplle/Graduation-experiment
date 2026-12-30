@@ -1,0 +1,89 @@
+{
+  "scenario": "07_game_state_is_win",
+  "title": "GameState reports a win only when every destination holds a Box",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Box", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the only destination position contains a Box",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().clear()"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().add(position(3, 1))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.isWin()",
+              "return": "win",
+              "checks": [
+                "returned boolean is true",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a destination position contains an Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.isWin()",
+              "return": "win",
+              "checks": [
+                "returned boolean is false",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a destination position contains a Player instead of a Box",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().clear()"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().add(position(2, 1))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.isWin()",
+              "return": "win",
+              "checks": [
+                "returned boolean is false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "there are two destinations and only one is occupied by a Box",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().clear()"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().add(position(3, 1))"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().add(position(1, 3))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.isWin()",
+              "return": "win",
+              "checks": [
+                "returned boolean is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

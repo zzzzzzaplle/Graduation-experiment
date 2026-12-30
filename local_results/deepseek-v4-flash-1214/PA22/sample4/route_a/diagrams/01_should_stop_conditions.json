@@ -1,0 +1,58 @@
+{
+  "scenario": "01_should_stop_conditions",
+  "title": "Game stops only when Exit was processed or the win condition holds",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "isExitSpecified is true",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": "true",
+              "checks": [
+                "shouldStop() returns true because an Exit action has already been processed",
+                "isExitSpecified remains true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "isExitSpecified is false and every destination position currently contains a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": "true",
+              "checks": [
+                "shouldStop() returns true because state.isWin() is true",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "isExitSpecified is false and at least one destination is not occupied by a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": "false",
+              "checks": [
+                "shouldStop() returns false",
+                "state.isWin() is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

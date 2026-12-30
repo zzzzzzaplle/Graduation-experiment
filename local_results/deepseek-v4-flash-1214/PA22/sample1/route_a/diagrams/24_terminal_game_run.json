@@ -1,0 +1,92 @@
+{
+  "scenario": "24_terminal_game_run",
+  "title": "TerminalSokobanGame.run renders boards, processes scripted actions, prints feedback, and terminates",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "scripted input starts with an Exit command",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains the rendered initial board",
+                "output contains the exit feedback message 'Game exits.'",
+                "isExitSpecified is true",
+                "shouldStop returns true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input contains an invalid command followed by Exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains the initial rendered board",
+                "output contains the invalid input feedback message 'Invalid Input.'",
+                "output contains a re-rendered board after the invalid input",
+                "output contains the exit feedback message 'Game exits.'",
+                "isExitSpecified is true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input contains a valid plain move command followed by Exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "initiating player position changed according to the move command",
+                "output contains the initial board and the updated board after the move",
+                "output contains the exit feedback message 'Game exits.'"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input contains a push command that places the final Box on all destinations",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "state.isWin returns true",
+                "output contains the win feedback message 'You win.'",
+                "shouldStop returns true",
+                "loop terminates without requiring an Exit command"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input pushes a Box, then issues Undo, then Exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "Box and Player are restored to their original pre-push positions",
+                "output contains the board rendered after the undo",
+                "output contains the exit feedback message 'Game exits.'"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

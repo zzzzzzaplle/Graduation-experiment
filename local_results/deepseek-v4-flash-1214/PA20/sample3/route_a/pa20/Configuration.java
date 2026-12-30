@@ -374,6 +374,10 @@ public class Configuration extends MinimalEObjectImpl.Container implements EObje
     if (place.getX() >= this.getSize() || place.getY() >= this.getSize() || place.getX() < 0 || place.getY() < 0) {
         throw new InvalidConfigurationError("the place (" + place.getX() + ", " + place.getY() + ") must be inside the gameboard");
     }
+    Place central = this.getCentralPlace();
+    if (central != null && place.getX() == central.getX() && place.getY() == central.getY()) {
+        throw new InvalidConfigurationError("piece cannot be put at central place initially");
+    }
     edu.pa20.Piece[][] board = this.getInitialBoard();
     if (board != null) {
         board[place.getX()][place.getY()] = piece;

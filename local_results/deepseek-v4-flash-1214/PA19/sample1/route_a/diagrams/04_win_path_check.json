@@ -1,0 +1,69 @@
+{
+  "scenario": "04_win_path_check",
+  "title": "Check source-to-sink connectivity regardless of pipe filled state",
+  "actor": "Player",
+  "participants": ["Game", "Map", "Pipe"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "hasWon()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a connected path exists from the source stepping out in its pointing direction through mutually connected pipes to the sink",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "the path is found even when the pipes along it are unfilled",
+                "no pipe filled state or map cell is modified by the query"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()"
+            },
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map.getFilledTiles() is unchanged",
+                "sourceCell and sinkCell filled flags are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no complete path exists because a pipe is missing or openings do not mutually connect",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "no pipe filled state or map cell is modified by the query"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "map.getFilledTiles() is unchanged",
+                "sourceCell and sinkCell filled flags are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

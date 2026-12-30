@@ -274,13 +274,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all cells in a board row.
-   * Related Features: numCols, getCell1
-   * Related Classes: Cell
-   * Input: row: zero-based row index.
-   * Output: List<Cell> of length numCols ordered from column 0 through numCols - 1.
-   * Pre-condition: 0 <= row < numRows and board is initialized.
-   * Post-condition: The board is unchanged; the returned list represents the requested row in column order.
+   * Summary: Returns all cells in a specified row in column order.
+   * Related Features: numCols, getCell1.
+   * Related Classes: Cell.
+   * Input: row: int in [0, numRows-1].
+   * Output: List<Cell> containing numCols cells ordered by increasing column.
+   * Pre-condition: row is within board bounds.
+   * Post-condition: A newly allocated list containing the row's Cell references is returned; modifying the list does not modify the board.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -298,13 +298,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all cells in a board column.
-   * Related Features: numRows, getCell1
-   * Related Classes: Cell
-   * Input: col: zero-based column index.
-   * Output: List<Cell> of length numRows ordered from row 0 through numRows - 1.
-   * Pre-condition: 0 <= col < numCols and board is initialized.
-   * Post-condition: The board is unchanged; the returned list represents the requested column in row order.
+   * Summary: Returns all cells in a specified column in row order.
+   * Related Features: numRows, getCell1.
+   * Related Classes: Cell.
+   * Input: col: int in [0, numCols-1].
+   * Output: List<Cell> containing numRows cells ordered by increasing row.
+   * Pre-condition: col is within board bounds.
+   * Post-condition: A newly allocated list containing the column's Cell references is returned; modifying the list does not modify the board.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -322,13 +322,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns an EntityCell at a row and column, or null when the cell is not an EntityCell.
-   * Related Features: getCell1
-   * Related Classes: Cell, EntityCell
-   * Input: row: zero-based row index; col: zero-based column index.
-   * Output: The EntityCell at (row, col), or null if the cell is not an EntityCell.
-   * Pre-condition: 0 <= row < numRows and 0 <= col < numCols; board is initialized.
-   * Post-condition: The board is unchanged; non-EntityCells produce null.
+   * Summary: Returns the EntityCell at a row and column, or null when the cell is not an EntityCell.
+   * Related Features: getCell1.
+   * Related Classes: Cell, EntityCell.
+   * Input: row: int in [0, numRows-1]; col: int in [0, numCols-1].
+   * Output: EntityCell at (row, col), or null if the cell is not an EntityCell.
+   * Pre-condition: row and col are within board bounds.
+   * Post-condition: The board is unchanged; null is returned for non-EntityCell cells.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -346,13 +346,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the cell at the specified row and column.
-   * Related Features: board
-   * Related Classes: Cell
-   * Input: row: zero-based row index; col: zero-based column index.
-   * Output: The Cell at (row, col); never null in a valid initialized board.
-   * Pre-condition: 0 <= row < numRows and 0 <= col < numCols; board is initialized.
-   * Post-condition: The board is unchanged and the returned cell occupies the specified coordinate.
+   * Summary: Returns the Cell at the specified zero-based row and column.
+   * Related Features: board, numRows, numCols.
+   * Related Classes: Cell.
+   * Input: row: int in [0, numRows-1]; col: int in [0, numCols-1].
+   * Output: Cell, the cell at the requested coordinates.
+   * Pre-condition: row and col are within the board bounds.
+   * Post-condition: The board is unchanged; the requested Cell is returned. An out-of-range request raises IndexOutOfBoundsException.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -370,13 +370,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the cell at a Position.
-   * Related Features: getCell1
-   * Related Classes: Position, Cell
-   * Input: position: a Position whose row and column identify a board cell; must be non-null.
-   * Output: The Cell at position.
-   * Pre-condition: position is non-null and lies within the board bounds; board is initialized.
-   * Post-condition: The board is unchanged and the returned cell is at position.
+   * Summary: Returns the Cell at the coordinates represented by a Position.
+   * Related Features: getCell1.
+   * Related Classes: Position, Cell.
+   * Input: position: Position with row and col within board bounds.
+   * Output: Cell at position.
+   * Pre-condition: position is non-null and its coordinates are within the board.
+   * Post-condition: The board is unchanged; the corresponding Cell is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -394,13 +394,13 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns an EntityCell at a Position, or null when the cell is not an EntityCell.
-   * Related Features: getCell2
-   * Related Classes: Position, Cell, EntityCell
-   * Input: position: a Position within the board.
-   * Output: The EntityCell at position, or null if the cell is not an EntityCell, such as a Wall.
-   * Pre-condition: position is non-null and within board bounds; board is initialized.
-   * Post-condition: The board is unchanged; no exception is raised merely because the target cell is not an EntityCell.
+   * Summary: Returns the EntityCell at a Position, or null when the cell is not an EntityCell.
+   * Related Features: getCell2.
+   * Related Classes: Position, Cell, EntityCell.
+   * Input: position: Position within board bounds.
+   * Output: EntityCell at position, or null if the cell is not an EntityCell such as a Wall.
+   * Pre-condition: position is non-null and within board bounds.
+   * Post-condition: The board is unchanged; null is returned rather than throwing when the target is not an EntityCell.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -419,12 +419,12 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
    * Summary: Counts the Gems currently present on the board.
-   * Related Features: numRows, numCols, getEntityCell2
-   * Related Classes: EntityCell, Gem
+   * Related Features: numRows, numCols, getCell1.
+   * Related Classes: Cell, EntityCell, Entity, Gem.
    * Input: None.
-   * Output: Integer count of Gems on the board, ranging from 0 to numRows * numCols.
-   * Pre-condition: The board is initialized and each cell's entity association is consistent.
-   * Post-condition: The board is unchanged and the result equals the number of Gem entities currently stored in EntityCells.
+   * Output: int in [0, numRows*numCols], the number of Gems remaining.
+   * Pre-condition: The board is initialized.
+   * Post-condition: The board is unchanged; the exact number of Gem entities on the board is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

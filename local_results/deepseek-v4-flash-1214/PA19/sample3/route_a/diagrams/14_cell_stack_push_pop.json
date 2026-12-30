@@ -1,0 +1,137 @@
+{
+  "scenario": "14_cell_stack_push_pop",
+  "title": "CellStack records placements in LIFO order and counts successful pops as undos",
+  "actor": "TestClient",
+  "participants": ["CellStack", "FillableCell", "Pa19Factory"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "history contains recorded cells",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createCellStack()",
+              "return": "empty CellStack",
+              "checks": [
+                "stack.getStack().isEmpty() is true",
+                "stack.getCount() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createFillableCell()",
+              "return": "first FillableCell cell1"
+            },
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createFillableCell()",
+              "return": "second FillableCell cell2"
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "push(cell1)",
+              "checks": [
+                "stack.getStack().size() is 1",
+                "the last stack element is cell1",
+                "stack.getCount() remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "push(cell2)",
+              "checks": [
+                "stack.getStack().size() is 2",
+                "the last stack element is cell2",
+                "stack.getCount() remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "getUndoCount()",
+              "return": "0",
+              "checks": [
+                "getUndoCount() returns 0 before any pop"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()",
+              "return": "cell2",
+              "checks": [
+                "pop() returns cell2",
+                "stack.getStack().size() is 1",
+                "the last stack element is cell1",
+                "stack.getCount() is 1",
+                "getUndoCount() returns 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()",
+              "return": "cell1",
+              "checks": [
+                "pop() returns cell1",
+                "stack.getStack().isEmpty() is true",
+                "stack.getCount() is 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "getUndoCount()",
+              "return": "2",
+              "checks": [
+                "getUndoCount() returns 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "history is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createCellStack()",
+              "return": "empty CellStack",
+              "checks": [
+                "stack.getStack().isEmpty() is true",
+                "stack.getCount() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()",
+              "return": "null",
+              "checks": [
+                "pop() returns null without throwing an exception",
+                "stack.getStack().isEmpty() is true",
+                "stack.getCount() remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "getUndoCount()",
+              "return": "0",
+              "checks": [
+                "getUndoCount() returns 0"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

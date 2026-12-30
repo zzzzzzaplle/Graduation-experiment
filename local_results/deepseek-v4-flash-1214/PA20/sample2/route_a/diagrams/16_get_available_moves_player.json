@@ -1,0 +1,59 @@
+{
+  "scenario": "16_get_available_moves_player",
+  "title": "Aggregation of all legal moves for a player",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Knight", "Archer", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "getAvailableMoves(player)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the player has pieces on the board with at least one legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "non-empty list of all legal moves for that player's pieces",
+              "checks": [
+                "every returned move source contains a piece belonging to player",
+                "every returned move is valid for the piece at its source",
+                "moves from all of the player's movable pieces are aggregated",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the player has pieces on the board but none has a legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty list",
+              "checks": [
+                "result is empty",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the player has no pieces remaining on the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty list",
+              "checks": [
+                "result is empty",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -104,13 +104,13 @@ public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container impl
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a move does not capture a piece while the protection phase is active.
-   * Related Features: numProtectedMoves.
-   * Related Classes: Game, Move, Piece
-   * Input: game - current Game providing numMoves and board; move - the Move to validate.
-   * Output: boolean - true if the move is allowed under protection rules, false if it is a capture during protection.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns false iff protection is active and the move captures a piece; true otherwise.
+   * Summary: Prevents captures while the protection phase is active. Protection is active strictly when game.numMoves < numProtectedMoves.
+   * Related Features: numProtectedMoves
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game: current Game providing numMoves and board access; move: candidate Move. numProtectedMoves is a non-negative integer protection length.
+   * Output: boolean: false if the move would capture a piece during protection; true otherwise.
+   * Pre-condition: game is initialized; move and its Places are non-null; destination is within the board; numProtectedMoves >= 0.
+   * Post-condition: No state is modified. The result is true exactly when either protection is inactive or the destination square is empty.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

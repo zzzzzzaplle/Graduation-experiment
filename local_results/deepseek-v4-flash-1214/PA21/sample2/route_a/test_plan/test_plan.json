@@ -1,0 +1,1201 @@
+{
+  "engine" : "GraphWalker 4.3.3",
+  "generator" : "quick_random(edge_coverage(100)) + a_star(reached_vertex(v_start))",
+  "seed" : 42,
+  "diagrams" : [ {
+    "sourceFile" : "01_position_offset_unbounded.json",
+    "scenario" : "01_position_offset_unbounded",
+    "title" : "Position unbounded offset computations",
+    "actor" : "TestClient",
+    "participants" : [ "Position", "PositionOffset" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 730,
+    "testCases" : [ {
+      "id" : "01_position_offset_unbounded-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "row and column deltas are positive"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetBy1(1, 2)",
+        "expectedReturn" : "new Position",
+        "checks" : [ "returned Position has row 3 and col 5", "original Position remains row 2 and col 3" ]
+      }, {
+        "index" : 2,
+        "target" : "Position",
+        "call" : "offsetBy2(offset)",
+        "expectedReturn" : "new Position",
+        "checks" : [ "returned Position has row 3 and col 2", "offset remains dRow 1 and dCol -1", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_position_offset_unbounded-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "row and column deltas are negative"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetBy1(-5, -7)",
+        "expectedReturn" : "new Position",
+        "checks" : [ "returned Position has row -3 and col -4", "original Position remains row 2 and col 3" ]
+      }, {
+        "index" : 2,
+        "target" : "Position",
+        "call" : "offsetBy2(offset)",
+        "expectedReturn" : "new Position",
+        "checks" : [ "returned Position has row 3 and col 2", "offset remains dRow 1 and dCol -1", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "02_position_offset_bounded_by_delta.json",
+    "scenario" : "02_position_offset_bounded_by_delta",
+    "title" : "Position bounded offset by row and column deltas",
+    "actor" : "TestClient",
+    "participants" : [ "Position" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 26,
+    "testCases" : [ {
+      "id" : "02_position_offset_bounded_by_delta-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shifted coordinates stay inside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetByOrNull1(-2, -2, 3, 4)",
+        "expectedReturn" : "in-bounds Position",
+        "checks" : [ "returns a non-null Position with row 0 and col 1", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_position_offset_bounded_by_delta-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shifted column is outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetByOrNull1(0, 1, 3, 4)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null when column exceeds numCols minus one", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_position_offset_bounded_by_delta-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shifted row is negative"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetByOrNull1(-5, 0, 3, 4)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null when row is below zero", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "03_position_offset_bounded_by_object.json",
+    "scenario" : "03_position_offset_bounded_by_object",
+    "title" : "Position bounded offset by PositionOffset object",
+    "actor" : "TestClient",
+    "participants" : [ "Position", "PositionOffset" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 29,
+    "testCases" : [ {
+      "id" : "03_position_offset_bounded_by_object-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "offset result falls outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetByOrNull2(outOfBoundsOffset, 3, 4)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null when shifted row is 3 for numRows 3", "offset remains unchanged", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_position_offset_bounded_by_object-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "offset result stays inside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Position",
+        "call" : "offsetByOrNull2(inBoundsOffset, 3, 4)",
+        "expectedReturn" : "in-bounds Position",
+        "checks" : [ "returns a non-null Position with row 1 and col 1", "offset remains unchanged", "original Position remains row 2 and col 3" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "04_entity_owner_setter.json",
+    "scenario" : "04_entity_owner_setter",
+    "title" : "Entity owner assignment and clearing",
+    "actor" : "TestClient",
+    "participants" : [ "Entity", "EntityCell" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 25,
+    "testCases" : [ {
+      "id" : "04_entity_owner_setter-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "entity currently has no owner"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Entity",
+        "call" : "setowner(cellA)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null as the previous owner", "entity.getOwner() is cellA" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_entity_owner_setter-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "entity is currently owned by cellA and owner is reassigned"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Entity",
+        "call" : "setowner(cellB)",
+        "expectedReturn" : "cellA",
+        "checks" : [ "returns cellA as the previous owner", "entity.getOwner() is cellB" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_entity_owner_setter-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "entity is currently owned by cellA and owner is cleared"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Entity",
+        "call" : "setowner(null)",
+        "expectedReturn" : "cellA",
+        "checks" : [ "returns cellA as the previous owner", "entity.getOwner() is null" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "05_entitycell_setentity.json",
+    "scenario" : "05_entitycell_setentity",
+    "title" : "EntityCell entity replacement and ownership maintenance",
+    "actor" : "TestClient",
+    "participants" : [ "EntityCell", "Entity" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 28,
+    "testCases" : [ {
+      "id" : "05_entitycell_setentity-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell holds oldEntity and receives a new unowned entity"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "EntityCell",
+        "call" : "setentity(newEntity)",
+        "expectedReturn" : "oldEntity",
+        "checks" : [ "returns the previously held oldEntity", "cell.getEntity() is newEntity", "newEntity.getOwner() is cell", "oldEntity.getOwner() is not cell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_entitycell_setentity-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell holds oldEntity and receives null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "EntityCell",
+        "call" : "setentity(null)",
+        "expectedReturn" : "oldEntity",
+        "checks" : [ "returns the previously held oldEntity", "cell.getEntity() is null", "oldEntity.getOwner() is not cell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_entitycell_setentity-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell holds oldEntity and receives the same entity"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "EntityCell",
+        "call" : "setentity(oldEntity)",
+        "expectedReturn" : "oldEntity",
+        "checks" : [ "returns oldEntity", "cell.getEntity() is oldEntity", "oldEntity.getOwner() is cell" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "06_stopcell_setentity.json",
+    "scenario" : "06_stopcell_setentity",
+    "title" : "StopCell setentity enforces Player-only contents",
+    "actor" : "TestClient",
+    "participants" : [ "StopCell", "Player", "Gem" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "06_stopcell_setentity-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "stop cell holds a Player and receives null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "StopCell",
+        "call" : "setentity(null)",
+        "expectedReturn" : "player",
+        "checks" : [ "returns the previously held player", "stopCell.getEntity() is null", "player.getOwner() is not stopCell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_stopcell_setentity-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "stop cell is empty and receives a Player"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "StopCell",
+        "call" : "setentity(player)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null as the previous entity", "stopCell.getEntity() is player", "player.getOwner() is stopCell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_stopcell_setentity-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "stop cell receives a non-Player entity"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "StopCell",
+        "call" : "setentity(gem)",
+        "checks" : [ "throws IllegalArgumentException", "stopCell.getEntity() remains null" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "07_gameboard_row_and_column.json",
+    "scenario" : "07_gameboard_row_and_column",
+    "title" : "GameBoard row and column projection",
+    "actor" : "TestClient",
+    "participants" : [ "GameBoard" ],
+    "graph" : {
+      "vertexCount" : 4,
+      "edgeCount" : 4,
+      "visitedEdges" : 4,
+      "rawTraversals" : 1,
+      "uniqueTestCases" : 1
+    },
+    "elapsedMs" : 19,
+    "testCases" : [ {
+      "id" : "07_gameboard_row_and_column-01",
+      "choices" : [ ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getRow(0)",
+        "expectedReturn" : "EList of cells",
+        "checks" : [ "returned list size equals numCols 4", "elements are cells at row 0 columns 0 through 3 in order", "board remains unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getCol(1)",
+        "expectedReturn" : "EList of cells",
+        "checks" : [ "returned list size equals numRows 3", "elements are cells at rows 0 through 2 column 1 in order", "board remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "08_gameboard_cell_lookup.json",
+    "scenario" : "08_gameboard_cell_lookup",
+    "title" : "GameBoard cell and EntityCell lookup by coordinates and Position",
+    "actor" : "TestClient",
+    "participants" : [ "GameBoard", "Position" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 23,
+    "testCases" : [ {
+      "id" : "08_gameboard_cell_lookup-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell is a Wall"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getCell1(1, 1)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the cell located at row 1 col 1" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getCell2(position11)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the same cell as getCell1(1, 1)" ]
+      }, {
+        "index" : 3,
+        "target" : "GameBoard",
+        "call" : "getEntityCell2(0, 0)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null for a non-EntityCell Wall", "board remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_gameboard_cell_lookup-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell is an EntityCell inside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getCell1(1, 1)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the cell located at row 1 col 1" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getCell2(position11)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the same cell as getCell1(1, 1)" ]
+      }, {
+        "index" : 3,
+        "target" : "GameBoard",
+        "call" : "getEntityCell2(1, 1)",
+        "expectedReturn" : "EntityCell",
+        "checks" : [ "returns the EntityCell at row 1 col 1", "returned instance equals getCell1(1, 1)" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_gameboard_cell_lookup-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "coordinates are outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getCell1(1, 1)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the cell located at row 1 col 1" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getCell2(position11)",
+        "expectedReturn" : "Cell",
+        "checks" : [ "returns the same cell as getCell1(1, 1)" ]
+      }, {
+        "index" : 3,
+        "target" : "GameBoard",
+        "call" : "getEntityCell2(-1, 5)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null for out-of-range coordinates", "board remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "09_gameboard_entitycell_and_gems.json",
+    "scenario" : "09_gameboard_entitycell_and_gems",
+    "title" : "GameBoard EntityCell lookup by Position and gem counting",
+    "actor" : "TestClient",
+    "participants" : [ "GameBoard", "Position" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 19,
+    "testCases" : [ {
+      "id" : "09_gameboard_entitycell_and_gems-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Position points to a Wall"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getNumGems()",
+        "expectedReturn" : "2",
+        "checks" : [ "returns the number of Gem entities currently on the board" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getEntityCell1(position00)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null for a non-EntityCell Wall" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_gameboard_entitycell_and_gems-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Position points to an EntityCell inside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getNumGems()",
+        "expectedReturn" : "2",
+        "checks" : [ "returns the number of Gem entities currently on the board" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getEntityCell1(position01)",
+        "expectedReturn" : "EntityCell",
+        "checks" : [ "returns the EntityCell at row 0 col 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_gameboard_entitycell_and_gems-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Position is outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoard",
+        "call" : "getNumGems()",
+        "expectedReturn" : "2",
+        "checks" : [ "returns the number of Gem entities currently on the board" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoard",
+        "call" : "getEntityCell1(positionOutOfBounds)",
+        "expectedReturn" : "null",
+        "checks" : [ "returns null when row and col are outside board bounds" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "10_gamestate_win_check.json",
+    "scenario" : "10_gamestate_win_check",
+    "title" : "GameState hasWon gem completion check",
+    "actor" : "TestClient",
+    "participants" : [ "GameState" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "10_gamestate_win_check-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "board still contains at least one Gem"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "hasWon()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false when GameBoard.getNumGems() is greater than zero", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "10_gamestate_win_check-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "board has no Gems remaining"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "hasWon()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true when GameBoard.getNumGems() is zero", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "11_gamestate_lose_check.json",
+    "scenario" : "11_gamestate_lose_check",
+    "title" : "GameState hasLost finite and unlimited lives checks",
+    "actor" : "TestClient",
+    "participants" : [ "GameState" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 12,
+    "testCases" : [ {
+      "id" : "11_gamestate_lose_check-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "finite lives have reached zero"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "hasLost()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true when raw numLives is 0", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_gamestate_lose_check-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "finite lives remain positive"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false when raw numLives is 3", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_gamestate_lose_check-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "lives are unlimited with negative raw numLives"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false when raw numLives is -1", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "12_gamestate_score.json",
+    "scenario" : "12_gamestate_score",
+    "title" : "GameState score computation with penalties",
+    "actor" : "TestClient",
+    "participants" : [ "GameState" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "12_gamestate_score-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "state has one collected gem, three moves, two undos and one death"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getScore()",
+        "expectedReturn" : "11",
+        "checks" : [ "returns 12 plus 10 minus 3 minus 4 minus 4 equal to 11", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "12_gamestate_score-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "fresh game state with no moves, deaths, undos or collected gems"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getScore()",
+        "expectedReturn" : "12",
+        "checks" : [ "returns 12 for a 3 by 4 board with no penalties", "state remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "13_gamestate_lives_and_unlimited.json",
+    "scenario" : "13_gamestate_lives_and_unlimited",
+    "title" : "GameState lives updates in finite and unlimited modes",
+    "actor" : "TestClient",
+    "participants" : [ "GameState" ],
+    "graph" : {
+      "vertexCount" : 16,
+      "edgeCount" : 17,
+      "visitedEdges" : 17,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 17,
+    "testCases" : [ {
+      "id" : "13_gamestate_lives_and_unlimited-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "raw numLives is positive finite mode"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "increaseNumLives(2)",
+        "expectedReturn" : "5",
+        "checks" : [ "raw numLives becomes 5" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "hasUnlimitedLives()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false in finite mode" ]
+      }, {
+        "index" : 3,
+        "target" : "GameState",
+        "call" : "getnumLives()",
+        "expectedReturn" : "5",
+        "checks" : [ "returns the finite life count 5" ]
+      }, {
+        "index" : 4,
+        "target" : "GameState",
+        "call" : "decreaseNumLives(2)",
+        "expectedReturn" : "3",
+        "checks" : [ "raw numLives becomes 3" ]
+      }, {
+        "index" : 5,
+        "target" : "GameState",
+        "call" : "decrementNumLives()",
+        "expectedReturn" : "2",
+        "checks" : [ "raw numLives becomes 2" ]
+      }, {
+        "index" : 6,
+        "target" : "GameState",
+        "call" : "decreaseNumLives(10)",
+        "expectedReturn" : "0",
+        "checks" : [ "raw numLives is clamped at 0 and never becomes negative" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "13_gamestate_lives_and_unlimited-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "raw numLives is negative unlimited mode"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "increaseNumLives(2)",
+        "expectedReturn" : "-1",
+        "checks" : [ "raw numLives remains -1" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "decreaseNumLives(2)",
+        "expectedReturn" : "-1",
+        "checks" : [ "raw numLives remains -1" ]
+      }, {
+        "index" : 3,
+        "target" : "GameState",
+        "call" : "decrementNumLives()",
+        "expectedReturn" : "-1",
+        "checks" : [ "raw numLives remains -1" ]
+      }, {
+        "index" : 4,
+        "target" : "GameState",
+        "call" : "hasUnlimitedLives()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true in unlimited mode" ]
+      }, {
+        "index" : 5,
+        "target" : "GameState",
+        "call" : "getnumLives()",
+        "expectedReturn" : "2147483647",
+        "checks" : [ "returns Integer.MAX_VALUE for unlimited lives" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "14_gamestate_move_and_death_counters.json",
+    "scenario" : "14_gamestate_move_and_death_counters",
+    "title" : "GameState move counter loop and death counter increment",
+    "actor" : "TestClient",
+    "participants" : [ "GameState" ],
+    "graph" : {
+      "vertexCount" : 6,
+      "edgeCount" : 7,
+      "visitedEdges" : 7,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "14_gamestate_move_and_death_counters-01",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "perform one additional move increment",
+        "iterations" : 0
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "incrementNumDeaths()",
+        "expectedReturn" : "1",
+        "checks" : [ "GameState.getNumDeaths() becomes 1", "numMoves is unchanged by death increment" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_gamestate_move_and_death_counters-02",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "perform one additional move increment",
+        "iterations" : 1
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "incrementNumMoves()",
+        "expectedReturn" : "incremented move count",
+        "checks" : [ "returned value equals previous numMoves plus one", "GameState.getNumMoves() equals the returned value" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "incrementNumDeaths()",
+        "expectedReturn" : "1",
+        "checks" : [ "GameState.getNumDeaths() becomes 1", "numMoves is unchanged by death increment" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "15_gamestate_gems_and_board_view.json",
+    "scenario" : "15_gamestate_gems_and_board_view",
+    "title" : "GameState gem count and board view accessor",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "GameBoardView" ],
+    "graph" : {
+      "vertexCount" : 4,
+      "edgeCount" : 4,
+      "visitedEdges" : 4,
+      "rawTraversals" : 1,
+      "uniqueTestCases" : 1
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "15_gamestate_gems_and_board_view-01",
+      "choices" : [ ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getNumGems()",
+        "expectedReturn" : "2",
+        "checks" : [ "returns the current Gem count from GameBoard.getNumGems()" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "getGameBoardView()",
+        "expectedReturn" : "GameBoardView",
+        "checks" : [ "returns a non-null GameBoardView", "view.getGameBoard() is the same instance as gameState.getGameBoard()", "GameState remains unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "16_movestack_lifecycle.json",
+    "scenario" : "16_movestack_lifecycle",
+    "title" : "MoveStack push, peek, pop and emptiness checks",
+    "actor" : "TestClient",
+    "participants" : [ "MoveStack", "Alive" ],
+    "graph" : {
+      "vertexCount" : 14,
+      "edgeCount" : 15,
+      "visitedEdges" : 15,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 17,
+    "testCases" : [ {
+      "id" : "16_movestack_lifecycle-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "stack is initially empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "MoveStack",
+        "call" : "isEmpty()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true for an empty stack", "popCount remains 0" ]
+      }, {
+        "index" : 2,
+        "target" : "MoveStack",
+        "call" : "push(move1)",
+        "checks" : [ "stack size becomes 1", "popCount remains 0" ]
+      }, {
+        "index" : 3,
+        "target" : "MoveStack",
+        "call" : "peek()",
+        "expectedReturn" : "move1",
+        "checks" : [ "returns move1", "stack size remains 1", "popCount remains 0" ]
+      }, {
+        "index" : 4,
+        "target" : "MoveStack",
+        "call" : "pop()",
+        "expectedReturn" : "move1",
+        "checks" : [ "returns move1", "stack size becomes 0", "popCount becomes 1" ]
+      }, {
+        "index" : 5,
+        "target" : "MoveStack",
+        "call" : "isEmpty()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true after the only move is removed" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "16_movestack_lifecycle-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "stack already contains one alive move"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "MoveStack",
+        "call" : "push(move2)",
+        "checks" : [ "stack size becomes 2", "top element is move2", "popCount remains unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "MoveStack",
+        "call" : "peek()",
+        "expectedReturn" : "move2",
+        "checks" : [ "returns move2", "stack size remains 2" ]
+      }, {
+        "index" : 3,
+        "target" : "MoveStack",
+        "call" : "pop()",
+        "expectedReturn" : "move2",
+        "checks" : [ "returns move2", "stack size becomes 1", "remaining top element is move1", "popCount increases by one" ]
+      }, {
+        "index" : 4,
+        "target" : "MoveStack",
+        "call" : "isEmpty()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false while one move remains" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "18_board_controller_make_move.json",
+    "scenario" : "18_board_controller_make_move",
+    "title" : "GameBoardController inertial slide outcomes",
+    "actor" : "TestClient",
+    "participants" : [ "GameBoardController", "GameBoard", "Direction" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 13,
+    "testCases" : [ {
+      "id" : "18_board_controller_make_move-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player is immediately blocked by a Wall"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(UP)",
+        "expectedReturn" : "Invalid result",
+        "checks" : [ "result is an Invalid instance", "result.getNewPosition() equals the player original position", "player remains at the original cell", "board contents remain unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_board_controller_make_move-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player slides and collects a Gem before stopping"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "result.getOrigPosition() equals the player original position", "result.getNewPosition() equals the stopping position", "result.getCollectedGems() contains the gem position", "result.getCollectedExtraLives() is empty", "the gem is removed from its cell", "player is moved to newPosition" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_board_controller_make_move-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player hits a Mine during the slide"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(RIGHT)",
+        "expectedReturn" : "Dead result",
+        "checks" : [ "result is a Dead instance", "result.getNewPosition() equals the player original position", "result.getOrigPosition() equals the player original position", "result.getMinePosition() equals the mine position", "gem passed before the mine remains on the board", "player remains at the original cell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_board_controller_make_move-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player slides and collects an ExtraLife then stops on a StopCell"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(DOWN)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "result.getCollectedExtraLives() contains the extra life position", "result.getCollectedGems() is empty", "the extra life entity is removed from its cell", "result.getNewPosition() equals the StopCell position", "player is moved to the StopCell" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "19_board_controller_undo_move.json",
+    "scenario" : "19_board_controller_undo_move",
+    "title" : "GameBoardController undo restores player and collected entities",
+    "actor" : "TestClient",
+    "participants" : [ "GameBoardController", "GameBoard", "Direction" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 10,
+      "visitedEdges" : 10,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "19_board_controller_undo_move-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "alive move collected a Gem"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "result.getCollectedGems() contains the gem position" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoardController",
+        "call" : "undoMove(aliveResult)",
+        "checks" : [ "player returns to aliveResult.getOrigPosition()", "the previous player cell is vacated", "the collected gem is restored at its recorded position", "no other cells change" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "19_board_controller_undo_move-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "alive move collected an ExtraLife and stopped on a StopCell"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameBoardController",
+        "call" : "makeMove(DOWN)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "result.getCollectedExtraLives() contains the extra life position" ]
+      }, {
+        "index" : 2,
+        "target" : "GameBoardController",
+        "call" : "undoMove(aliveResult)",
+        "checks" : [ "player returns to aliveResult.getOrigPosition()", "the StopCell is empty again", "the collected extra life is restored at its recorded position", "no other cells change" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "20_gamecontroller_process_move.json",
+    "scenario" : "20_gamecontroller_process_move",
+    "title" : "GameController processMove updates counters lives and move stack",
+    "actor" : "TestClient",
+    "participants" : [ "GameController", "GameState", "GameBoard", "Direction" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 10,
+    "testCases" : [ {
+      "id" : "20_gamecontroller_process_move-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is Invalid because player is immediately blocked"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(UP)",
+        "expectedReturn" : "Invalid result",
+        "checks" : [ "result is an Invalid instance", "result.getNewPosition() equals the player original position", "numMoves is unchanged", "numDeaths is unchanged", "raw numLives is unchanged", "moveStack remains empty", "player remains at the original cell" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_gamecontroller_process_move-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "alive move in finite lives mode collects an ExtraLife"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "numMoves is incremented by 1", "raw numLives is increased by the collected extra life count", "moveStack contains the returned Alive result", "the extra life is removed from the board", "player is moved to the final position" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_gamecontroller_process_move-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "dead move in finite lives mode hits a Mine"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(RIGHT)",
+        "expectedReturn" : "Dead result",
+        "checks" : [ "result is a Dead instance", "result.getMinePosition() equals the mine position", "numMoves is incremented by 1", "numDeaths is incremented by 1", "raw numLives is decreased by 1", "moveStack remains empty", "board contents remain unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_gamecontroller_process_move-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "alive move in unlimited lives mode collects an ExtraLife"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "numMoves is incremented by 1", "raw numLives remains negative and unchanged", "moveStack contains the returned Alive result", "the extra life is removed from the board" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "21_gamecontroller_process_undo.json",
+    "scenario" : "21_gamecontroller_process_undo",
+    "title" : "GameController processUndo restores latest alive move or reports none",
+    "actor" : "TestClient",
+    "participants" : [ "GameController", "GameState", "MoveStack", "Direction" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 9,
+    "testCases" : [ {
+      "id" : "21_gamecontroller_process_undo-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move stack has an alive move that collected a Gem in finite lives mode"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "the gem is removed from the board", "moveStack becomes non-empty" ]
+      }, {
+        "index" : 2,
+        "target" : "GameController",
+        "call" : "processUndo()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true", "player is restored to the move origPosition", "the collected gem is restored on the board", "moveStack popCount becomes 1", "numMoves is unchanged by undo" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "21_gamecontroller_process_undo-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move stack has an alive move that collected an ExtraLife in finite lives mode"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processMove(RIGHT)",
+        "expectedReturn" : "Alive result",
+        "checks" : [ "result is an Alive instance", "the extra life is removed and raw numLives increased" ]
+      }, {
+        "index" : 2,
+        "target" : "GameController",
+        "call" : "processUndo()",
+        "expectedReturn" : "true",
+        "checks" : [ "returns true", "player is restored to the move origPosition", "the extra life is restored on the board", "raw numLives is reduced by the collected extra life count", "moveStack popCount becomes 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "21_gamecontroller_process_undo-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move stack is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameController",
+        "call" : "processUndo()",
+        "expectedReturn" : "false",
+        "checks" : [ "returns false", "board and counters remain unchanged", "moveStack popCount remains 0" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  } ]
+}

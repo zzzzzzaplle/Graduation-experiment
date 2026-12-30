@@ -140,41 +140,38 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Advances the delay bar by one round, decreasing the current value by one, never below zero.
-   * 2. Algorithm:
-   *    if currentValue > 0 then currentValue = currentValue - 1
-   * 3. Related Features: currentValue, initialValue.
+   * 1. Summary: Advances the delay/water clock by one round.
+   * 2. Algorithm: Decrement currentValue by one. Do not clamp at zero, so negative values can represent elapsed flow distance.
+   * 3. Related Features: currentValue.
    * 4. Related Classes: None
    * 5. Input: None.
    * 6. Output: None.
-   * 7. Pre-condition: None.
-   * 8. Post-condition: currentValue = max(0, old currentValue - 1); initialValue is unchanged.
+   * 7. Pre-condition: The DelayBar has been initialized with a non-negative initialValue and an integer currentValue.
+   * 8. Post-condition: currentValue equals its previous value minus one; initialValue is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void countdown()
   {
-    if (getCurrentValue() > 0)
-    {
-      setCurrentValue(getCurrentValue() - 1);
-    }
+    setCurrentValue(getCurrentValue() - 1);
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Returns the current water fill distance allowed, derived from the delay bar state.
+   * 1. Summary: Returns the current reachable water-fill distance implied by the delay bar.
    * 2. Algorithm:
-   *    if currentValue > 0 then return 0
-   *    return initialValue - currentValue   // number of rounds elapsed since delay ended
-   * 3. Related Features: currentValue, initialValue.
+   *    if currentValue > 0 then return 0;
+   *    otherwise return -currentValue.
+   *    Equivalently, return max(0, -currentValue).
+   * 3. Related Features: currentValue.
    * 4. Related Classes: None
    * 5. Input: None.
-   * 6. Output: int — the current fill distance; 0 while the delay is still positive, otherwise non-negative and increasing by one per countdown past zero.
-   * 7. Pre-condition: None.
-   * 8. Post-condition: No state is modified; the returned value is consistent with currentValue and initialValue.
+   * 6. Output: int; non-negative water-fill distance. It is zero while the delay is positive or exactly zero, and increases by one for each negative decrement of currentValue.
+   * 7. Pre-condition: The DelayBar has been initialized.
+   * 8. Post-condition: The DelayBar state is unchanged; the returned value is non-negative.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -185,7 +182,7 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
     {
       return 0;
     }
-    return getInitialValue() - getCurrentValue();
+    return -getCurrentValue();
   }
 
   /**

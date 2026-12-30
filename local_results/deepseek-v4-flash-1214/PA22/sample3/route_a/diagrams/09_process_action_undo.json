@@ -1,0 +1,88 @@
+{
+  "scenario": "09_process_action_undo",
+  "title": "AbstractSokobanGame processAction handles Undo quotas and restores checkpointed positions",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "Undo", "GameState", "Position", "Player", "Box", "Failed", "Success"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "undoQuota is 0 when Undo is processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "a Failed ActionResult",
+              "checks": [
+                "result is an instance of Failed",
+                "Failed.getReason() is non-null and non-empty",
+                "result.getAction() equals undoAction",
+                "undoQuota remains 0",
+                "all entity positions are unchanged",
+                "history size is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive, a box push checkpoint exists, and Undo is processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(pushAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "history size increased by 1",
+                "Box and Player moved to their pushed positions"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() equals undoAction",
+                "Box and Player are restored to their pre-push positions",
+                "the target cells are Empty",
+                "history is empty after undo",
+                "undoQuota decreased by 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is unlimited (-1), a box push checkpoint exists, and Undo is processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(pushAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "history size increased by 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "Box and Player are restored to their pre-push positions",
+                "undoQuota remains -1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

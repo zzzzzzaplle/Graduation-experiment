@@ -1,0 +1,88 @@
+{
+  "scenario": "18_board_controller_make_move",
+  "title": "GameBoardController inertial slide outcomes",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "Direction"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "player is immediately blocked by a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(UP)",
+              "return": "Invalid result",
+              "checks": [
+                "result is an Invalid instance",
+                "result.getNewPosition() equals the player original position",
+                "player remains at the original cell",
+                "board contents remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player slides and collects a Gem before stopping",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "result.getOrigPosition() equals the player original position",
+                "result.getNewPosition() equals the stopping position",
+                "result.getCollectedGems() contains the gem position",
+                "result.getCollectedExtraLives() is empty",
+                "the gem is removed from its cell",
+                "player is moved to newPosition"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player slides and collects an ExtraLife then stops on a StopCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(DOWN)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "result.getCollectedExtraLives() contains the extra life position",
+                "result.getCollectedGems() is empty",
+                "the extra life entity is removed from its cell",
+                "result.getNewPosition() equals the StopCell position",
+                "player is moved to the StopCell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player hits a Mine during the slide",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Dead result",
+              "checks": [
+                "result is a Dead instance",
+                "result.getNewPosition() equals the player original position",
+                "result.getOrigPosition() equals the player original position",
+                "result.getMinePosition() equals the mine position",
+                "gem passed before the mine remains on the board",
+                "player remains at the original cell"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

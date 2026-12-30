@@ -1,0 +1,57 @@
+{
+  "scenario": "09_game_state_all_player_positions",
+  "title": "GameState returns all current Player positions or an empty list",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n#######\\n#A.B..#\\n#a.b..#\\n#@.@..#\\n#######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the board contains two Player entities",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getAllPlayerPositions()",
+              "return": "positions",
+              "checks": [
+                "returned EList has size 2",
+                "returned EList contains position(1, 1) and position(3, 1)",
+                "returned EList does not contain any Box position",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the board contains no Player entities",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "emptyState"},
+            {"type": "step", "target": "GameState", "call": "emptyState.setEntities(new HashMap<Position, Entity>())"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "emptyState.getAllPlayerPositions()",
+              "return": "positions",
+              "checks": [
+                "returned EList is not null and is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

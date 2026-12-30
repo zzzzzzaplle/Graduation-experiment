@@ -1,0 +1,71 @@
+{
+  "scenario": "08_game_state_player_position_lookup",
+  "title": "GameState finds a Player position by identifier or returns null",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n#######\\n#A.B..#\\n#a.b..#\\n#@.@..#\\n#######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "id 0 matches Player A on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getPlayerPositionById(0)",
+              "return": "position",
+              "checks": [
+                "returned Position is not null",
+                "returned Position equals position(1, 1)",
+                "state.getEntity(returned Position) is a Player with getId() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "id 1 matches Player B on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getPlayerPositionById(1)",
+              "return": "position",
+              "checks": [
+                "returned Position is not null",
+                "returned Position equals position(3, 1)",
+                "state.getEntity(returned Position) is a Player with getId() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "id 5 does not match any Player on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getPlayerPositionById(5)",
+              "return": "position",
+              "checks": [
+                "returned Position is null",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

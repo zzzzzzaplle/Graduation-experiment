@@ -1,0 +1,61 @@
+{
+  "scenario": "07_game_board_row_col_cells",
+  "title": "GameBoard row, column, and cell accessors",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "Cell", "Position"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getRow(1)",
+      "return": "EList<Cell> of length 3",
+      "checks": [
+        "returned list contains the three Cells in row 1 ordered by increasing column",
+        "board remains unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCol(2)",
+      "return": "EList<Cell> of length 3",
+      "checks": [
+        "returned list contains the three Cells in column 2 ordered by increasing row",
+        "board remains unchanged"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "querying an interior cell by row and column",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getCell1(1, 1)",
+              "return": "Cell at row 1 column 1",
+              "checks": [
+                "returned Cell is the one stored at row 1 column 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "querying a boundary cell by Position",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getCell2(position)",
+              "return": "Cell at row 0 column 0",
+              "checks": [
+                "returned Cell is the one stored at the supplied Position row 0 column 0"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

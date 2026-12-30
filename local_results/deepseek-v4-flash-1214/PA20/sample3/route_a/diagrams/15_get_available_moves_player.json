@@ -1,0 +1,42 @@
+{
+  "scenario": "15_get_available_moves_player",
+  "title": "getAvailableMoves aggregates moves of all pieces owned by a player",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "getAvailableMoves(player)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "player owns pieces with at least one legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "non-empty EList<Move>",
+              "checks": [
+                "returned list contains the union of legal moves of all pieces owned by player",
+                "every returned move originates from a square occupied by a piece owned by player",
+                "no move belonging solely to the opponent is included"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player owns no pieces or none of the owned pieces has a legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty EList<Move>",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

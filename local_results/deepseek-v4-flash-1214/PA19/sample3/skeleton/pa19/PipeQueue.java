@@ -126,13 +126,13 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the front pipe of the queue without removing it, or null if the queue is empty.
+   * Summary: Returns the front pipe without removing it from the queue.
    * Related Features: pipeQueue
    * Related Classes: Pipe
-   * Input: None.
-   * Output: Pipe - the front pipe, or null if the queue is empty.
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the front pipe (or null) is returned.
+   * Input: None
+   * Output: The front Pipe, or null if the queue is empty.
+   * Pre-condition: The PipeQueue is initialized.
+   * Post-condition: The queue contents and order are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -150,13 +150,13 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Removes the front pipe from the queue and automatically refills the queue up to its maximum length with random pipe shapes.
-   * Related Features: pipeQueue, maxGenLength
+   * Summary: Removes the front pipe from the queue and refills the queue up to its configured maximum length.
+   * Related Features: pipeQueue, maxGenLength, generateNewPipe()
    * Related Classes: Pipe
-   * Input: None.
-   * Output: None (void).
-   * Pre-condition: None (empty queue is handled gracefully).
-   * Post-condition: The front pipe is removed (if present) and the queue is refilled to maxGenLength with newly generated pipes.
+   * Input: None
+   * Output: None.
+   * Pre-condition: The PipeQueue is initialized with a non-negative maxGenLength.
+   * Post-condition: The former front pipe, if any, has been removed and the queue has been replenished with random unfilled pipes until its size reaches maxGenLength or the existing size already exceeds it.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -174,13 +174,13 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Restores a previously consumed pipe back to the front of the queue.
+   * Summary: Restores an undone pipe to the front of the queue.
    * Related Features: pipeQueue
    * Related Classes: Pipe
-   * Input: pipe - Pipe, the pipe to restore to the front of the queue; must not be null.
-   * Output: None (void).
-   * Pre-condition: pipe is not null.
-   * Post-condition: pipe is inserted at index 0 (front) of the queue; the queue size increased by one.
+   * Input: pipe: Pipe - the pipe removed from the board by an undo operation, or null.
+   * Output: None.
+   * Pre-condition: The PipeQueue is initialized; pipe is normally the non-null restored pipe.
+   * Post-condition: If pipe is null, pipeQueue is unchanged. Otherwise, pipe is the first element of pipeQueue and the queue size increases by one; no other queue element is reordered.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -198,13 +198,13 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Generates a new random pipe with a random shape and unfilled state.
-   * Related Features: None (does not depend on existing queue state).
+   * Summary: Creates a new unfilled pipe with a random supported shape.
+   * Related Features: None
    * Related Classes: Pipe, PipeShape
-   * Input: None.
-   * Output: Pipe - a newly created unfilled pipe with a randomly selected shape.
-   * Pre-condition: None.
-   * Post-condition: A new Pipe instance is returned; queue state is unchanged.
+   * Input: None
+   * Output: A newly constructed Pipe with a random valid PipeShape and filled state false.
+   * Pre-condition: A random source is available and PipeShape defines the supported shapes.
+   * Post-condition: A new independent Pipe object is returned; the existing queue is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

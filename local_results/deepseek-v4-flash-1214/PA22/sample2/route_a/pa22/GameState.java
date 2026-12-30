@@ -20,7 +20,9 @@ import org.eclipse.emf.ecore.impl.ENotificationImpl;
 import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
 
 import org.eclipse.emf.ecore.util.EObjectResolvingEList;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.eclipse.emf.common.util.BasicEList;
 
 /**
@@ -402,28 +404,27 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Applies one atomic entity move and records its transition.
-   * Algorithm:
-   *   1. Let movingEntity = entities[from].
-   *   2. Let emptyEntity = entities[to], which is an Empty entity.
-   *   3. Set entities[to] = movingEntity and entities[from] = emptyEntity (effectively swapping the moved entity with Empty).
-   *   4. Record currentTransition.add(from, to).
+   * Summary: Moves an entity from one cell to an empty cell and records the transition.
+   * Algorithm: Read the movable entity at from. Place it at to, replacing the Empty entity there. Replace from with an Empty entity so the cell remains part of the board. Add the mapping from -> to to currentTransition. Do not create a checkpoint.
    * Related Features: entities, currentTransition
-   * Related Classes: Position, Entity, Empty, GameStateTransition
-   * Input: from — non-null in-bounds Position containing a Player or Box; to — non-null in-bounds Position containing Empty.
-   * Output: None (void).
-   * Pre-condition: Board dimensions and entities are initialized; from and to are distinct, in bounds, from contains a movable entity, and to contains Empty.
-   * Post-condition: The moving entity is at to, from contains Empty, all other cells are unchanged, and from -> to is recorded in currentTransition; no checkpoint is created.
+   * Related Classes: Position, Entity, Empty, Player, Box, GameStateTransition
+   * Input: from: Position - source cell containing a movable Player or Box; to: Position - destination cell containing an Empty entity.
+   * Output: None.
+   * Pre-condition: GameState is initialized; from and to are non-null; from contains a movable entity; to contains an Empty entity and is distinct from from.
+   * Post-condition: The entity formerly at from is at to; from contains an Empty entity; the Empty entity formerly at to is replaced by the moved entity; all other entities are unchanged; currentTransition records the move; history and undoQuota are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void move(final Position from, final Position to)
   {
-    Entity movingEntity = getEntities().get(from);
-    Entity emptyEntity = getEntities().get(to);
-    getEntities().put(to, movingEntity);
-    getEntities().put(from, emptyEntity);
+    Entity entity = getEntity(from);
+    getEntities().put(to, entity);
+    getEntities().put(from, Pa22Factory.eINSTANCE.createEmpty());
+    if (getCurrentTransition() == null)
+    {
+      setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+    }
     getCurrentTransition().add(from, to);
   }
 
@@ -431,23 +432,30 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Records the currently accumulated move transition as an undo checkpoint.
-   * Algorithm:
-   *   1. Push currentTransition onto history.
-   *   2. Replace currentTransition with a new empty GameStateTransition.
-   * Related Features: history, currentTransition
+   * Summary: Records the accumulated move transition as an undo checkpoint.
+   * Algorithm: If currentTransition contains at least one recorded move, push currentTransition onto history. Replace currentTransition with a new empty GameStateTransition. No entity positions are changed.
+   * Related Features: currentTransition, history
    * Related Classes: GameStateTransition
    * Input: None.
-   * Output: None (void).
-   * Pre-condition: history and currentTransition are initialized and non-null.
-   * Post-condition: The former currentTransition is the newest entry in history; currentTransition is a new empty transition; existing history entries are preserved.
+   * Output: None.
+   * Pre-condition: GameState is initialized and currentTransition is non-null.
+   * Post-condition: The transition accumulated since the previous checkpoint is stored in history when non-empty; currentTransition is empty; entity positions and undoQuota are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void checkpoint()
   {
-    getHistory().push(getCurrentTransition());
+    if (getCurrentTransition() != null
+        && getCurrentTransition().getMoves() != null
+        && !getCurrentTransition().getMoves().isEmpty())
+    {
+      if (getHistory() == null)
+      {
+        setHistory(new Stack<GameStateTransition>());
+      }
+      getHistory().push(getCurrentTransition());
+    }
     setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
   }
 
@@ -455,22 +463,18 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Atomically reverts either the current uncheckpointed transition or, when no uncheckpointed transition exists, the most recent checkpoint transition.
+   * Summary: Reverts accumulated moves and the most recent checkpoint atomically.
    * Algorithm:
-   *   1. If undoQuota == 0, perform no change and return (Undo actions are rejected by processAction).
-   *   2. If currentTransition is non-empty, select currentTransition for reversal and mark that no checkpoint is being undone; do not modify history.
-   *   3. Otherwise, if history is non-empty, select the top checkpoint transition for reversal and mark that a checkpoint is being undone.
-   *   4. Otherwise, perform no change and return.
-   *   5. Build the reversal of the selected transition.
-   *   6. Apply the reversal atomically: snapshot all affected final-position entities, clear affected destination cells to Empty, then restore each moved entity to its original source position. No intermediate state is externally visible.
-   *   7. Replace currentTransition with a new empty GameStateTransition.
-   *   8. If a checkpoint was selected, remove it from history and, when undoQuota is a positive finite value, decrement it by 1. If undoQuota == -1, leave it unchanged. If only currentTransition was reverted, history and undoQuota are unchanged.
-   * Related Features: entities, history, currentTransition, undoQuota
+   *   1. If undoQuota == 0, perform no action.
+   *   2. If currentTransition contains moves, apply their inverses in reverse chronological order to entities and replace currentTransition with an empty transition.
+   *   3. If history is non-empty, pop its most recent GameStateTransition, apply its inverse moves in reverse chronological order to entities, set currentTransition to an empty transition, and mark that a checkpoint was undone.
+   *   4. If a checkpoint was undone and undoQuota is finite and positive, decrement undoQuota by 1. Leave an unlimited quota (-1) unchanged.
+   * Related Features: entities, currentTransition, history, undoQuota
    * Related Classes: GameStateTransition, Position, Entity, Empty
    * Input: None.
-   * Output: None (void).
-   * Pre-condition: entities, history, currentTransition, and undoQuota are initialized; undoQuota is -1, 0, or a positive integer.
-   * Post-condition: If undoQuota == 0 or neither currentTransition nor history contains a transition, the state is unchanged. Otherwise, the selected transition is reverted so all affected entities occupy their pre-transition positions and currentTransition is empty. History loses one entry and a finite positive quota is decremented only when a checkpoint was actually undone; undoing only the current uncheckpointed transition leaves history and quota unchanged, and unlimited quota remains -1.
+   * Output: None.
+   * Pre-condition: GameState is initialized; undoQuota is not 0. The transition and history data are internally consistent with the current entity positions.
+   * Post-condition: All affected entities are restored to the positions preceding the reverted transition(s); currentTransition is empty; if and only if a checkpoint was popped, a finite positive undoQuota is reduced by one; unlimited quota and quota with no checkpoint remain unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -482,52 +486,46 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
       return;
     }
 
-    GameStateTransition transitionToReverse = null;
-    boolean undoingCheckpoint = false;
+    boolean checkpointUndone = false;
 
     if (getCurrentTransition() != null
         && getCurrentTransition().getMoves() != null
         && !getCurrentTransition().getMoves().isEmpty())
     {
-      transitionToReverse = getCurrentTransition();
+      revert(getCurrentTransition());
+      setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
     }
-    else if (getHistory() != null && !getHistory().isEmpty())
+
+    if (getHistory() != null && !getHistory().isEmpty())
     {
-      transitionToReverse = getHistory().peek();
-      undoingCheckpoint = true;
+      GameStateTransition transition = getHistory().pop();
+      revert(transition);
+      setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
+      checkpointUndone = true;
     }
-    else
+
+    if (checkpointUndone && getUndoQuota() > 0)
+    {
+      setUndoQuota(getUndoQuota() - 1);
+    }
+  }
+
+  private void revert(final GameStateTransition transition)
+  {
+    if (transition == null || transition.getMoves() == null || transition.getMoves().isEmpty())
     {
       return;
     }
-
-    GameStateTransition reversedTransition = transitionToReverse.reverse();
-    Map<Position, Entity> finalEntities = new HashMap<Position, Entity>();
-
-    for (Map.Entry<Position, Position> entry : reversedTransition.getMoves().entrySet())
+    List<Map.Entry<Position, Position>> moves =
+        new ArrayList<Map.Entry<Position, Position>>(transition.getMoves().entrySet());
+    Collections.reverse(moves);
+    for (Map.Entry<Position, Position> move : moves)
     {
-      finalEntities.put(entry.getKey(), getEntity(entry.getKey()));
-    }
-
-    for (Position finalPosition : reversedTransition.getMoves().keySet())
-    {
-      getEntities().put(finalPosition, Pa22Factory.eINSTANCE.createEmpty());
-    }
-
-    for (Map.Entry<Position, Position> entry : reversedTransition.getMoves().entrySet())
-    {
-      getEntities().put(entry.getValue(), finalEntities.get(entry.getKey()));
-    }
-
-    setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition());
-
-    if (undoingCheckpoint)
-    {
-      getHistory().pop();
-      if (getUndoQuota() > 0)
-      {
-        setUndoQuota(getUndoQuota() - 1);
-      }
+      Position from = move.getKey();
+      Position to = move.getValue();
+      Entity entity = getEntities().get(to);
+      getEntities().put(from, entity);
+      getEntities().put(to, Pa22Factory.eINSTANCE.createEmpty());
     }
   }
 
@@ -535,17 +533,14 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether every destination is currently occupied by a Box.
-   * Algorithm:
-   *   1. For each Position in destinations, obtain getEntity(position).
-   *   2. If any destination entity is not a Box, return false.
-   *   3. If all destinations contain Box entities, return true. An empty destinations list is vacuously winning.
-   * Related Features: destinations, getEntity
+   * Summary: Determines whether all destinations are currently occupied by boxes.
+   * Algorithm: For every Position in destinations, obtain the entity at that position. If any destination does not contain a Box, return false. If all destinations contain Boxes, return true. With an empty destination list the condition is vacuously true.
+   * Related Features: destinations, entities
    * Related Classes: Position, Box, Entity
    * Input: None.
-   * Output: boolean — true iff every destination position currently contains a Box; false otherwise.
-   * Pre-condition: destinations and entities are initialized.
-   * Post-condition: No state is modified.
+   * Output: boolean - true exactly when every destination position currently contains a Box; false otherwise.
+   * Pre-condition: GameState is initialized and destinations is non-null.
+   * Post-condition: No state is modified; the returned value reflects the current board configuration.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -555,8 +550,7 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
   {
     for (Position destination : getDestinations())
     {
-      Entity entity = getEntity(destination);
-      if (!(entity instanceof Box))
+      if (!(getEntity(destination) instanceof Box))
       {
         return false;
       }
@@ -568,35 +562,26 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Finds the current position of the player with a given ID.
-   * Algorithm:
-   *   1. Traverse the board in row-major order.
-   *   2. If an Entity is a Player whose id equals the requested id, return its Position.
-   *   3. If no matching player exists, return null.
-   * Related Features: entities, boardHeight, boardWidth
+   * Summary: Finds the board position of the Player with a given identifier.
+   * Algorithm: Iterate over entities and return the Position of a Player whose id equals the requested id. If none is found, return null. Valid maps contain at most one Player per ID.
+   * Related Features: entities
    * Related Classes: Player, Position, Entity
-   * Input: id — integer player identifier, normally in the range 0..25; any other value is allowed and simply yields null if absent.
-   * Output: Position — the position of the matching Player, or null if no such player exists.
-   * Pre-condition: entities, boardHeight, and boardWidth are initialized.
-   * Post-condition: No state is modified.
+   * Input: id: int - player identifier, normally in the range 0..25.
+   * Output: Position - the matching Player position, or null if no matching Player exists.
+   * Pre-condition: GameState is initialized; id is an integer player identifier.
+   * Post-condition: No state is modified; the returned Position, when non-null, contains a Player with the requested id.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Position getPlayerPositionById(final int id)
   {
-    for (int y = 0; y < getBoardHeight(); y++)
+    for (Map.Entry<Position, Entity> entry : getEntities().entrySet())
     {
-      for (int x = 0; x < getBoardWidth(); x++)
+      Entity entity = entry.getValue();
+      if (entity instanceof Player && ((Player) entity).getId() == id)
       {
-        Position position = Pa22Factory.eINSTANCE.createPosition();
-        position.setX(x);
-        position.setY(y);
-        Entity entity = getEntity(position);
-        if (entity instanceof Player && ((Player) entity).getId() == id)
-        {
-          return position;
-        }
+        return entry.getKey();
       }
     }
     return null;
@@ -606,18 +591,14 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the current positions of all players on the board.
-   * Algorithm:
-   *   1. Create an empty list of positions.
-   *   2. Traverse the board in row-major order (y from 0 to boardHeight - 1, x from 0 to boardWidth - 1).
-   *   3. For each cell whose Entity is a Player, append its Position to the list.
-   *   4. Return the list.
-   * Related Features: entities, boardHeight, boardWidth
-   * Related Classes: Player, Position, Entity
+   * Summary: Returns the positions of all Player entities currently on the board.
+   * Algorithm: Iterate over all positions/entities in entities. For each entity that is a Player, append its Position to the result list. Return the list.
+   * Related Features: entities
+   * Related Classes: Position, Player, Entity
    * Input: None.
-   * Output: List<Position> — positions currently occupied by Player entities, in row-major order; empty if no players exist.
-   * Pre-condition: entities, boardHeight, and boardWidth are initialized.
-   * Post-condition: The returned positions correspond exactly to current Player entities and the state is unchanged.
+   * Output: List<Position> - positions occupied by Player entities; empty if no Player exists. Order is unspecified.
+   * Pre-condition: GameState is initialized and entities is non-null.
+   * Post-condition: No state is modified; the returned list contains every current Player position.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -625,49 +606,35 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    */
   public EList<Position> getAllPlayerPositions()
   {
-    EList<Position> playerPositions = new BasicEList<Position>();
-    for (int y = 0; y < getBoardHeight(); y++)
+    EList<Position> result = new BasicEList<Position>();
+    for (Map.Entry<Position, Entity> entry : getEntities().entrySet())
     {
-      for (int x = 0; x < getBoardWidth(); x++)
+      if (entry.getValue() instanceof Player)
       {
-        Position position = Pa22Factory.eINSTANCE.createPosition();
-        position.setX(x);
-        position.setY(y);
-        if (getEntity(position) instanceof Player)
-        {
-          playerPositions.add(position);
-        }
+        result.add(entry.getKey());
       }
     }
-    return playerPositions;
+    return result;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Retrieves the entity at a board position.
-   * Algorithm:
-   *   1. If position is outside the board bounds, return null.
-   *   2. Otherwise return entities[position], which may itself be null for an absent cell.
-   * Related Features: entities, boardHeight, boardWidth
+   * Summary: Retrieves the entity at a specified board position.
+   * Algorithm: Look up position in entities and return the associated Entity, or null when the position is absent/outside the populated grid.
+   * Related Features: entities
    * Related Classes: Position, Entity
-   * Input: position — non-null Position with zero-based integer coordinates.
-   * Output: Entity — the entity at the position (Wall, Empty, Player, or Box), or null if the cell is absent or outside the board.
-   * Pre-condition: position is non-null and board dimensions/entities are initialized.
-   * Post-condition: No state is modified.
+   * Input: position: Position - non-null board coordinate.
+   * Output: Entity - the entity at position, or null if no entity is present there.
+   * Pre-condition: GameState and entities are initialized; position is non-null.
+   * Post-condition: No state is modified; the returned reference is the current entity at position or null.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Entity getEntity(final Position position)
   {
-    if (position == null
-        || position.getX() < 0 || position.getX() >= getBoardWidth()
-        || position.getY() < 0 || position.getY() >= getBoardHeight())
-    {
-      return null;
-    }
     return getEntities().get(position);
   }
 

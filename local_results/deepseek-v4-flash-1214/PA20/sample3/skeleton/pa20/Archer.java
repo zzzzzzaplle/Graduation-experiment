@@ -56,13 +56,13 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes all legal moves for this Archer piece from the given source square.
-   * Related Features: Piece.player, Archer.getLabel()
-   * Related Classes: Game, Place, Move, ArcherMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule, NilMoveRule, FirstNMovesProtectionRule
-   * Input: game - the current Game instance (non-null); source - the Place from which the Archer moves (non-null, must be within board bounds and contain this Archer).
-   * Output: List<Move> - all legal moves for this Archer; may be empty.
-   * Pre-condition: source is within the board and board[source.x][source.y] is this Archer; game is not null.
-   * Post-condition: Every returned Move satisfies all global rules and ArcherMoveRule; no illegal move is included; the list is non-null.
+   * Summary: Returns all legal moves for this Archer from the specified source square, considering all global move rules and Archer-specific movement rules. Returns an empty list if the source is invalid or does not contain this Archer.
+   * Related Features: None
+   * Related Classes: Game, Place, Move, Piece, Configuration, ArcherMoveRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule
+   * Input: game: Game, non-null and initialized; source: Place to inspect, which may be null, outside the board, or not contain this Archer.
+   * Output: List<Move> containing every legal Archer move from source; empty if source is invalid or no legal move exists. Order is unspecified and no duplicate moves are produced.
+   * Pre-condition: game is non-null and initialized.
+   * Post-condition: If source is invalid or does not contain this Archer, the returned list is empty. Otherwise, the returned list contains exactly those moves from source that satisfy all global rules and Archer-specific rules. The board and game state are not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

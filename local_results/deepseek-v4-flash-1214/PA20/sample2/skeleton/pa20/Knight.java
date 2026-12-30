@@ -56,13 +56,13 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all legal moves available to this Knight from the specified source square, considering all global rules and Knight-specific movement and blocking rules only.
-   * Related Features: None
-   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
-   * Input: game: Game — the current game, non-null; source: Place — the Knight's square, containing this Knight.
-   * Output: List<Move> — all legal moves for this Knight from source; empty if none exist.
-   * Pre-condition: game is initialized; source is within the board and contains this Knight.
-   * Post-condition: The returned list contains exactly the candidate moves satisfying all global rules and both Knight-specific rules; the game state is not modified.
+   * 1. Summary: Computes all currently legal moves for this Knight from the specified source square.
+   * 3. Related Features: player (inherited from Piece).
+   * 4. Related Classes: Game, Place, Move, Piece, Player, Configuration, KnightMoveRule, KnightBlockRule, FirstNMovesProtectionRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule
+   * 5. Input: game: Game, the current game state; source: Place with zero-based coordinates. source may be outside [0, size-1], in which case the result is empty.
+   * 6. Output: List<Move>, containing all and only the legal Knight moves from source; empty if none exists or source is invalid.
+   * 7. Pre-condition: game and source are non-null; the board is initialized. source need not be within the board or contain this Knight; invalid source yields an empty list.
+   * 8. Post-condition: No game state is modified. The returned list contains every legal Knight move from source and no illegal move. Every returned Move has source and destination within the board, has different source and destination, is L-shaped, has an unblocked leg square, targets no friendly piece, and does not capture while protection is active. If source is invalid or no legal move exists, the returned list is empty.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

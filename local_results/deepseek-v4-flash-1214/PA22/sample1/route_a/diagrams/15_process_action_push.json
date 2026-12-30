@@ -1,0 +1,64 @@
+{
+  "scenario": "15_process_action_push",
+  "title": "AbstractSokobanGame.processAction handles valid and blocked box pushes",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "Move", "Right", "Box", "ActionResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "initiating player is adjacent to its own Box and the cell behind the Box is Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "returned ActionResult.action is the input move action",
+                "Box moved to the cell behind its previous position",
+                "Player moved into the Box's previous position",
+                "history gained exactly one checkpoint",
+                "currentTransition contains no recorded moves"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "cell behind the adjacent own Box is a Wall or occupied by another entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "Player and Box positions are unchanged",
+                "history and currentTransition are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "adjacent Box belongs to a different player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "Player and Box positions are unchanged",
+                "history and currentTransition are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

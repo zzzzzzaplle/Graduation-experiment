@@ -105,13 +105,13 @@ public class TerminalInputEngine extends InputEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reads and translates one terminal command into a game Action.
+   * Summary: Reads one terminal command and converts it to the corresponding game Action.
    * Related Features: terminalScanner
    * Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
-   * Input: None directly; consumes the next command string from terminalScanner.
-   * Output: Action — a concrete Up/Down/Left/Right/Undo/Exit/InvalidInput with initiator 0, 1, or -1 as defined above.
-   * Pre-condition: terminalScanner is non-null and has a next command available.
-   * Post-condition: The command is consumed from terminalScanner and exactly one corresponding Action is returned; no game state is modified.
+   * Input: None directly; reads one command token from terminalScanner. Commands are case-insensitive.
+   * Output: Action - the corresponding Up/Down/Left/Right/Undo/Exit action, or InvalidInput for unrecognized input.
+   * Pre-condition: terminalScanner is non-null and has a command token available.
+   * Post-condition: One token has been consumed; the returned Action has the correct initiator (0 or 1 for player commands, -1 for Exit/InvalidInput), and InvalidInput carries the shared invalid-input message.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

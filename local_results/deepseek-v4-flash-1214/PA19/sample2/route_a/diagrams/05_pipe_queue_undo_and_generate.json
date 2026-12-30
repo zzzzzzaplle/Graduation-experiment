@@ -1,0 +1,40 @@
+{
+  "scenario": "05_pipe_queue_undo_and_generate",
+  "title": "Generate a new pipe and restore it to the front of the queue",
+  "actor": "TestClient",
+  "participants": ["PipeQueue", "Pipe"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "generateNewPipe()",
+      "return": "a non-null unfilled pipe",
+      "checks": [
+        "the returned pipe is not null",
+        "the returned pipe isFilled() is false",
+        "the returned pipe shape is one of the supported PipeShape values",
+        "the queue contents and size are unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "undo(generatedPipe)",
+      "checks": [
+        "generatedPipe is the first element of getPipeQueue()",
+        "the queue size increased by one",
+        "existing elements preserve their relative order",
+        "no automatic generation occurs when undoing"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "peek()",
+      "return": "generatedPipe",
+      "checks": [
+        "the returned pipe is the first element of getPipeQueue()"
+      ]
+    }
+  ]
+}

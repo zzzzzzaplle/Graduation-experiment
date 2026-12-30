@@ -144,14 +144,15 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Add a MoveResult to the top of the move stack.
-   * Algorithm: Append move to moves.
-   * Related Features: moves.
-   * Related Classes: MoveResult.
-   * Input: move: a non-null MoveResult. GameController supplies only Alive results.
+   * Summary: Adds an Alive MoveResult to the top of the MoveStack.
+   * Algorithm:
+   *   1. Append move to the end of moves.
+   * Related Features: moves
+   * Related Classes: MoveResult, Alive
+   * Input: move: MoveResult, non-null, and must be an Alive result. Dead and Invalid results are not valid inputs and shall not be pushed.
    * Output: None.
-   * Pre-condition: The MoveStack is initialized and move is non-null.
-   * Post-condition: moves size increases by one; move is the new top element; popCount is unchanged.
+   * Pre-condition: move is non-null and is an Alive result.
+   * Post-condition: The stack size increases by one and move becomes the top element; popCount is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -165,38 +166,41 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Remove and return the most recently pushed MoveResult and record an undo pop.
-   * Algorithm: Remove the last element from moves, increment popCount by one, and return the removed MoveResult.
-   * Related Features: moves, popCount.
-   * Related Classes: MoveResult.
+   * Summary: Removes and returns the most recently pushed MoveResult and counts the undo operation.
+   * Algorithm:
+   *   1. Remove the last element of moves.
+   *   2. Increment popCount by one.
+   *   3. Return the removed MoveResult.
+   * Related Features: moves, popCount
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: The removed top MoveResult, non-null.
-   * Pre-condition: The MoveStack is not empty.
-   * Post-condition: Stack size decreases by one; popCount equals its previous value plus one; the removed MoveResult is returned and is no longer in the stack.
+   * Output: The removed MoveResult.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: The stack size decreases by one; popCount increases by one; the returned value was the previous top element.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public MoveResult pop()
   {
-    EList<MoveResult> moves = getMoves();
-    MoveResult removed = moves.remove(moves.size() - 1);
+    MoveResult result = getMoves().remove(getMoves().size() - 1);
     setPopCount(getPopCount() + 1);
-    return removed;
+    return result;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the most recently pushed MoveResult without removing it.
-   * Algorithm: Return moves.get(moves.size() - 1).
-   * Related Features: moves.
-   * Related Classes: MoveResult.
+   * Summary: Returns the most recently pushed MoveResult without removing it.
+   * Algorithm:
+   *   1. Return the last element of moves.
+   * Related Features: moves
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: The top MoveResult, non-null.
-   * Pre-condition: The MoveStack is not empty.
-   * Post-condition: The returned value is the current top element; stack size and popCount are unchanged.
+   * Output: The MoveResult at the top of the stack.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: The stack contents and popCount are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -210,14 +214,15 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Report whether the move stack contains no moves.
-   * Algorithm: Return moves.size() == 0.
-   * Related Features: moves.
-   * Related Classes: None.
+   * Summary: Tests whether the MoveStack contains no moves.
+   * Algorithm:
+   *   1. Return moves.isEmpty().
+   * Related Features: moves
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: boolean: true if the stack is empty, otherwise false.
-   * Pre-condition: The MoveStack is initialized.
-   * Post-condition: The stack contents and popCount are unchanged.
+   * Output: boolean: true if the stack contains no MoveResult, false otherwise.
+   * Pre-condition: moves is initialized.
+   * Post-condition: The MoveStack is unchanged.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -225,7 +230,7 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    */
   public boolean isEmpty()
   {
-    return getMoves().size() == 0;
+    return getMoves().isEmpty();
   }
 
   /**

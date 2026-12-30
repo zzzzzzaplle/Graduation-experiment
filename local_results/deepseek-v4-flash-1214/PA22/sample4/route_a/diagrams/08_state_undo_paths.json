@@ -1,0 +1,81 @@
+{
+  "scenario": "08_state_undo_paths",
+  "title": "GameState undo behavior for uncheckpointed moves, checkpoints, quotas, and empty history",
+  "actor": "TestClient",
+  "participants": ["GameState", "GameStateTransition"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "currentTransition contains uncheckpointed moves",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "return": "void",
+              "checks": [
+                "board entities are restored to their positions before the uncheckpointed moves",
+                "currentTransition is empty",
+                "history is unchanged",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentTransition is empty, history has a checkpoint, and undoQuota is finite and positive",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "return": "void",
+              "checks": [
+                "board entities are restored to their positions before the checkpointed transition",
+                "history size decreased by one",
+                "currentTransition is empty",
+                "undoQuota is one less than before the undo"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentTransition is empty, history has a checkpoint, and undoQuota is -1 (unlimited)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "return": "void",
+              "checks": [
+                "board entities are restored to their positions before the checkpointed transition",
+                "history size decreased by one",
+                "currentTransition is empty",
+                "undoQuota remains -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentTransition is empty and history is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "return": "void",
+              "checks": [
+                "all board entity positions are unchanged",
+                "currentTransition remains empty",
+                "history remains empty",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

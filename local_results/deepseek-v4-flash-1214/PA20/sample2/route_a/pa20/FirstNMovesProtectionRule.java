@@ -104,49 +104,53 @@ public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container impl
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Disallow captures while the protection phase is active.
-   * Algorithm:
-   *   1. If game.numMoves >= numProtectedMoves, protection is inactive; return true.
-   *   2. Otherwise protection is active. Obtain sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).
-   *   3. If destinationPiece is null, return true.
-   *   4. Return true if destinationPiece belongs to the same player as sourcePiece; otherwise return false because the move would capture an opponent piece.
-   * Related Features: numProtectedMoves
-   * Related Classes: Game, Move, Place, Piece, Player
-   * Input: game: Game — current game; move: Move — candidate move.
-   * Output: boolean — true if the move is not a capture during an active protection phase; false if it is a prohibited capture.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece; numProtectedMoves is initialized from the configuration.
-   * Post-condition: Returns false exactly when game.numMoves < numProtectedMoves and the destination contains an opponent piece; otherwise returns true. Friendly-destination rejection remains the responsibility of VacantRule.
+   * 1. Summary: Rejects moves that would capture an opponent piece while the configured opening protection phase is active; boundary and friendly-destination checks are handled by other rules.
+   * 2. Algorithm:
+   *    - Protection is active exactly when game.numMoves < numProtectedMoves.
+   *    - If protection is not active, return true.
+   *    - Obtain the moving piece at move.source and the piece at move.destination.
+   *    - If either square is outside the board or contains no piece, return true; other rules handle such invalid moves.
+   *    - If the destination piece belongs to a different player than the moving piece, return false because the move would capture.
+   *    - Otherwise return true; friendly-destination rejection is handled elsewhere, such as by VacantRule.
+   * 3. Related Features: numProtectedMoves.
+   * 4. Related Classes: Game, Move, Place, Piece, Player
+   * 5. Input: game: Game whose numMoves is the number of already completed moves; move: Move being validated.
+   * 6. Output: boolean; false exactly when protection is active, both source and destination contain pieces, and the destination piece belongs to a different player than the source piece; otherwise true.
+   * 7. Pre-condition: game and move are non-null; numProtectedMoves is non-negative.
+   * 8. Post-condition: No game state is modified. The comparison uses the strict condition numMoves < numProtectedMoves.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    // Step 1: protection phase already over -> no restriction
     if (game.getNumMoves() >= getNumProtectedMoves())
     {
       return true;
     }
 
-    // Step 2: protection phase is active; inspect source and destination pieces
-    Piece sourcePiece = game.getPiece(move.getSource());
-    Piece destinationPiece = game.getPiece(move.getDestination());
-
-    // Step 3: empty destination -> the move is not a capture
-    if (destinationPiece == null)
+    Place source = move.getSource();
+    Place destination = move.getDestination();
+    if (source == null || destination == null)
     {
       return true;
     }
 
-    // Step 4: friendly destination is not a capture (VacantRule handles rejection)
-    if (sourcePiece != null && destinationPiece.getPlayer() != null
-      && destinationPiece.getPlayer().equal(sourcePiece.getPlayer()))
+    Piece sourcePiece = game.getPiece(source);
+    Piece destinationPiece = game.getPiece(destination);
+    if (sourcePiece == null || destinationPiece == null)
     {
       return true;
     }
 
-    // Destination holds an opponent piece while protection is active -> prohibited capture
-    return false;
+    Player sourcePlayer = sourcePiece.getPlayer();
+    Player destinationPlayer = destinationPiece.getPlayer();
+    if (sourcePlayer != null && !sourcePlayer.equal(destinationPlayer))
+    {
+      return false;
+    }
+
+    return true;
   }
 
   /**

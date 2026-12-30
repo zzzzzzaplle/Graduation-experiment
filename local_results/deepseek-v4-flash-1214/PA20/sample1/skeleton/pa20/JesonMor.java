@@ -44,13 +44,13 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Runs the main game loop: alternates turns, checks deadlock, prompts for moves, executes them, evaluates winners, until a winner is determined.
-   * Related Features: currentPlayer, configuration.players, numMoves.
-   * Related Classes: Game, Player, Move, Piece, Configuration
-   * Input: None.
-   * Output: Player - the winning Player.
-   * Pre-condition: configuration is valid; game initialized with board and players.
-   * Post-condition: Game terminates with a winner returned; board reflects all executed moves.
+   * Summary: Runs the complete turn-based game loop, including deadlock detection, input selection, move execution, move counting, score updating, display refresh, post-move winner evaluation and turn switching, and returns the final winner.
+   * Related Features: board, numMoves, configuration, currentPlayer, getAvailableMoves(...), movePiece(...), updateScore(...), refreshOutput(), getWinner(...), getPiece(...)
+   * Related Classes: Configuration, Player, Piece, Move, Place
+   * Input: None beyond the initialized game state.
+   * Output: Player who wins the game by a post-move win condition or by deadlock scoring.
+   * Pre-condition: The game was constructed from a valid Configuration; the board contains the initial pieces; currentPlayer is the first configured player; numMoves is 0; player scores are initialized.
+   * Post-condition: The operation terminates when a winner is determined and returns that Player. Deadlock is checked even during protection; on a score tie in deadlock, currentPlayer wins. Every executed move increments numMoves, adds its Manhattan distance to the mover's score, refreshes output, and is followed by getWinner evaluation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -68,13 +68,13 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines the winner after a move, considering protection phase, central-square Knight departure, and opponent elimination.
-   * Related Features: numMoves, configuration.numMovesProtection, board.
-   * Related Classes: Game, Player, Piece, Knight, Move, Place, Configuration
-   * Input: lastPlayer - the player who just moved; lastPiece - the piece that moved; lastMove - the executed Move.
-   * Output: Player - the winning Player, or null if no win condition is met.
-   * Pre-condition: lastMove has been executed on the board; lastPlayer is the mover.
-   * Post-condition: Returns a winner only when protection is inactive and a win condition holds; otherwise null.
+   * Summary: Evaluates the post-move win conditions after a move has been executed and counted, unless the protection phase is still active.
+   * Related Features: numMoves, configuration, board, getCentralPlace(), getPiece(...)
+   * Related Classes: Configuration, Player, Piece, Knight, Move, Place
+   * Input: lastPlayer: Player who made the last move; lastPiece: the Piece that moved; lastMove: the executed Move. numMoves must already have been incremented for lastMove.
+   * Output: Player representing the winner (always lastPlayer when a win is found), or null if no post-move win condition is met.
+   * Pre-condition: The game is initialized; lastPlayer, lastPiece and lastMove are non-null; lastMove has been applied to the board and counted in numMoves.
+   * Post-condition: No state is modified. The operation returns null while protection is active and otherwise returns lastPlayer exactly when a Knight has just moved off the central square or the opponent has no remaining pieces.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -92,13 +92,13 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Adds the Manhattan distance between source and destination of the move to the given player's score.
-   * Related Features: None directly (operates on player).
-   * Related Classes: Player, Move, Place
-   * Input: player - the Player whose score is updated; piece - the moved Piece (unused for distance); move - the executed Move.
+   * Summary: Adds the Manhattan distance of the executed move to the specified player's score.
+   * Related Features: None
+   * Related Classes: Player, Piece, Move, Place
+   * Input: player: Player whose score is updated; piece: the Piece that moved, which must belong to player; move: executed Move with valid source and destination Places.
    * Output: None (void).
-   * Pre-condition: player is non-null; move has valid source and destination.
-   * Post-condition: player.score increased by the Manhattan distance of the move.
+   * Pre-condition: player, piece and move are non-null; piece.player equals player; move source and destination are valid and distinct.
+   * Post-condition: player.score is increased by the non-negative Manhattan distance between source and destination; no other player's score or game state is changed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -116,13 +116,13 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Executes a move on the board: moves the piece from source to destination, clears the source square, increments numMoves, and updates the mover's score.
-   * Related Features: board, numMoves, currentPlayer.
-   * Related Classes: Game, Move, Piece, Place, Player
-   * Input: move - the Move to execute (source must contain a piece, destination must be legal).
+   * Summary: Applies a legal move to the board by moving the source piece to its destination and clearing the source square.
+   * Related Features: board
+   * Related Classes: Move, Place, Piece
+   * Input: move: executed Move whose source and destination are valid, distinct, in-board Places.
    * Output: None (void).
-   * Pre-condition: move is a legal move for currentPlayer; source contains a piece; destination does not contain a friendly piece.
-   * Post-condition: Piece relocated to destination; source cleared; numMoves incremented by 1; currentPlayer's score increased by Manhattan distance; output refreshed.
+   * Pre-condition: move is non-null; its source contains a piece; source and destination are within the board and are different. The move is assumed to have already been validated as legal.
+   * Post-condition: The source square is empty; the destination contains the moved piece, replacing any captured piece; all other squares are unchanged. numMoves, scores and output are not modified by this operation.
    * <!-- end-model-doc -->
    * @model moveRequired="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -141,13 +141,13 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Aggregates all legal moves for the given player from all pieces belonging to that player, without additional filtering.
-   * Related Features: board, configuration (for board size).
-   * Related Classes: Game, Piece, Player, Place, Move
-   * Input: player - the Player whose moves are requested.
-   * Output: List<Move> - all legal moves available to the player's pieces; empty list if none (deadlock).
-   * Pre-condition: player is non-null and is one of the game's players.
-   * Post-condition: Result contains exactly the union of each owned piece's getAvailableMoves; no extra filtering applied.
+   * Summary: Aggregates all legal moves of all pieces belonging to the specified player, without applying any additional filtering after aggregation.
+   * Related Features: board, configuration, getPiece(...)
+   * Related Classes: Player, Piece, Place, Move, Configuration
+   * Input: player: Player whose pieces are to be considered; must be one of the configured players.
+   * Output: List<Move> containing the union of all legal moves returned by that player's pieces; may be empty, never null.
+   * Pre-condition: The game is initialized; player is non-null and belongs to the game's configuration.
+   * Post-condition: No game state is modified. Every move in the result originates from a piece owned by player, and no move returned by those pieces is removed by this operation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

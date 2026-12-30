@@ -1,0 +1,43 @@
+{
+  "scenario": "12_gamestate_score",
+  "title": "GameState score computation with penalties",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "fresh game state with no moves, deaths, undos or collected gems",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getScore()",
+              "return": "12",
+              "checks": [
+                "returns 12 for a 3 by 4 board with no penalties",
+                "state remains unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "state has one collected gem, three moves, two undos and one death",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getScore()",
+              "return": "11",
+              "checks": [
+                "returns 12 plus 10 minus 3 minus 4 minus 4 equal to 11",
+                "state remains unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

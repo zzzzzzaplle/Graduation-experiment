@@ -97,7 +97,7 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- end-user-doc -->
    * @return the value of the '<em>Initial Value</em>' attribute.
    * @see edu.pa19.Pa19Package#getDelayBar_InitialValue()
-   * @model
+   * @model changeable="false"
    * @generated
    */
   public int getInitialValue()
@@ -106,12 +106,8 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
   }
 
   /**
-   * Sets the value of the '{@link edu.pa19.DelayBar#getInitialValue <em>Initial Value</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @param newInitialValue the new value of the '<em>Initial Value</em>' attribute.
-   * @see #getInitialValue()
-   * @generated
+   * Sets the initial value of the delay bar directly.
+   * @param newInitialValue the initial delay value.
    */
   public void setInitialValue(int newInitialValue)
   {
@@ -156,14 +152,14 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Decrements the delay bar by one per round.
-   * Algorithm: currentValue = currentValue - 1.
-   * Related Features: currentValue.
-   * Related Classes: None
-   * Input: None
-   * Output: None
-   * Pre-condition: None
-   * Post-condition: currentValue is decreased by 1 (may become negative).
+   * 1. Summary: Advances the delay bar by one round.
+   * 2. Algorithm: Decrement currentValue by one. Values below zero are allowed so that distance can subsequently increase.
+   * 3. Related Features: currentValue.
+   * 4. Related Classes: None
+   * 5. Input: None.
+   * 6. Output: None.
+   * 7. Pre-condition: The DelayBar is initialized.
+   * 8. Post-condition: currentValue equals its previous value minus one; no other state changes.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -177,25 +173,21 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the current water fill distance based on the delay bar value.
-   * Algorithm: if currentValue > 0, return 0 (water has not started); else return -currentValue (number of rounds elapsed since delay ended).
-   * Related Features: currentValue.
-   * Related Classes: None
-   * Input: None
-   * Output: int — the fill distance, >= 0. Zero while currentValue > 0; otherwise the non-negative distance advanced.
-   * Pre-condition: None
-   * Post-condition: DelayBar state unchanged.
+   * 1. Summary: Returns the current reachable water-fill distance represented by the delay bar.
+   * 2. Algorithm: Return max(0, -currentValue). While currentValue is positive or zero the distance is zero; after it becomes negative, each countdown increases the distance by one.
+   * 3. Related Features: currentValue.
+   * 4. Related Classes: None
+   * 5. Input: None.
+   * 6. Output: An int >= 0 representing the current water-fill distance.
+   * 7. Pre-condition: The DelayBar is initialized.
+   * 8. Post-condition: The DelayBar is unchanged and the current non-negative distance is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public int distance()
   {
-    if (getCurrentValue() > 0)
-    {
-      return 0;
-    }
-    return -getCurrentValue();
+    return Math.max(0, -getCurrentValue());
   }
 
   /**
@@ -226,9 +218,6 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
   {
     switch (featureID)
     {
-      case Pa19Package.DELAY_BAR__INITIAL_VALUE:
-        setInitialValue((Integer)newValue);
-        return;
       case Pa19Package.DELAY_BAR__CURRENT_VALUE:
         setCurrentValue((Integer)newValue);
         return;
@@ -246,9 +235,6 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
   {
     switch (featureID)
     {
-      case Pa19Package.DELAY_BAR__INITIAL_VALUE:
-        setInitialValue(INITIAL_VALUE_EDEFAULT);
-        return;
       case Pa19Package.DELAY_BAR__CURRENT_VALUE:
         setCurrentValue(CURRENT_VALUE_EDEFAULT);
         return;

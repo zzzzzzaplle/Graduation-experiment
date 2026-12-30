@@ -453,13 +453,16 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Attempts to place a pipe at the cell addressed by (row, col) after validating the target is inside the playable area and is a fillable cell.
-   * Related Features: cell, rows, cols
-   * Related Classes: Coordinate, FillableCell, Pipe
-   * Input: row - int, internal row index (playable range 1..rows-2); col - int, internal column index (playable range 1..cols-2); pipe - Pipe, the pipe to place; must not be null.
-   * Output: boolean - true if placement succeeded; false otherwise.
-   * Pre-condition: pipe is not null; the target must be within the playable area, be a fillable cell, and be currently empty for success.
-   * Post-condition: On success: the cell's pipe is set to pipe; on failure: no state changes occur.
+   * Summary: Validates and places a pipe at an internal row and column coordinate on the map.
+   * Related Features: cell, rows, cols, tryPlacePipe1()
+   * Related Classes: Coordinate, Cell, FillableCell, Pipe
+   * Input:
+   *   row: int - internal row index; valid playable range is [1, rows-2].
+   *   col: int - internal column index; valid playable range is [1, cols-2].
+   *   pipe: Pipe - the pipe to place; must be non-null.
+   * Output: boolean - true if the pipe was placed; false if the position is invalid, is not fillable, or is already occupied.
+   * Pre-condition: The Map is initialized and pipe is non-null.
+   * Post-condition: On success, the target FillableCell contains pipe. On failure, the map is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -477,13 +480,13 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Clears the pipe from the fillable cell at the given coordinate, reverting a placement.
-   * Related Features: cell
-   * Related Classes: Coordinate, FillableCell
-   * Input: coord - Coordinate, the coordinate of the placed cell to clear; must reference a fillable cell.
-   * Output: None (void).
-   * Pre-condition: coord references a cell within the playable area that previously held a placed pipe.
-   * Post-condition: The fillable cell at coord is empty (pipe == null); other cells are unchanged.
+   * Summary: Clears a previously placed pipe from the specified map coordinate.
+   * Related Features: cell, filledTiles
+   * Related Classes: Coordinate, FillableCell, Pipe
+   * Input: coord: Coordinate - the coordinate of the most recently placed pipe to remove.
+   * Output: None.
+   * Pre-condition: coord refers to a playable FillableCell containing a placed pipe.
+   * Post-condition: The target cell is empty, its former pipe is no longer marked filled, and coord is absent from filledTiles; filledTiles no longer contains stale entries for that pipe.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -515,13 +518,13 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Expands water outward from the source in breadth-first order up to the given fill distance, marking reachable mutually-connected pipes as filled.
-   * Related Features: cell, sourceCell, sinkCell, filledTiles, prevFilledDistance, prevFilledTiles
-   * Related Classes: Coordinate, FillableCell, Pipe, TerminationCell, Direction, Pa19Helper
-   * Input: distance - int, the current water fill distance; non-negative integer. Values <= 0 produce no expansion.
-   * Output: None (void).
-   * Pre-condition: distance is the current fill distance from the delay bar; the source cell is initialized.
-   * Post-condition: All reachable pipes within the given distance from the source are marked filled; filledTiles is updated; prevFilledDistance reflects the applied distance.
+   * Summary: Expands water from the source through mutually connected pipes up to the specified absolute fill distance.
+   * Related Features: cell, sourceCell, sinkCell, filledTiles, prevFilledDistance, prevFilledTiles, rows, cols
+   * Related Classes: Coordinate, Direction, Cell, FillableCell, Pipe, TerminationCell, Pa19Helper
+   * Input: distance: int - absolute maximum number of pipe steps from the source; values <= 0 cause no flow.
+   * Output: None.
+   * Pre-condition: The Map is initialized and the source has been marked filled by fillBeginTile() when distance > 0.
+   * Post-condition: All reachable mutually connected pipes within distance are marked filled and recorded once in filledTiles; a reachable sink is marked filled; prevFilledTiles records the count before this attempt and prevFilledDistance records the greatest distance processed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -539,13 +542,13 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Checks whether there exists a connected path from the source (stepping out in its pointing direction) through pipes to the sink, regardless of whether those pipes are already filled.
-   * Related Features: cell, sourceCell, sinkCell, rows, cols
-   * Related Classes: Coordinate, FillableCell, Pipe, TerminationCell, Direction, Pa19Helper
-   * Input: None.
-   * Output: boolean - true if a connected source-to-sink path exists; false otherwise.
-   * Pre-condition: sourceCell and sinkCell are initialized.
-   * Post-condition: No state is modified; the connectivity result is returned.
+   * Summary: Determines whether an unfilled-state-independent connected path exists from the source to the sink.
+   * Related Features: sourceCell, sinkCell, cell, rows, cols
+   * Related Classes: TerminationCell, Coordinate, Direction, Cell, FillableCell, Pipe, Pa19Helper
+   * Input: None
+   * Output: boolean - true if a connected source-to-sink path exists; otherwise false.
+   * Pre-condition: The Map has been initialized with a sourceCell, a sinkCell, and a cell array.
+   * Post-condition: The Map and all cells remain unchanged; only the path-existence result is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -563,13 +566,13 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the loss condition holds: after the initial delay has ended and water has started advancing, a water-flow update filled no new pipes.
-   * Related Features: prevFilledDistance, prevFilledTiles, filledTiles
-   * Related Classes: Coordinate
-   * Input: None.
-   * Output: boolean - true if the loss condition is met; false otherwise.
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the loss status is returned.
+   * Summary: Reports whether the loss condition is met after water has begun advancing.
+   * Related Features: sourceCell.filled, prevFilledDistance, prevFilledTiles, filledTiles
+   * Related Classes: Coordinate, TerminationCell
+   * Input: None
+   * Output: boolean - true if water has started and the latest flow update filled no new pipe; otherwise false.
+   * Pre-condition: The Map is initialized.
+   * Post-condition: The Map state is unchanged and the loss status is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -5,74 +5,47 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class FirstNMovesProtectionRuleTest
+public class FirstNMovesProtectionRuleTest
 {
-  private Fixture fixture(int protection)
+  private JesonMor setupGame(int numMoves)
   {
-    Configuration cfg = TestSupport.config(5, protection);
-    Player p1 = cfg.getPlayers().get(0);
-    Player p2 = cfg.getPlayers().get(1);
-    Piece[][] board = TestSupport.emptyBoard(5);
-    Archer mover = Pa20Factory.eINSTANCE.createArcher();
-    mover.setPlayer(p1);
-    Knight target = Pa20Factory.eINSTANCE.createKnight();
-    target.setPlayer(p2);
-    board[0][0] = mover;
-    board[2][2] = target;
-    JesonMor game = TestSupport.game(cfg, board, p1);
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 2);
+    TestSupport.put(game, 2, 2, TestSupport.knight(p1));
+    TestSupport.put(game, 2, 3, TestSupport.archer(p2));
+    game.setNumMoves(numMoves);
+    return game;
+  }
+
+  private FirstNMovesProtectionRule newRule()
+  {
     FirstNMovesProtectionRule rule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
-    rule.setNumProtectedMoves(protection);
-    return new Fixture(game, rule);
-  }
-
-  private static final class Fixture
-  {
-    final JesonMor game;
-    final FirstNMovesProtectionRule rule;
-
-    Fixture(JesonMor game, FirstNMovesProtectionRule rule)
-    {
-      this.game = game;
-      this.rule = rule;
-    }
+    rule.setNumProtectedMoves(2);
+    return rule;
   }
 
   @Test
-  void captureDuringProtectionReturnsFalse()
+  public void test_06_first_n_moves_protection_rule_01()
   {
-    Fixture f = fixture(3);
-    f.game.setNumMoves(0);
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
-
-    f.game.setNumMoves(2);
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
+    JesonMor game = setupGame(1);
+    FirstNMovesProtectionRule rule = newRule();
+    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 3)));
   }
 
   @Test
-  void captureAfterProtectionReturnsTrue()
+  public void test_06_first_n_moves_protection_rule_02()
   {
-    Fixture f = fixture(3);
-    f.game.setNumMoves(3);
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
-
-    f.game.setNumMoves(4);
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
+    JesonMor game = setupGame(2);
+    FirstNMovesProtectionRule rule = newRule();
+    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 3)));
   }
 
   @Test
-  void nonCaptureDuringProtectionReturnsTrue()
+  public void test_06_first_n_moves_protection_rule_03()
   {
-    Fixture f = fixture(3);
-    f.game.setNumMoves(0);
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 0, 2)));
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 1, 0)));
-  }
-
-  @Test
-  void zeroProtectionAllowsCaptureImmediately()
-  {
-    Fixture f = fixture(0);
-    f.game.setNumMoves(0);
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
+    JesonMor game = setupGame(0);
+    FirstNMovesProtectionRule rule = newRule();
+    assertTrue(rule.validate(game, TestSupport.move(2, 2, 1, 2)));
   }
 }

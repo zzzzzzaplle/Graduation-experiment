@@ -1,0 +1,135 @@
+{
+  "scenario": "16_map_undo_pipe",
+  "title": "Map.undo clears a placed pipe, resets its fill state, and removes stale filled coordinates",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "FillableCell", "Coordinate", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "placed pipe has not been filled by water",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+              "return": "Map with fillable cells [1][2], [1][3], source [1][1], and sink [1][4]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell",
+                "map.getCell()[1][3] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "first Pipe with shape HORIZONTAL",
+              "checks": [
+                "first pipe is unfilled"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"VT\")",
+              "return": "second Pipe with shape VERTICAL",
+              "checks": [
+                "second pipe is unfilled"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe1)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 3, pipe2)",
+              "return": "true",
+              "checks": [
+                "cell [1][3] contains pipe2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "undo(coordOfCell_1_2)",
+              "checks": [
+                "cell [1][2].getPipe() is null",
+                "former pipe1 filled state is false",
+                "map.getFilledTiles() does not contain coordinate [1][2]",
+                "cell [1][3].getPipe() is still pipe2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "placed pipe was filled by water flow",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+              "return": "Map with fillable cells [1][2], [1][3], source [1][1], and sink [1][4]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe is unfilled"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(1)",
+              "checks": [
+                "pipe.isFilled() is true",
+                "map.getFilledTiles() contains coordinate [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "undo(coordOfCell_1_2)",
+              "checks": [
+                "cell [1][2].getPipe() is null",
+                "former pipe filled state is false",
+                "map.getFilledTiles() no longer contains coordinate [1][2]",
+                "map.getFilledTiles().isEmpty() is true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "scenario": "15_game_state_finite_lives",
+  "title": "Finite lives display, increases, decreases, and zero floor",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "finite lives are displayed and are not unlimited",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasUnlimitedLives()",
+              "return": "false",
+              "checks": [
+                "hasUnlimitedLives returns false for non-negative numLives"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getnumLives()",
+              "return": "2",
+              "checks": [
+                "getnumLives returns the finite numLives value 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are increased by a delta",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "increaseNumLives(3)",
+              "return": "5",
+              "checks": [
+                "raw numLives becomes 5 when initial numLives is 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are decreased within bounds",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decreaseNumLives(2)",
+              "return": "1",
+              "checks": [
+                "raw numLives becomes 1 when initial numLives is 3"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are decreased below zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decreaseNumLives(10)",
+              "return": "0",
+              "checks": [
+                "raw numLives is clamped to 0 and never becomes negative"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are decremented above zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decrementNumLives()",
+              "return": "1",
+              "checks": [
+                "raw numLives becomes 1 when initial numLives is 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are decremented at zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decrementNumLives()",
+              "return": "0",
+              "checks": [
+                "raw numLives stays 0 and never becomes negative"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

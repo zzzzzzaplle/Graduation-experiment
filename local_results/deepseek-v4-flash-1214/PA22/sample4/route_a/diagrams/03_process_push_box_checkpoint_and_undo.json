@@ -1,0 +1,62 @@
+{
+  "scenario": "03_process_push_box_checkpoint_and_undo",
+  "title": "Pushing an owned Box checkpoints state, and Undo reverts the push",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "Move", "Undo", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The player pushes its own Box toward an Empty cell while undoQuota is finite and positive",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "the Box is now at the cell that was behind its original position",
+                "the player is now at the Box's original position",
+                "history size increased by exactly one",
+                "currentTransition is empty after the push was checkpointed"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "the Box is restored to its original position",
+                "the player is restored to its original position",
+                "history is empty",
+                "undoQuota is one less than before the undo"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The cell behind the owned Box is not Empty, such as a Wall or another Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveAction)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "the player remains at its original position",
+                "the Box remains at its original position",
+                "history size is unchanged",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "scenario": "02_direction_offset",
+  "title": "Direction actions compute neighbor positions without boundary checks",
+  "actor": "TestClient",
+  "participants": ["Up", "Down", "Left", "Right", "Position"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Pa22Factory",
+      "call": "createPosition()",
+      "return": "start"
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "setX(2)"
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "setY(2)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the direction action is Up",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(start)",
+              "checks": [
+                "returned Position has x == 2 and y == 1",
+                "original Position start still has x == 2 and y == 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the direction action is Down",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Down",
+              "call": "nextPosition(start)",
+              "checks": [
+                "returned Position has x == 2 and y == 3",
+                "original Position start still has x == 2 and y == 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the direction action is Left",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(start)",
+              "checks": [
+                "returned Position has x == 1 and y == 2",
+                "original Position start still has x == 2 and y == 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the direction action is Right",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Right",
+              "call": "nextPosition(start)",
+              "checks": [
+                "returned Position has x == 3 and y == 2",
+                "original Position start still has x == 2 and y == 2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "moving Up from the top-left corner performs no boundary check",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "setX(0)"
+            },
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "setY(0)"
+            },
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(start)",
+              "checks": [
+                "returned Position has x == 0 and y == -1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

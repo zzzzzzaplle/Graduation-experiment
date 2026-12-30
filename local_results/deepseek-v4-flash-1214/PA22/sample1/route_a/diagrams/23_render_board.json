@@ -1,0 +1,60 @@
+{
+  "scenario": "23_render_board",
+  "title": "TerminalRenderingEngine.render writes exactly boardHeight rows of boardWidth map symbols",
+  "actor": "TestClient",
+  "participants": ["TerminalRenderingEngine", "GameState", "Position", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "state is 3x3 with a Wall, Player 0, Box 0, Empty cells, a destination, and absent null positions",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "checks": [
+                "output contains exactly 3 lines",
+                "each line has exactly 3 characters",
+                "first row is '#A ' with wall, uppercase player letter, and space for the absent position",
+                "second row is 'a.@' with lowercase box letter, empty dot, and unoccupied destination '@'",
+                "third row is '@# ' with destination, wall, and space for the absent position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "state is 1x1 with a Box owned by player 0 occupying the only destination",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "checks": [
+                "output contains exactly 1 line",
+                "line has exactly 1 character",
+                "line is 'a' showing the lowercase box letter"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "state is 1x1 with an unoccupied destination",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "checks": [
+                "output contains exactly 1 line",
+                "line has exactly 1 character",
+                "line is '@' showing the destination symbol"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

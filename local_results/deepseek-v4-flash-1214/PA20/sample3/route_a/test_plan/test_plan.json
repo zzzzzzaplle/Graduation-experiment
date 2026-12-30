@@ -1,0 +1,988 @@
+{
+  "engine" : "GraphWalker 4.3.3",
+  "generator" : "quick_random(edge_coverage(100)) + a_star(reached_vertex(v_start))",
+  "seed" : 42,
+  "diagrams" : [ {
+    "sourceFile" : "01_piece_labels.json",
+    "scenario" : "01_piece_labels",
+    "title" : "Knight and Archer expose their display labels",
+    "actor" : "TestClient",
+    "participants" : [ "Knight", "Archer" ],
+    "graph" : {
+      "vertexCount" : 4,
+      "edgeCount" : 4,
+      "visitedEdges" : 4,
+      "rawTraversals" : 1,
+      "uniqueTestCases" : 1
+    },
+    "elapsedMs" : 816,
+    "testCases" : [ {
+      "id" : "01_piece_labels-01",
+      "choices" : [ ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Knight",
+        "call" : "getLabel()",
+        "expectedReturn" : "'K'",
+        "checks" : [ "returned label is 'K'" ]
+      }, {
+        "index" : 2,
+        "target" : "Archer",
+        "call" : "getLabel()",
+        "expectedReturn" : "'A'",
+        "checks" : [ "returned label is 'A'" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "02_knight_available_moves.json",
+    "scenario" : "02_knight_available_moves",
+    "title" : "Knight legal move generation under global rules and blocking",
+    "actor" : "TestClient",
+    "participants" : [ "Knight", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 33,
+    "testCases" : [ {
+      "id" : "02_knight_available_moves-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source does not contain this knight or source is outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Knight",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "empty EList<Move>",
+        "checks" : [ "returned list is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_knight_available_moves-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "board at source contains this knight and unblocked L-shaped destinations exist"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Knight",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "non-empty EList<Move>",
+        "checks" : [ "every returned move has source equal to the given source", "every returned destination is an L-shaped displacement from source", "no returned move is blocked by a piece on its leg square", "no returned destination holds a friendly piece" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_knight_available_moves-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "all four orthogonal leg squares around the knight are occupied so no L move is legal"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Knight",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "empty EList<Move>",
+        "checks" : [ "returned list is empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "03_archer_available_moves.json",
+    "scenario" : "03_archer_available_moves",
+    "title" : "Archer legal move generation with clear paths and single-screen captures",
+    "actor" : "TestClient",
+    "participants" : [ "Archer", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 27,
+    "testCases" : [ {
+      "id" : "03_archer_available_moves-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source does not contain this archer or source is outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Archer",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "empty EList<Move>",
+        "checks" : [ "returned list is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_archer_available_moves-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains this archer and legal orthogonal destinations exist"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Archer",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "non-empty EList<Move>",
+        "checks" : [ "every returned move has source equal to the given source", "every returned move is orthogonal from source with positive distance", "every returned move either targets an empty square with a clear path or targets an occupied square with exactly one intervening screen", "no returned destination holds a friendly piece" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_archer_available_moves-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "archer is enclosed by adjacent pieces so no legal orthogonal move or capture exists"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Archer",
+        "call" : "getAvailableMoves(game, source)",
+        "expectedReturn" : "empty EList<Move>",
+        "checks" : [ "returned list is empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "04_nil_move_rule.json",
+    "scenario" : "04_nil_move_rule",
+    "title" : "NilMoveRule rejects null or zero-distance moves",
+    "actor" : "TestClient",
+    "participants" : [ "NilMoveRule", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "04_nil_move_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move source and destination refer to the same square"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "NilMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_nil_move_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move has distinct non-null source and destination squares"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "NilMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_nil_move_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move source or destination is null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "NilMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "05_occupied_rule.json",
+    "scenario" : "05_occupied_rule",
+    "title" : "OccupiedRule requires the source square to contain a piece",
+    "actor" : "TestClient",
+    "participants" : [ "OccupiedRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 25,
+    "testCases" : [ {
+      "id" : "05_occupied_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source square contains a piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "OccupiedRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_occupied_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source square is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "OccupiedRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "06_out_of_boundary_rule.json",
+    "scenario" : "06_out_of_boundary_rule",
+    "title" : "OutOfBoundaryRule validates both squares lie within the board",
+    "actor" : "TestClient",
+    "participants" : [ "OutOfBoundaryRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 23,
+    "testCases" : [ {
+      "id" : "06_out_of_boundary_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "destination coordinate is negative or greater than or equal to size"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "OutOfBoundaryRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_out_of_boundary_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "both source and destination coordinates are within [0, size-1]"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "OutOfBoundaryRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_out_of_boundary_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source coordinate is negative or greater than or equal to size"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "OutOfBoundaryRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "07_vacant_rule.json",
+    "scenario" : "07_vacant_rule",
+    "title" : "VacantRule checks source occupancy and ownership of destination",
+    "actor" : "TestClient",
+    "participants" : [ "VacantRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 15,
+      "visitedEdges" : 15,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 23,
+    "testCases" : [ {
+      "id" : "07_vacant_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source square is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "VacantRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_vacant_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains a piece and destination holds a friendly piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "VacantRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_vacant_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains a piece and destination is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "VacantRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_vacant_rule-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains a piece and destination holds an opponent piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "VacantRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "08_knight_move_rule.json",
+    "scenario" : "08_knight_move_rule",
+    "title" : "KnightMoveRule validates L-shaped displacement",
+    "actor" : "TestClient",
+    "participants" : [ "KnightMoveRule", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "08_knight_move_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move has an L-shaped displacement of (2,1) or (1,2)"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "KnightMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_knight_move_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is orthogonal or diagonal with a non-L displacement"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "KnightMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "09_knight_block_rule.json",
+    "scenario" : "09_knight_block_rule",
+    "title" : "KnightBlockRule rejects L moves whose leg square is occupied",
+    "actor" : "TestClient",
+    "participants" : [ "KnightBlockRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "09_knight_block_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is L-shaped and the leg square along the two-square axis contains a piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "KnightBlockRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_knight_block_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is L-shaped and the orthogonally adjacent leg square along the two-square axis is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "KnightBlockRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_knight_block_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is not L-shaped"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "KnightBlockRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "10_protection_rule.json",
+    "scenario" : "10_protection_rule",
+    "title" : "FirstNMovesProtectionRule forbids captures during the protection phase",
+    "actor" : "TestClient",
+    "participants" : [ "FirstNMovesProtectionRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 29,
+    "testCases" : [ {
+      "id" : "10_protection_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is active and destination square is occupied"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "FirstNMovesProtectionRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "10_protection_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is active and destination square is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "FirstNMovesProtectionRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "10_protection_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is inactive and destination square is occupied"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "FirstNMovesProtectionRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "11_archer_move_rule.json",
+    "scenario" : "11_archer_move_rule",
+    "title" : "ArcherMoveRule validates orthogonal movement, clear path and single screen",
+    "actor" : "TestClient",
+    "participants" : [ "ArcherMoveRule", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 16,
+      "edgeCount" : 21,
+      "visitedEdges" : 21,
+      "rawTraversals" : 6,
+      "uniqueTestCases" : 6
+    },
+    "elapsedMs" : 33,
+    "testCases" : [ {
+      "id" : "11_archer_move_rule-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "orthogonal positive-distance move to an empty destination with a completely clear path"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_archer_move_rule-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "orthogonal move to an empty destination with an intervening piece blocking the path"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_archer_move_rule-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move source and destination are the same square"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_archer_move_rule-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move is diagonal"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_archer_move_rule-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "orthogonal move to an occupied destination with zero or more than one intervening pieces"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "false",
+        "checks" : [ "returned boolean is false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_archer_move_rule-06",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "orthogonal positive-distance move to an occupied destination with exactly one intervening piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ArcherMoveRule",
+        "call" : "validate(game, move)",
+        "expectedReturn" : "true",
+        "checks" : [ "returned boolean is true" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "12_move_piece.json",
+    "scenario" : "12_move_piece",
+    "title" : "movePiece relocates the piece and increments numMoves",
+    "actor" : "TestClient",
+    "participants" : [ "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "12_move_piece-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains a piece and destination is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "movePiece(move)",
+        "checks" : [ "source square is empty after the move", "destination square contains the moved piece", "numMoves increased by exactly one", "all other board squares are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "12_move_piece-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source contains a piece and destination holds an opponent piece"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "movePiece(move)",
+        "checks" : [ "source square is empty after the move", "destination square contains the moved piece", "the captured opponent piece is no longer on the board", "numMoves increased by exactly one" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "13_update_score.json",
+    "scenario" : "13_update_score",
+    "title" : "updateScore adds Manhattan distance to the player score",
+    "actor" : "TestClient",
+    "participants" : [ "JesonMor", "Player", "Piece", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 34,
+    "testCases" : [ {
+      "id" : "13_update_score-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player starts at score 10 and move has Manhattan distance 2"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "updateScore(player, piece, move)",
+        "checks" : [ "player score is 12 after the update" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "13_update_score-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player starts at score 0 and move has Manhattan distance 3"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "updateScore(player, piece, move)",
+        "checks" : [ "player score is 3 after the update" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "13_update_score-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "move changes both x and y coordinates with Manhattan distance 6"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "updateScore(player, piece, move)",
+        "checks" : [ "player score increased by 6 from its previous value" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "14_get_winner.json",
+    "scenario" : "14_get_winner",
+    "title" : "getWinner evaluates protection and post-move win conditions",
+    "actor" : "TestClient",
+    "participants" : [ "JesonMor", "Player", "Knight", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 15,
+      "visitedEdges" : 15,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 35,
+    "testCases" : [ {
+      "id" : "14_get_winner-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is inactive and the opponent has no pieces remaining on the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getWinner(lastPlayer, lastPiece, lastMove)",
+        "expectedReturn" : "lastPlayer",
+        "checks" : [ "returned winner is the lastPlayer" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_get_winner-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is inactive and neither knight-off-center nor opponent-eliminated condition holds"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getWinner(lastPlayer, lastPiece, lastMove)",
+        "expectedReturn" : "null",
+        "checks" : [ "returned winner is null" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_get_winner-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is active and a knight moves off the central square"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getWinner(lastPlayer, lastPiece, lastMove)",
+        "expectedReturn" : "null",
+        "checks" : [ "returned winner is null" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_get_winner-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "protection is inactive and a knight moves from the central square to a non-central destination"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getWinner(lastPlayer, lastPiece, lastMove)",
+        "expectedReturn" : "lastPlayer",
+        "checks" : [ "returned winner is the lastPlayer" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "15_get_available_moves_player.json",
+    "scenario" : "15_get_available_moves_player",
+    "title" : "getAvailableMoves aggregates moves of all pieces owned by a player",
+    "actor" : "TestClient",
+    "participants" : [ "JesonMor", "Player", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 24,
+    "testCases" : [ {
+      "id" : "15_get_available_moves_player-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player owns pieces with at least one legal move"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getAvailableMoves(player)",
+        "expectedReturn" : "non-empty EList<Move>",
+        "checks" : [ "returned list contains the union of legal moves of all pieces owned by player", "every returned move originates from a square occupied by a piece owned by player", "no move belonging solely to the opponent is included" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_get_available_moves_player-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "player owns no pieces or none of the owned pieces has a legal move"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "getAvailableMoves(player)",
+        "expectedReturn" : "empty EList<Move>",
+        "checks" : [ "returned list is empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "16_random_player_next_move.json",
+    "scenario" : "16_random_player_next_move",
+    "title" : "RandomPlayer selects one of the available legal moves",
+    "actor" : "TestClient",
+    "participants" : [ "RandomPlayer", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 17,
+    "testCases" : [ {
+      "id" : "16_random_player_next_move-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "availableMoves contains several legal moves"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "RandomPlayer",
+        "call" : "nextMove(game, availableMoves)",
+        "expectedReturn" : "a move equal to one element of availableMoves",
+        "checks" : [ "returned move is non-null", "returned move equals one of the elements of availableMoves" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "16_random_player_next_move-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "availableMoves contains a single legal move"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "RandomPlayer",
+        "call" : "nextMove(game, availableMoves)",
+        "expectedReturn" : "the sole move in availableMoves",
+        "checks" : [ "returned move equals the only element of availableMoves" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "17_console_player_next_move.json",
+    "scenario" : "17_console_player_next_move",
+    "title" : "ConsolePlayer parses input and reprompts until a legal move is entered",
+    "actor" : "TestClient",
+    "participants" : [ "ConsolePlayer", "JesonMor", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "17_console_player_next_move-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "standard input first supplies a valid legal move in source->destination format"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ConsolePlayer",
+        "call" : "nextMove(game, availableMoves)",
+        "expectedReturn" : "the parsed legal move",
+        "checks" : [ "returned move equals the supplied legal move", "returned move is present in availableMoves" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "17_console_player_next_move-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "standard input first supplies a malformed or illegal move and then a valid legal move"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "ConsolePlayer",
+        "call" : "nextMove(game, availableMoves)",
+        "expectedReturn" : "the parsed legal move",
+        "checks" : [ "an error message was printed for the rejected input", "returned move equals the eventual legal move", "returned move is present in availableMoves" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "18_jeson_mor_start.json",
+    "scenario" : "18_jeson_mor_start",
+    "title" : "JesonMor start runs the game loop until a winner is determined",
+    "actor" : "TestClient",
+    "participants" : [ "JesonMor", "Player", "Move", "Place" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "18_jeson_mor_start-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "current player has no legal move at start and the opponent has a higher score"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "start()",
+        "expectedReturn" : "the opponent player",
+        "checks" : [ "returned winner is the player with the higher score", "numMoves remains 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_jeson_mor_start-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "current player has no legal move at start and both scores are tied"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "start()",
+        "expectedReturn" : "the current player",
+        "checks" : [ "returned winner is the current player", "numMoves remains 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_jeson_mor_start-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "current player executes a winning move after protection ends"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "JesonMor",
+        "call" : "start()",
+        "expectedReturn" : "the winning player",
+        "checks" : [ "returned winner is the player who executed the winning move", "numMoves is at least 1", "the executing player's score increased by the move Manhattan distance" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  } ]
+}

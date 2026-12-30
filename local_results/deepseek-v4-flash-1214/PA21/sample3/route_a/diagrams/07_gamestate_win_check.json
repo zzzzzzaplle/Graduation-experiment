@@ -1,0 +1,55 @@
+{
+  "scenario": "07_gamestate_win_check",
+  "title": "Win detection when remaining Gems reach zero",
+  "actor": "TestClient",
+  "participants": ["GameState", "GameBoard"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "board still contains at least one Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setGameBoard(2 by 2 board containing one Gem)",
+              "checks": ["getNumGems() is 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["state and board remain unchanged"]
+            }
+          ]
+        },
+        {
+          "condition": "board contains no Gems",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setGameBoard(2 by 2 board containing no Gems)",
+              "checks": ["getNumGems() is 0"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()"
+            },
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["state and board remain unchanged"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

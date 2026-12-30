@@ -1,0 +1,66 @@
+{
+  "scenario": "05_process_invalid_exit_and_null",
+  "title": "Processing InvalidInput, Exit, and null actions",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "InvalidInput", "Exit", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The action is an InvalidInput action",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(invalidAction)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "result.getAction() is the InvalidInput action",
+                "all board entities remain in their original positions",
+                "history size is unchanged",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is an Exit action",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(exitAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() is the Exit action",
+                "isExitSpecified becomes true",
+                "all board entities remain in their original positions",
+                "history size is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(null)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "all board entities remain in their original positions",
+                "history size is unchanged",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

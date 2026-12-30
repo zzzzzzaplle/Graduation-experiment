@@ -1,0 +1,56 @@
+{
+  "scenario": "07_occupied_rule",
+  "title": "Source occupancy validation for OccupiedRule",
+  "actor": "TestClient",
+  "participants": ["OccupiedRule", "JesonMor", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "OccupiedRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the source square contains a piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the source square is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "game or move is null",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

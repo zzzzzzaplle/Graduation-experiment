@@ -44,20 +44,14 @@ public class ArcherMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a given move obeys the Archer's movement rules (orthogonal sliding with screen-based capture).
-   * Algorithm:
-   *   1. If source and destination are not on the same row or same column, return false.
-   *   2. Determine direction vector (dx, dy) where one component is 0 and the other is ±1.
-   *   3. Walk from source toward destination (excluding source and destination), counting pieces encountered as screens.
-   *   4. Let destPiece = game.getPiece(destination).
-   *   5. If destPiece is null (non-capturing move): return (screenCount == 0).
-   *   6. Else (capturing move): return (screenCount == 1).
+   * Summary: Validates the Archer-specific movement rule: positive-distance orthogonal movement and the required intervening-square condition according to whether the destination is empty or occupied.
+   * Algorithm: Let dx = destination.x - source.x and dy = destination.y - source.y. If the move is not orthogonal or dx and dy are both zero, return false. Count the number of occupied squares strictly between source and destination along the row or column. If the destination is empty, return true exactly when the count is zero. If the destination is occupied, return true exactly when the count is one, regardless of the occupying piece's owner. Friendly-destination and protection-phase restrictions are handled by other rules.
    * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game (non-null); move - the Move to validate (non-null, source and destination non-null).
-   * Output: boolean - true if the move obeys Archer movement rules, false otherwise.
-   * Pre-condition: game and move are non-null; source and destination are within board bounds (checked by other rules).
-   * Post-condition: Returns true iff the path is orthogonal and the screen count matches the capture/non-capture requirement.
+   * Input: game: Game, non-null; move: Move with non-null source and destination, both within the board.
+   * Output: boolean: true if the move obeys Archer movement geometry and the required empty-path or one-screen condition; otherwise false.
+   * Pre-condition: game and move are non-null; source and destination are within the board; OutOfBoundaryRule has been or will be checked by the caller.
+   * Post-condition: Returns true for an orthogonal move with positive distance when either the destination is empty and there are no occupied squares strictly between source and destination, or the destination is occupied and there is exactly one occupied square strictly between source and destination; returns false otherwise. No game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -67,42 +61,36 @@ public class ArcherMoveRule extends MinimalEObjectImpl.Container implements Rule
     final Place source = move.getSource();
     final Place destination = move.getDestination();
 
-    final int sourceX = source.getX();
-    final int sourceY = source.getY();
-    final int destinationX = destination.getX();
-    final int destinationY = destination.getY();
+    final int dx = destination.getX() - source.getX();
+    final int dy = destination.getY() - source.getY();
 
-    if (sourceX != destinationX && sourceY != destinationY)
+    if ((dx != 0 && dy != 0) || (dx == 0 && dy == 0))
     {
       return false;
     }
 
-    final int dx = Integer.compare(destinationX, sourceX);
-    final int dy = Integer.compare(destinationY, sourceY);
+    final int stepX = Integer.compare(dx, 0);
+    final int stepY = Integer.compare(dy, 0);
+    int x = source.getX() + stepX;
+    int y = source.getY() + stepY;
+    int occupiedBetween = 0;
 
-    int screenCount = 0;
-    int x = sourceX + dx;
-    int y = sourceY + dy;
-
-    while (x != destinationX || y != destinationY)
+    while (x != destination.getX() || y != destination.getY())
     {
       if (game.getPiece(x, y) != null)
       {
-        screenCount++;
+        occupiedBetween++;
       }
-
-      x += dx;
-      y += dy;
+      x += stepX;
+      y += stepY;
     }
 
-    final Piece destinationPiece = game.getPiece(destination);
-
-    if (destinationPiece == null)
+    if (game.getPiece(destination) == null)
     {
-      return screenCount == 0;
+      return occupiedBetween == 0;
     }
 
-    return screenCount == 1;
+    return occupiedBetween == 1;
   }
 
   /**

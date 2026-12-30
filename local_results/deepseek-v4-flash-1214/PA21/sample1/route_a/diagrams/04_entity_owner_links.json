@@ -1,0 +1,74 @@
+{
+  "scenario": "04_entity_owner_links",
+  "title": "Entity owner assignment maintains the bidirectional cell association",
+  "actor": "TestClient",
+  "participants": ["Entity", "EntityCell", "StopCell", "Gem", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Gem",
+      "call": "setowner(entityCell)",
+      "return": "null",
+      "checks": [
+        "gem owner is entityCell",
+        "entityCell entity is the gem"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Gem",
+      "call": "setowner(otherCell)",
+      "return": "entityCell",
+      "checks": [
+        "gem owner is now otherCell",
+        "otherCell entity is the gem",
+        "previous entityCell no longer holds the gem"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Gem",
+      "call": "setowner(null)",
+      "return": "otherCell",
+      "checks": [
+        "gem owner is null",
+        "otherCell entity is null"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a Player is attached to an empty StopCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Player",
+              "call": "setowner(stopCell)",
+              "return": "null",
+              "checks": [
+                "player owner is the StopCell",
+                "stopCell entity is the player"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a Gem is attached to an empty EntityCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Gem",
+              "call": "setowner(entityCell)",
+              "return": "null",
+              "checks": [
+                "gem owner is the EntityCell",
+                "entityCell entity is the gem"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -162,13 +162,13 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the list of directions in which this pipe has openings, based on its shape.
-   * Related Features: shape.
-   * Related Classes: PipeShape, Direction
-   * Input: None
-   * Output: List<Direction> — the opening directions for the pipe's shape (non-null).
-   * Pre-condition: shape is a valid PipeShape.
-   * Post-condition: Pipe state unchanged; returned list reflects the shape's connections.
+   * 1. Summary: Returns the directions in which the pipe is open according to its shape.
+   * 3. Related Features: shape.
+   * 4. Related Classes: PipeShape, Direction
+   * 5. Input: None.
+   * 6. Output: A non-null List<Direction> containing two directions for non-cross shapes or four directions for CROSS.
+   * 7. Pre-condition: The Pipe is initialized and shape is non-null.
+   * 8. Post-condition: The Pipe is unchanged and its opening directions are returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

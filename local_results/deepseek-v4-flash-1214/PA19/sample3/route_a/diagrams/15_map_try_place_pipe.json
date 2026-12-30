@@ -1,0 +1,195 @@
+{
+  "scenario": "15_map_try_place_pipe",
+  "title": "Map.tryPlacePipe places a pipe only on an empty fillable cell inside the playable area",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "FillableCell", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target cell [1][2] is an empty fillable cell inside the playable area",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+              "return": "Map with fillable cells [1][1], [1][2], [2][1], source [2][2], and sink [0][1]",
+              "checks": [
+                "map.getCell()[1][2] is a FillableCell with pipe null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe.getShape() is HORIZONTAL",
+                "pipe.isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "tryPlacePipe(1, 2, pipe) returns true",
+                "cell [1][2] is a FillableCell whose getPipe() returns pipe",
+                "cell [1][2].getCoord() has row 1 and col 2",
+                "pipe filled state remains false",
+                "cell [1][1] remains empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target row 0 is outside the playable area",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+              "return": "Map with fillable cells [1][1], [1][2], [2][1]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(0, 1, pipe)",
+              "return": "false",
+              "checks": [
+                "tryPlacePipe(0, 1, pipe) returns false",
+                "cell [0][1] remains a TerminationCell with no pipe attached",
+                "cell [1][2] remains empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell [1][0] is a boundary wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+              "return": "Map with boundary walls",
+              "checks": [
+                "map.getCell()[1][0] is a Wall"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 0, pipe)",
+              "return": "false",
+              "checks": [
+                "tryPlacePipe(1, 0, pipe) returns false",
+                "cell [1][0] remains a Wall",
+                "no map cell contains the pipe"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell [2][2] is a termination cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+              "return": "Map with source termination cell at [2][2]",
+              "checks": [
+                "map.getCell()[2][2] is a TerminationCell with type SOURCE"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(2, 2, pipe)",
+              "return": "false",
+              "checks": [
+                "tryPlacePipe(2, 2, pipe) returns false",
+                "cell [2][2] remains a TerminationCell",
+                "cell [2][2] has no pipe attached"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell already contains a placed pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+              "return": "Map with empty fillable cells",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "first Pipe with shape HORIZONTAL",
+              "checks": [
+                "first pipe shape is HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"VT\")",
+              "return": "second Pipe with shape VERTICAL",
+              "checks": [
+                "second pipe shape is VERTICAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe1)",
+              "return": "true",
+              "checks": [
+                "first placement at [1][2] succeeds with HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe2)",
+              "return": "false",
+              "checks": [
+                "second placement returns false",
+                "cell [1][2].getPipe() is still the first HORIZONTAL pipe",
+                "second VERTICAL pipe remains unattached and unfilled"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

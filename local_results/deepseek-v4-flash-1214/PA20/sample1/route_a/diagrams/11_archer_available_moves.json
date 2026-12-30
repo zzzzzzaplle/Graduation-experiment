@@ -1,0 +1,43 @@
+{
+  "scenario": "11_archer_available_moves",
+  "title": "Archer.getAvailableMoves enumerates clear orthogonal moves and one-screen captures",
+  "actor": "TestClient",
+  "participants": ["Archer", "JesonMor"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "archer has open orthogonal directions or exactly-one-screen capture targets",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Archer",
+              "call": "getAvailableMoves(game, source)",
+              "return": "non-empty list of legal Move objects",
+              "checks": [
+                "every returned move has source equal to the given source place",
+                "every returned destination lies on the same row or column as source and inside the board",
+                "non-capturing returned moves have a completely clear intervening path",
+                "capturing returned moves have exactly one intervening piece as a screen",
+                "no returned move lands on a friendly piece or captures during the protection phase"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "archer has no legal orthogonal move because directions are blocked by friendly pieces or capture lacks a single screen",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Archer",
+              "call": "getAvailableMoves(game, source)",
+              "return": "empty list",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

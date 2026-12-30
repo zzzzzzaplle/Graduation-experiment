@@ -1,12 +1,18 @@
 # Repair Diagnosis
 
-- edu.pa19.MapTest#undoClearsOnlyTargetCell: CODE_BUG — tryPlacePipe and tryPlacePipe1 call each other recursively causing StackOverflowError; requirement says placing a pipe on an empty fillable cell succeeds, and undo only clears the target cell.
-- edu.pa19.MapTest#fillTilesMarksReachablePipesFilled: CODE_BUG — fillTiles never records filled tiles into filledTiles, contradicting requirement.txt's water-flow state update (Map.filledTiles) and the documented post-condition that filledTiles is updated.
-- edu.pa19.MapTest#fillTilesDoesNotFillPipeWithoutMutualConnection: CODE_BUG — fillTiles marks the source's neighbor pipe filled without checking that the source direction and the pipe's opening mutually connect, contradicting requirement.txt's mutual-connection rule.
-- edu.pa19.MapTest#tryPlacePipeFailsOnAlreadyOccupiedCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement fails unchanged if the target cell is not empty.
-- edu.pa19.MapTest#tryPlacePipeSucceedsOnEmptyFillableCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement succeeds on an empty fillable cell inside the playable area.
-- edu.pa19.MapTest#tryPlacePipeFailsOnTerminationCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement succeeds only on a fillable cell, so termination cells must fail cleanly.
-- edu.pa19.GameTest#undoStepRevertsLastPlacementAndCountsStep: CODE_BUG — placement recurses infinitely via tryPlacePipe, and undoStep reads cell.getPipe() after map.undo already cleared it, so the restored pipe is null; requirement says undo returns the placed pipe to the front of the queue and counts a step.
-- edu.pa19.MapTest#tryPlacePipeFailsOnWallCell: CODE_BUG — infinite recursion between tryPlacePipe and tryPlacePipe1; requirement says placement only succeeds on a fillable cell, so a wall must fail cleanly.
-- edu.pa19.GameTest#placePipeSucceedsAndUpdatesGameState: CODE_BUG — Game.placePipe invokes Map.tryPlacePipe which recurses infinitely; requirement says successful placement consumes the queue pipe, records the placement, and increments steps.
-- edu.pa19.GameTest#placePipeFailsOnOccupiedCellWithoutChanges: CODE_BUG — Game.placePipe invokes Map.tryPlacePipe which recurses infinitely; requirement says a failed placement leaves game state unchanged.
+1. **DelayBar initial value not settable** — `Pa19Helper.createGame` calls `delayBar.eSet(DELAY_BAR__INITIAL_VALUE, delay)`, but the generated model marked `initialValue` as non-changeable, causing `IllegalArgumentException` during game creation. Made `initialValue` changeable in `DelayBar` (`setInitialValue`, `eSet`, `eUnset`) and updated the Ecore feature metadata in `Pa19Package`.
+
+2. **Unimplemented Map operations** — Implemented the placeholder methods in `Map`:
+   - `tryPlacePipe` / `tryPlacePipe1`: bounds check against playable area, fillable/empty validation, pipe placement.
+   - `undo`: clears the placed pipe, resets its filled state, removes coordinate from `filledTiles`.
+   - `fillTiles`: distance-limited BFS from source with mutual connection checks, fill tracking, and `prevFilledTiles`/`prevFilledDistance` handling.
+   - `checkPath`: fill-state-independent BFS from source to sink.
+   - `hasLost`: loss only after water has started and the latest flow added no new pipe.
+
+3. **Filled tile list equality** — EMF's `EObjectContainmentEList` uses identity comparison by default, so `filledTiles.contains(coord)` failed despite `Coordinate.equals`. Overrode `useEquals()` to compare coordinates by value.
+
+4. **Pipe ownership during placement** — Because `Pipe` is contained by both the queue and fillable cells in the Ecore model, using `setPipe` while the pipe was still in the queue removed it from the queue automatically, causing `Game.placePipe`'s subsequent `consume()` to discard the next pipe. Placement/undo now update the cell's pipe via `basicSetPipe`, keeping queue consumption explicit in `Game.placePipe`.
+
+5. **Missing source/sink wiring in `createGame`** — `Pa19Helper.createGame` built the map manually without setting `sourceCell`/`sinkCell`. It now delegates to `createMap(rows, cols, cells)`, which identifies and wires the source and sink cells.
+
+All 60 JUnit tests pass after the changes.

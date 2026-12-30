@@ -5,61 +5,40 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class VacantRuleTest
+public class VacantRuleTest
 {
   @Test
-  void destinationEmptyReturnsTrue()
+  public void test_05_vacant_rule_01()
   {
-    Configuration cfg = TestSupport.config(5, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    Player p2 = cfg.getPlayers().get(1);
-    Piece[][] board = TestSupport.emptyBoard(5);
-    Archer source = Pa20Factory.eINSTANCE.createArcher();
-    source.setPlayer(p1);
-    board[0][0] = source;
-    Knight enemy = Pa20Factory.eINSTANCE.createKnight();
-    enemy.setPlayer(p2);
-    board[4][4] = enemy;
-    JesonMor game = TestSupport.game(cfg, board, p1);
-
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
+    TestSupport.put(game, 2, 2, TestSupport.knight(p1));
     VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
-    assertTrue(rule.validate(game, TestSupport.move(0, 0, 2, 2)));
+    assertTrue(rule.validate(game, TestSupport.move(2, 2, 1, 2)));
   }
 
   @Test
-  void destinationOccupiedByEnemyReturnsFalse()
+  public void test_05_vacant_rule_02()
   {
-    Configuration cfg = TestSupport.config(5, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    Player p2 = cfg.getPlayers().get(1);
-    Piece[][] board = TestSupport.emptyBoard(5);
-    Archer source = Pa20Factory.eINSTANCE.createArcher();
-    source.setPlayer(p1);
-    board[0][0] = source;
-    Knight enemy = Pa20Factory.eINSTANCE.createKnight();
-    enemy.setPlayer(p2);
-    board[4][4] = enemy;
-    JesonMor game = TestSupport.game(cfg, board, p1);
-
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
+    TestSupport.put(game, 2, 2, TestSupport.knight(p1));
+    TestSupport.put(game, 2, 3, TestSupport.archer(p2));
     VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 4, 4)));
+    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 3)));
   }
 
   @Test
-  void destinationOccupiedByFriendlyReturnsFalse()
+  public void test_05_vacant_rule_03()
   {
-    Configuration cfg = TestSupport.config(5, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    Piece[][] board = TestSupport.emptyBoard(5);
-    Archer source = Pa20Factory.eINSTANCE.createArcher();
-    source.setPlayer(p1);
-    board[0][0] = source;
-    Knight friendly = Pa20Factory.eINSTANCE.createKnight();
-    friendly.setPlayer(p1);
-    board[4][4] = friendly;
-    JesonMor game = TestSupport.game(cfg, board, p1);
-
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
+    TestSupport.put(game, 2, 2, TestSupport.knight(p1));
+    TestSupport.put(game, 2, 4, TestSupport.archer(p1));
     VacantRule rule = Pa20Factory.eINSTANCE.createVacantRule();
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 4, 4)));
+    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 4)));
   }
 }

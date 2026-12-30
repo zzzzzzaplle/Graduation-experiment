@@ -1,0 +1,64 @@
+{
+  "scenario": "09_gameboard_entitycell_and_gems",
+  "title": "GameBoard EntityCell lookup by Position and gem counting",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "Position"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getNumGems()",
+      "return": "2",
+      "checks": [
+        "returns the number of Gem entities currently on the board"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Position points to an EntityCell inside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position01)",
+              "return": "EntityCell",
+              "checks": [
+                "returns the EntityCell at row 0 col 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Position points to a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position00)",
+              "return": "null",
+              "checks": [
+                "returns null for a non-EntityCell Wall"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Position is outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(positionOutOfBounds)",
+              "return": "null",
+              "checks": [
+                "returns null when row and col are outside board bounds"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

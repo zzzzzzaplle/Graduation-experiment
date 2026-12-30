@@ -116,13 +116,13 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Performs one inertial slide of the Player in the requested Direction and returns an Invalid, Alive, or Dead MoveResult while applying board changes only for a valid Alive slide.
-   * Related Features: gameBoard, gameBoard.player, gameBoard.numRows, gameBoard.numCols.
-   * Related Classes: Direction, Position, PositionOffset, GameBoard, Player, Entity, Cell, EntityCell, StopCell, Wall, Mine, Gem, ExtraLife, MoveResult, Valid, Invalid, Alive, Dead.
-   * Input: direction: Direction enum value, non-null, one of UP, DOWN, LEFT, RIGHT.
-   * Output: MoveResult: Invalid if no first step is possible; Dead with the Mine position if a Mine is hit; Alive with origPosition, final newPosition, collectedGems, and collectedExtraLives otherwise. Lists are in encounter order.
-   * Pre-condition: gameBoard is initialized with exactly one Player located on an EntityCell, valid board dimensions, and a valid cell arrangement; direction is non-null.
-   * Post-condition: For Invalid or Dead, the board is unchanged and the result records the original position. For Alive, the Player is at the final position, all recorded Gems and ExtraLives have been removed from the board, and only those items are recorded in the Alive result. The operation itself does not modify GameState counters, lives, or MoveStack.
+   * Summary: Performs one inertial slide in a Direction and returns Invalid, Alive, or Dead according to the collision and stopping rules.
+   * Related Features: gameBoard
+   * Related Classes: GameBoard, Player, Direction, Position, PositionOffset, Cell, EntityCell, Wall, StopCell, Mine, Gem, ExtraLife, Entity, MoveResult, Valid, Invalid, Dead, Alive
+   * Input: direction: non-null Direction enum value UP, DOWN, LEFT, or RIGHT.
+   * Output: A MoveResult subtype. Invalid.newPosition = original position. Dead.newPosition = original position, Dead.origPosition = original position, Dead.minePosition = hit Mine position. Alive.origPosition = original position, Alive.newPosition = final stopping position, and its collected lists contain positions in traversal order.
+   * Pre-condition: gameBoard is initialized with positive dimensions, exactly one Player exists and is owned by an EntityCell, and direction is non-null.
+   * Post-condition: Exactly one MoveResult subtype is returned. Invalid and Dead leave the board completely unchanged. Alive changes the board only by moving the Player to newPosition and removing all collected Gems and ExtraLives; Alive records all and only those removed items. An Invalid move has zero traversed cells; an Alive move has at least one; a Mine stops the slide immediately.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -140,13 +140,13 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Restores the GameBoard to the state immediately before a specified Alive move.
-   * Related Features: gameBoard, gameBoard.player.
-   * Related Classes: GameBoard, Player, Entity, MoveResult, Valid, Alive, Position, EntityCell, StopCell, Gem, ExtraLife.
-   * Input: prevMove: MoveResult that must be an Alive result previously produced by makeMove.
+   * Summary: Restores the board to the state immediately before a previously applied Alive move.
+   * Related Features: gameBoard
+   * Related Classes: Alive, Valid, MoveResult, GameBoard, Player, Entity, Position, Gem, ExtraLife, EntityCell, StopCell
+   * Input: prevMove: MoveResult that is an Alive result representing the latest board-changing move.
    * Output: None.
-   * Pre-condition: prevMove is an Alive instance; the board currently reflects the state after that Alive move, with the Player at prevMove.newPosition; all recorded Gems and ExtraLives have already been removed, and every recorded collectible position is empty except that prevMove.newPosition may itself be one of those recorded positions and is occupied by the Player.
-   * Post-condition: The Player is back at prevMove.origPosition; Gems and ExtraLives are restored at every recorded position; the board otherwise matches the pre-move state. GameState counters, lives, and MoveStack are not modified by this operation.
+   * Pre-condition: prevMove is an Alive instance and the current board state reflects that move; the Player is at prevMove.newPosition.
+   * Post-condition: The Player is back at prevMove.origPosition; the previous position is vacated; all Gems and ExtraLives recorded by prevMove are present again at their recorded positions; no other board cells are changed. This operation does not alter lives, move counters, death counters, or MoveStack.popCount.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

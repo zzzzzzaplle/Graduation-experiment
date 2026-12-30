@@ -1,0 +1,66 @@
+{
+  "scenario": "12_terminal_rendering_engine",
+  "title": "TerminalRenderingEngine renders exact board grid with symbols, destinations, precedence, and spaces for null positions",
+  "actor": "TestClient",
+  "participants": ["TerminalRenderingEngine", "GameState", "Position", "Wall", "Empty", "Player", "Box"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "state contains walls, empty cells, destinations, a player, and a box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "return": "void with board written to outputStream",
+              "checks": [
+                "output contains exactly boardHeight lines for the render call",
+                "each rendered line contains exactly boardWidth characters",
+                "walls render as '#'",
+                "empty non-destination cells render as '.'",
+                "empty destination cells render as '@'",
+                "player cells render as the uppercase letter matching their player ID",
+                "box cells render as the lowercase letter matching their owner player ID",
+                "no header, footer, column separators, or extra blank lines are written"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a destination is occupied by a Player and another destination is occupied by a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(stateWithOccupiedDestinations)",
+              "return": "void with board written to outputStream",
+              "checks": [
+                "destination occupied by a Player renders as the uppercase player letter rather than '@'",
+                "destination occupied by a Box renders as the lowercase box letter rather than '@'",
+                "remaining empty destination renders as '@'"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a grid position is absent (null) in the state entities map",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(stateWithNullCell)",
+              "return": "void with board written to outputStream",
+              "checks": [
+                "absent grid position renders as a single space character ' '",
+                "total rendered lines equals boardHeight",
+                "each rendered line still has boardWidth characters"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

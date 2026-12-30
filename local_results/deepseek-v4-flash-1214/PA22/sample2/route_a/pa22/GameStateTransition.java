@@ -103,16 +103,10 @@ public class GameStateTransition extends MinimalEObjectImpl.Container implements
   {
     java.util.Map<edu.pa22.Position, edu.pa22.Position> movesMap = this.getMoves();
             if (movesMap == null) {
-                movesMap = new java.util.HashMap<>();
+                movesMap = new java.util.LinkedHashMap<>();
                 this.setMoves(movesMap);
             }
-    
-            final edu.pa22.Position key = movesMap.entrySet().stream()
-                    .filter(e -> e.getValue().equals(from))
-                    .map(java.util.Map.Entry::getKey)
-                    .findFirst().orElse(from);
-            
-            movesMap.put(key, to);
+            movesMap.put(from, to);
   }
 
   /**

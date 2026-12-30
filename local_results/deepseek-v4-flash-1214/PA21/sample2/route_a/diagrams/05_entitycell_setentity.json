@@ -1,0 +1,62 @@
+{
+  "scenario": "05_entitycell_setentity",
+  "title": "EntityCell entity replacement and ownership maintenance",
+  "actor": "TestClient",
+  "participants": ["EntityCell", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "cell holds oldEntity and receives a new unowned entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(newEntity)",
+              "return": "oldEntity",
+              "checks": [
+                "returns the previously held oldEntity",
+                "cell.getEntity() is newEntity",
+                "newEntity.getOwner() is cell",
+                "oldEntity.getOwner() is not cell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "cell holds oldEntity and receives null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(null)",
+              "return": "oldEntity",
+              "checks": [
+                "returns the previously held oldEntity",
+                "cell.getEntity() is null",
+                "oldEntity.getOwner() is not cell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "cell holds oldEntity and receives the same entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(oldEntity)",
+              "return": "oldEntity",
+              "checks": [
+                "returns oldEntity",
+                "cell.getEntity() is oldEntity",
+                "oldEntity.getOwner() is cell"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

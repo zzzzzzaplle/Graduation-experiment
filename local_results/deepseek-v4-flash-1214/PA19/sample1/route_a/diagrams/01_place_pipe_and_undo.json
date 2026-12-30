@@ -1,0 +1,82 @@
+{
+  "scenario": "01_place_pipe_and_undo",
+  "title": "Place a pipe and undo the placement, including invalid placement and empty undo",
+  "actor": "Player",
+  "participants": ["Game", "Map", "PipeQueue", "CellStack", "FillableCell"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "placePipe(1, 'A')"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the target cell [1,1] is inside the playable area, is a fillable cell and is currently empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "game.getNumOfSteps() == 1",
+                "cell [1][1] is a FillableCell whose getPipe() equals the former front pipe of pipeQueue",
+                "game.getCellStack().getStack().size() == 1",
+                "game.getPipeQueue().getPipeQueue().size() == game.getPipeQueue().getMaxGenLength()",
+                "the former front pipe is no longer at the front of the pipe queue"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()"
+            },
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "game.getNumOfSteps() == 2",
+                "cell [1][1].getPipe() == null",
+                "game.getPipeQueue().peek() equals the pipe that was placed",
+                "game.getCellStack().getStack().isEmpty()",
+                "game.getCellStack().getUndoCount() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target cell is a wall, is outside the playable area, or is already occupied by a pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "game.getNumOfSteps() == 0",
+                "cell [1][1] keeps its previous content",
+                "game.getPipeQueue().getPipeQueue() is unchanged",
+                "game.getCellStack().getStack().isEmpty()",
+                "game.getCellStack().getUndoCount() == 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "game.getNumOfSteps() == 0",
+                "game.getCellStack().getStack().isEmpty()",
+                "game.getCellStack().getUndoCount() == 0",
+                "game.getPipeQueue().getPipeQueue() is unchanged",
+                "no exception is thrown"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

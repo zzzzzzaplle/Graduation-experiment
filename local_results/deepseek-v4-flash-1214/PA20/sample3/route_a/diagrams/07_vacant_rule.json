@@ -1,0 +1,58 @@
+{
+  "scenario": "07_vacant_rule",
+  "title": "VacantRule checks source occupancy and ownership of destination",
+  "actor": "TestClient",
+  "participants": ["VacantRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "VacantRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source contains a piece and destination is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "source contains a piece and destination holds an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "source square is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "source contains a piece and destination holds a friendly piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

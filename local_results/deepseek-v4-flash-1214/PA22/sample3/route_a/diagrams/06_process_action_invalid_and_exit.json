@@ -1,0 +1,66 @@
+{
+  "scenario": "06_process_action_invalid_and_exit",
+  "title": "AbstractSokobanGame processes InvalidInput and Exit actions and updates stop state",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "InvalidInput", "Exit", "Failed", "Success", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "action is InvalidInput with initiator -1 and a non-empty message",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(invalidInputAction)",
+              "return": "a Failed ActionResult",
+              "checks": [
+                "result is an instance of Failed",
+                "Failed.getReason() is non-null and non-empty",
+                "result.getAction() equals invalidInputAction",
+                "isExitSpecified is still false",
+                "all entity positions, history size, and undoQuota are unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": false,
+              "checks": [
+                "returned value is false when the game is not won and no Exit was processed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is Exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(exitAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() equals exitAction",
+                "isExitSpecified is true",
+                "all entity positions and undoQuota are unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": true,
+              "checks": [
+                "returned value is true after Exit was processed"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

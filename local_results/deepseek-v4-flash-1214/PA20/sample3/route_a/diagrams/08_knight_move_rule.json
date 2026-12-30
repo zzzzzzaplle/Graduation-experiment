@@ -1,0 +1,38 @@
+{
+  "scenario": "08_knight_move_rule",
+  "title": "KnightMoveRule validates L-shaped displacement",
+  "actor": "TestClient",
+  "participants": ["KnightMoveRule", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "KnightMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move has an L-shaped displacement of (2,1) or (1,2)",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "move is orthogonal or diagonal with a non-L displacement",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

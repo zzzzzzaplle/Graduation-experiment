@@ -1,0 +1,74 @@
+{
+  "scenario": "06_gamestate_score_and_counters",
+  "title": "Move and death counters, score calculation and board view creation",
+  "actor": "TestClient",
+  "participants": ["GameState", "GameBoard", "MoveStack", "GameBoardView"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setGameBoard(3 by 3 board containing 1 remaining Gem)",
+      "checks": ["getGameBoard() is the configured board", "getNumGems() is 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setInitialNumOfGems(2)",
+      "checks": ["getInitialNumOfGems() is 2"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setMoveStack(moveStack with popCount 1)",
+      "checks": ["getMoveStack() is the configured stack", "getMoveStack().getPopCount() is 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setNumLives(3)",
+      "checks": ["getNumLives() is 3"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "incrementNumMoves()",
+      "return": "1",
+      "checks": ["getNumMoves() is 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "incrementNumMoves()",
+      "return": "2",
+      "checks": ["getNumMoves() is 2"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "incrementNumDeaths()",
+      "return": "1",
+      "checks": ["getNumDeaths() is 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getNumGems()",
+      "return": "1",
+      "checks": ["board is unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getScore()",
+      "return": "11, computed as 9 board size plus 10 for one collected Gem minus 2 moves minus 2 for one undo minus 4 for one death",
+      "checks": ["game state and board are unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getGameBoardView()",
+      "return": "non-null GameBoardView bound to the same GameBoard",
+      "checks": ["returned view getGameBoard() equals getGameBoard()", "GameState and GameBoard are unchanged"]
+    }
+  ]
+}

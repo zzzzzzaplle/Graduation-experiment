@@ -5,29 +5,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class NilMoveRuleTest
+public class NilMoveRuleTest
 {
   @Test
-  void moveToDifferentSquareReturnsTrue()
+  public void test_02_nil_move_rule_01()
   {
-    Configuration cfg = TestSupport.config(5, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    JesonMor game = TestSupport.game(cfg, TestSupport.emptyBoard(5), p1);
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
     NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
-
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 2, 3)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 2)));
+    Move move = TestSupport.move(2, 2, 2, 2);
+    assertFalse(rule.validate(game, move));
   }
 
   @Test
-  void moveToSameSquareReturnsFalse()
+  public void test_02_nil_move_rule_02()
   {
-    Configuration cfg = TestSupport.config(5, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    JesonMor game = TestSupport.game(cfg, TestSupport.emptyBoard(5), p1);
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
     NilMoveRule rule = Pa20Factory.eINSTANCE.createNilMoveRule();
-
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 2)));
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 0, 0)));
+    Move move = TestSupport.move(0, 0, 1, 1);
+    assertTrue(rule.validate(game, move));
   }
 }

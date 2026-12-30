@@ -1,0 +1,55 @@
+{
+  "scenario": "03_game_map_player_ids",
+  "title": "GameMap reports player identifiers from its entity map",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameMap", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n#####\\n#A.B#\\n#a.b#\\n#@.@#\\n#####\")",
+      "return": "map"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the map contains Player A and Player B",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "playerIds",
+              "checks": [
+                "returned EList has size 2",
+                "returned EList contains 0 and 1",
+                "map entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the map contains no Player entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PA22Helper",
+              "call": "createGameMap1(3, 3, null, 0)",
+              "return": "emptyMap"
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "emptyMap.getPlayerIds()",
+              "return": "playerIds",
+              "checks": [
+                "returned EList is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

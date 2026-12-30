@@ -80,13 +80,13 @@ public class StopCell extends EntityCell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Sets the entity of a StopCell while enforcing that a StopCell may hold only a Player or be empty.
-   * Related Features: entity (inherited from EntityCell).
-   * Related Classes: Entity, EntityCell, Player.
-   * Input: newEntity: Entity or null; it must be null or a Player.
-   * Output: The previous Entity held by this StopCell, which is null or a Player.
-   * Pre-condition: newEntity is null or an instance of Player.
-   * Post-condition: The StopCell contains either null or the supplied Player. If newEntity is non-null, newEntity.owner points to this StopCell. If the previous entity is non-null, differs from newEntity, and its owner referenced this StopCell, its owner is cleared. Any previous owner of newEntity no longer references newEntity. The StopCell never contains a non-Player entity.
+   * Summary: Replaces the entity of a StopCell while enforcing that a StopCell may contain only a Player or be empty.
+   * Related Features: setPlayer, entity
+   * Related Classes: Entity, Player, EntityCell
+   * Input: newEntity: Entity or null. Non-null values other than Player are invalid and must be rejected.
+   * Output: The previously held Entity (a Player or null) when accepted; no normal output when rejected.
+   * Pre-condition: None; newEntity may be null, a Player, or another Entity, with non-Player values handled by rejection.
+   * Post-condition: If newEntity is null or a Player, the StopCell holds newEntity, bidirectional ownership is maintained through the Player/EntityCell relation, and the old entity is returned. If newEntity is a non-Player Entity, the cell is unchanged and an exception is thrown. A StopCell never stores a non-Player Entity.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

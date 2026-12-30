@@ -176,13 +176,13 @@ public class TerminalSokobanGame extends AbstractSokobanGame
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Executes the terminal game loop from initial rendering through termination.
-   * Related Features: inputEngine, renderingEngine, state, isExitSpecified
-   * Related Classes: InputEngine, RenderingEngine, Action, ActionResult, Failed, Success, Exit, Undo, GameState
-   * Input: None.
-   * Output: None (void); produces rendered boards and status/error messages on the configured rendering engine.
-   * Pre-condition: inputEngine, renderingEngine, and state are initialized and non-null.
-   * Post-condition: The initial board and each post-action board are rendered; invalid input, failed actions, undo quota status, exit, and win feedback are printed as applicable; the loop terminates only after an Exit action or a winning state.
+   * Summary: Runs the terminal game loop from initial rendering until exit or victory.
+   * Related Features: inputEngine, renderingEngine, state, isExitSpecified, shouldStop, processAction
+   * Related Classes: InputEngine, RenderingEngine, Action, ActionResult, Failed, Success, Undo, GameState
+   * Input: None directly; obtains actions interactively through inputEngine and writes through renderingEngine.
+   * Output: None; prints status/error/win/exit messages and board renderings to the terminal.
+   * Pre-condition: inputEngine and renderingEngine are non-null; state is initialized and represents a valid game.
+   * Post-condition: The initial board and the board after every processed action have been rendered, and applicable error/status feedback, including win or exit feedback, has been printed. The loop terminates when shouldStop() is true, after an Exit action has been processed or the game has been won.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

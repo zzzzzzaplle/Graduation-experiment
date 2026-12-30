@@ -1,0 +1,135 @@
+{
+  "scenario": "04_checkpoint_and_undo",
+  "title": "GameState checkpoint records pending moves and undo restores positions with quota handling",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player", "Box", "Empty"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a box push recorded two moves and undoQuota is a positive finite value",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "getEntity(boxTo) is a Box",
+                "getEntity(boxFrom) is Empty",
+                "currentTransition contains the box move"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "getEntity(playerTo) is the Player",
+                "getEntity(playerFrom) is Empty",
+                "currentTransition contains both moves"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history has size 1",
+                "currentTransition has no moves",
+                "undoQuota is unchanged by checkpoint"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "getEntity(boxFrom) is the Box at its original position",
+                "getEntity(playerFrom) is the Player at its original position",
+                "getEntity(boxTo) is Empty",
+                "getEntity(playerTo) is Empty",
+                "history is empty",
+                "currentTransition has no moves",
+                "undoQuota decreased by 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a checkpoint exists and undoQuota is unlimited (-1)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "getEntity(boxTo) is a Box"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "getEntity(playerTo) is the Player"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history has size 1",
+                "currentTransition has no moves"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "Box is restored to boxFrom",
+                "Player is restored to playerFrom",
+                "undoQuota is still -1",
+                "history is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentTransition has no recorded moves when checkpoint is called",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history size is unchanged",
+                "currentTransition has no moves",
+                "undoQuota is unchanged",
+                "all entity positions are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a finite positive undoQuota is set but history has no checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "undoQuota is unchanged",
+                "history remains empty",
+                "currentTransition has no moves",
+                "all entity positions are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

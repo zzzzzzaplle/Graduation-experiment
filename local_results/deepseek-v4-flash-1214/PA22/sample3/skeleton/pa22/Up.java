@@ -42,13 +42,13 @@ public class Up extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position one cell above the given position.
-   * Related Features: None
-   * Related Classes: Position
-   * Input: currentPosition: non-null Position with integer x and y coordinates.
-   * Output: Position: new Position with the same x and y decreased by 1.
-   * Pre-condition: currentPosition is non-null.
-   * Post-condition: Returned position has coordinates (currentPosition.x, currentPosition.y-1); no boundary check is performed.
+   * 1. Summary: Computes the grid position one cell above the given position.
+   * 3. Related Features: None
+   * 4. Related Classes: Position
+   * 5. Input: currentPosition: Position, non-null, with integer x and y coordinates (zero-based; y increases downward).
+   * 6. Output: Position: a new Position with the same x and y decreased by 1. The result may lie outside the board; the caller must validate bounds.
+   * 7. Pre-condition: currentPosition is non-null.
+   * 8. Post-condition: The returned Position has (x, y-1); currentPosition is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -163,14 +163,22 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the list of directions in which this pipe has openings, based on its shape.
-   * Algorithm: map shape to directions: HORIZONTAL -> [LEFT, RIGHT]; VERTICAL -> [UP, DOWN]; TOP_LEFT -> [UP, LEFT]; TOP_RIGHT -> [UP, RIGHT]; BOTTOM_LEFT -> [DOWN, LEFT]; BOTTOM_RIGHT -> [DOWN, RIGHT]; CROSS -> [UP, DOWN, LEFT, RIGHT].
-   * Related Features: shape.
-   * Related Classes: PipeShape, Direction
-   * Input: None
-   * Output: List<Direction> — the opening directions for the pipe's shape (non-null).
-   * Pre-condition: shape is a valid PipeShape.
-   * Post-condition: Pipe state unchanged; returned list reflects the shape's connections.
+   * 1. Summary: Returns the directions in which the pipe is open according to its shape.
+   * 2. Algorithm: Map shape to directions as follows:
+   *    - HORIZONTAL -> LEFT, RIGHT
+   *    - VERTICAL -> UP, DOWN
+   *    - TOP_LEFT -> UP, LEFT
+   *    - TOP_RIGHT -> UP, RIGHT
+   *    - BOTTOM_LEFT -> DOWN, LEFT
+   *    - BOTTOM_RIGHT -> DOWN, RIGHT
+   *    - CROSS -> UP, DOWN, LEFT, RIGHT
+   *    Return the resulting list of Direction values.
+   * 3. Related Features: shape.
+   * 4. Related Classes: PipeShape, Direction
+   * 5. Input: None.
+   * 6. Output: A non-null List<Direction> containing two directions for non-cross shapes or four directions for CROSS.
+   * 7. Pre-condition: The Pipe is initialized and shape is non-null.
+   * 8. Post-condition: The Pipe is unchanged and its opening directions are returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -179,13 +187,7 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
   public EList<Direction> getConnections()
   {
     EList<Direction> connections = new BasicEList<Direction>();
-    PipeShape currentShape = getShape();
-    if (currentShape == null)
-    {
-      return connections;
-    }
-
-    switch (currentShape)
+    switch (getShape())
     {
       case HORIZONTAL:
         connections.add(Direction.LEFT);
@@ -217,10 +219,7 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
         connections.add(Direction.LEFT);
         connections.add(Direction.RIGHT);
         break;
-      default:
-        break;
     }
-
     return connections;
   }
 

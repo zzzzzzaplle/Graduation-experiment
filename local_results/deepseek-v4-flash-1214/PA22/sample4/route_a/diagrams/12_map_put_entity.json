@@ -1,0 +1,45 @@
+{
+  "scenario": "12_map_put_entity",
+  "title": "Storing, replacing, and clearing entities in a GameMap",
+  "actor": "TestClient",
+  "participants": ["GameMap", "Position", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The supplied entity is non-null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, entity)",
+              "return": "void",
+              "checks": [
+                "map lookup at position returns the supplied entity",
+                "all other map entries remain unchanged",
+                "destinations, maxWidth, maxHeight, and undoLimit remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The supplied entity is null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, null)",
+              "return": "void",
+              "checks": [
+                "map has no entry for position and lookup yields null",
+                "all other map entries remain unchanged",
+                "destinations, maxWidth, maxHeight, and undoLimit remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

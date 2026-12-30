@@ -168,13 +168,13 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the game should stop.
-   * Related Features: isExitSpecified, state
-   * Related Classes: GameState
-   * Input: None.
-   * Output: boolean: true if the game should stop, false otherwise.
-   * Pre-condition: state is initialized and non-null.
-   * Post-condition: Returns true exactly when an Exit action has been processed or every destination is occupied by a Box.
+   * 1. Summary: Determines whether the game loop must stop.
+   * 3. Related Features: isExitSpecified, state
+   * 4. Related Classes: GameState
+   * 5. Input: None.
+   * 6. Output: boolean: true iff an Exit action has been processed or the current game state satisfies the win condition.
+   * 7. Pre-condition: state is non-null and initialized.
+   * 8. Post-condition: No state is modified. The returned value is exactly (isExitSpecified || state.isWin()).
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -192,13 +192,13 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates and applies one game action, updating exit state and returning an ActionResult.
-   * Related Features: isExitSpecified, state
-   * Related Classes: Action, ActionResult, Success, Failed, Exit, InvalidInput, Undo, Move, GameState, Position, Entity, Empty, Box
-   * Input: action: a non-null Action object (Exit, InvalidInput, Undo, or a Move subclass).
-   * Output: ActionResult: Success containing the action, or Failed containing the action and a non-empty reason string.
-   * Pre-condition: state is initialized and non-null; action is non-null.
-   * Post-condition: Exit sets isExitSpecified and leaves GameState unchanged; InvalidInput and failed actions leave GameState and isExitSpecified unchanged; isExitSpecified is set only by Exit; a valid plain step performs exactly one GameState.move without checkpoint; a valid push performs exactly two GameState.move calls followed by one GameState.checkpoint; a valid Undo delegates to GameState.undo, which atomically restores affected entities using transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists (no decrement when no checkpoint exists), and still returns Success when no checkpoint exists; the returned ActionResult corresponds to the outcome.
+   * 1. Summary: Processes one game action and returns its result while updating the game state and exit flag as required.
+   * 3. Related Features: isExitSpecified, state
+   * 4. Related Classes: Action, ActionResult, Success, Failed, InvalidInput, Move, Undo, Exit, GameState, Position, Entity, Empty, Box, Wall, Player
+   * 5. Input: action: Action, non-null. It must be one of InvalidInput, Move (Up/Down/Left/Right), Undo, or Exit. Move/Undo initiator is an integer player ID in [0,25] for valid players; InvalidInput initiator is -1 and its message is the reason text.
+   * 6. Output: ActionResult: either Success containing action, or Failed containing action and a non-empty human-readable reason. No direct output to streams.
+   * 7. Pre-condition: The game is initialized with a non-null GameState; action is non-null. The board dimensions and entities are valid.
+   * 8. Post-condition: On Success, the corresponding state change is applied: a plain move records one transition and no checkpoint; a push records two transitions and one checkpoint; Undo delegates to GameState, which atomically reverts using the available transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists; Exit sets isExitSpecified. On Failed, no entity movement, transition/checkpoint history change, quota change, or exit-flag change occurs. The returned ActionResult references the original action.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

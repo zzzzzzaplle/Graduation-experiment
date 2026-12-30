@@ -1,0 +1,57 @@
+{
+  "scenario": "05_win_condition",
+  "title": "GameState win condition depends on every destination holding a Box",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Box", "Empty", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "every destination position currently contains a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": true,
+              "checks": [
+                "returned value is true",
+                "all destination positions still contain Box entities after the call"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "one destination is empty while another destination contains a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": false,
+              "checks": [
+                "returned value is false",
+                "destination entities are unchanged after the call"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a destination is occupied by a Player instead of a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": false,
+              "checks": [
+                "returned value is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

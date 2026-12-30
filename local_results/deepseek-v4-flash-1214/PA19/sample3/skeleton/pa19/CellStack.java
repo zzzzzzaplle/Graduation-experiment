@@ -145,13 +145,13 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Pushes a FillableCell onto the top of the stack, recording a placement.
-   * Related Features: stack, count
+   * Summary: Records a placed FillableCell by pushing it onto the top of the placement history.
+   * Related Features: stack
    * Related Classes: FillableCell
-   * Input: cell - the FillableCell to push; must not be null.
-   * Output: None (void).
-   * Pre-condition: cell is not null.
-   * Post-condition: cell is appended at the top of the stack; stack size increased by one. The undo counter (count) is incremented by one.
+   * Input: cell: FillableCell - the cell whose pipe was successfully placed; must be non-null.
+   * Output: None.
+   * Pre-condition: The CellStack is initialized and cell is non-null.
+   * Post-condition: stack size increases by one and its last element is cell; count is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -169,13 +169,13 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Removes and returns the most recently pushed FillableCell (LIFO). Returns null if the stack is empty without throwing.
-   * Related Features: stack
+   * Summary: Removes and returns the most recently pushed FillableCell, while recording a successful undo action.
+   * Related Features: stack, count
    * Related Classes: FillableCell
    * Input: None
-   * Output: FillableCell - the popped cell, or null if the stack is empty.
-   * Pre-condition: None (empty stack is a valid case).
-   * Post-condition: If the stack was non-empty, its size decreased by one and the removed cell is returned; if empty, the stack remains empty and null is returned. The undo counter (count) is NOT modified by pop.
+   * Output: The removed FillableCell, or null when the history is empty.
+   * Pre-condition: The CellStack has been initialized.
+   * Post-condition: If the stack was non-empty, its size decreases by one, count increases by one, and the removed cell is returned. If empty, stack and count remain unchanged and null is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -193,13 +193,13 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the number of successful undo actions recorded so far, not the current size of the stack.
+   * Summary: Returns the number of successful undo actions recorded by this stack.
    * Related Features: count
    * Related Classes: None
    * Input: None
-   * Output: int - the undo counter value; non-negative integer (>= 0).
-   * Pre-condition: None.
-   * Post-condition: The value of count is returned unchanged; no state is modified.
+   * Output: An int representing the total number of successful pops/undo actions; always >= 0.
+   * Pre-condition: The CellStack has been initialized.
+   * Post-condition: The CellStack state is unchanged and the undo count is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

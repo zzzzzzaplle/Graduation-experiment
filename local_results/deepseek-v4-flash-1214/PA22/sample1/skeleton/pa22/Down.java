@@ -42,13 +42,20 @@ public class Down extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the grid position immediately below the given position.
-   * Related Features: None
-   * Related Classes: Position
-   * Input: currentPosition: Position, non-null. x and y are zero-based integer grid coordinates.
-   * Output: Position: new Position with the same x and y increased by 1. The result may be outside the board; bounds are not checked here.
-   * Pre-condition: currentPosition is non-null and currentPosition.y < Integer.MAX_VALUE.
-   * Post-condition: currentPosition is unchanged; returned Position is non-null and represents one cell downward.
+   * Summary:
+   * Computes the adjacent grid position one cell downward.
+   * Related Features:
+   * None
+   * Related Classes:
+   * Position
+   * Input:
+   * currentPosition: Position, non-null. Coordinates are zero-based.
+   * Output:
+   * Position: new position (currentPosition.x, currentPosition.y + 1).
+   * Pre-condition:
+   * currentPosition is non-null.
+   * Post-condition:
+   * currentPosition is unchanged; the returned Position is one row below it.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

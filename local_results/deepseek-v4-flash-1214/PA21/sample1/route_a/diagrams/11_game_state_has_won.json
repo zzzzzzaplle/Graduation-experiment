@@ -1,0 +1,41 @@
+{
+  "scenario": "11_game_state_has_won",
+  "title": "Win check based on remaining Gems",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "all Gems have been collected from the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()",
+              "return": "true",
+              "checks": [
+                "hasWon returns true when the board contains zero Gems"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "at least one Gem remains on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()",
+              "return": "false",
+              "checks": [
+                "hasWon returns false when the board contains at least one Gem"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "scenario": "15_get_winner",
+  "title": "Post-move win condition evaluation with protection phase",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "getWinner(lastPlayer, lastPiece, lastMove)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "numMoves is less than numMovesProtection so protection is active",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "result is null",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "protection is over and a Knight moved from the central square to a non-central square",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "lastPlayer",
+              "checks": [
+                "result equals lastPlayer",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "protection is over and the opponent has no pieces remaining on the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "lastPlayer",
+              "checks": [
+                "result equals lastPlayer",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "protection is over and neither win condition is satisfied",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "result is null",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

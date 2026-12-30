@@ -44,13 +44,13 @@ public class OccupiedRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the destination square of the move does not hold a friendly piece (i.e., is either empty or occupied by an opponent's piece).
+   * Summary: Validates that the source square of a move contains a piece.
    * Related Features: None
-   * Related Classes: Game, Move, Place, Piece, Player
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if destination is empty or holds an opponent's piece, false if it holds a friendly piece.
-   * Pre-condition: game and move are non-null; source and destination within bounds.
-   * Post-condition: Returns true iff board[destination] is null or belongs to a different player than the piece at board[source].
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game: Game, non-null; move: Move with non-null source.
+   * Output: boolean: true if the source square is occupied by any piece; otherwise false.
+   * Pre-condition: game and move are non-null; move.source is non-null.
+   * Post-condition: Returns true exactly when the source square contains a piece; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

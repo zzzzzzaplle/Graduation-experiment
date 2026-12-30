@@ -1,0 +1,110 @@
+{
+  "scenario": "05_gamestate_finite_lives",
+  "title": "Finite lives adjustments, clamping and loss detection",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setNumLives(2)",
+      "checks": ["getNumLives() is 2", "hasUnlimitedLives() is false"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getnumLives()",
+      "return": "2",
+      "checks": ["state is unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "increaseNumLives(3)",
+      "return": "5",
+      "checks": ["getNumLives() is 5", "hasLost() is false"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decreaseNumLives(4)",
+      "return": "1",
+      "checks": ["getNumLives() is 1", "hasLost() is false"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decrementNumLives()",
+      "return": "0",
+      "checks": ["getNumLives() is 0", "hasLost() is true", "hasUnlimitedLives() is false"]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "finite lives are above zero and decrementNumLives is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setNumLives(3)",
+              "checks": ["getNumLives() is 3"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decrementNumLives()"
+            },
+            {
+              "type": "expect",
+              "return": "2",
+              "checks": ["getNumLives() is 2", "hasLost() is false"]
+            }
+          ]
+        },
+        {
+          "condition": "finite lives are already zero and decrementNumLives is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setNumLives(0)",
+              "checks": ["getNumLives() is 0"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decrementNumLives()"
+            },
+            {
+              "type": "expect",
+              "return": "0",
+              "checks": ["getNumLives() is 0", "hasLost() is true"]
+            }
+          ]
+        },
+        {
+          "condition": "decreaseNumLives delta exceeds available finite lives",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setNumLives(2)",
+              "checks": ["getNumLives() is 2"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "decreaseNumLives(5)"
+            },
+            {
+              "type": "expect",
+              "return": "0",
+              "checks": ["getNumLives() is 0", "hasLost() is true", "hasUnlimitedLives() is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

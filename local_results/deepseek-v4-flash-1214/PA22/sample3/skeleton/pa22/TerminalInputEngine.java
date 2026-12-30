@@ -105,13 +105,13 @@ public class TerminalInputEngine extends InputEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reads one terminal command line and converts it to the corresponding Action.
-   * Related Features: terminalScanner
-   * Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
-   * Input: None directly; reads one input line from terminalScanner.
-   * Output: Action: one of Up, Down, Left, Right, Undo, Exit, or InvalidInput. Move and Undo actions carry initiator 0 or 1 as specified; Exit and InvalidInput carry initiator -1; InvalidInput carries message StringResources.INVALID_INPUT_MESSAGE.
-   * Pre-condition: terminalScanner is non-null and a line is available to read.
-   * Post-condition: Exactly one input line is consumed; recognized commands produce the mapped Action with the specified initiator; unrecognized input produces InvalidInput with initiator -1 and message StringResources.INVALID_INPUT_MESSAGE.
+   * 1. Summary: Reads and interprets one complete terminal input line as a game Action.
+   * 3. Related Features: terminalScanner
+   * 4. Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
+   * 5. Input: None as parameters; reads one complete input line from terminalScanner. Comparisons are case-insensitive over the entire line; valid lines are exit, w/a/s/d/r, and k/h/j/l/u.
+   * 6. Output: Action: Exit, Up, Down, Left, Right, Undo, or InvalidInput with the initiator and message values described above.
+   * 7. Pre-condition: terminalScanner is non-null and has an available input line.
+   * 8. Post-condition: Exactly one input line is consumed from terminalScanner. The returned Action has the correct subtype and initiator; InvalidInput carries StringResources.INVALID_INPUT_MESSAGE. No game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

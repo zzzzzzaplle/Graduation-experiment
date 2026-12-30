@@ -1,0 +1,49 @@
+{
+  "scenario": "08_knight_block_rule",
+  "title": "KnightBlockRule checks the adjacent leg square only for L-shaped moves",
+  "actor": "TestClient",
+  "participants": ["KnightBlockRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move is L-shaped with a two-square axis and the orthogonally adjacent leg square along that axis contains a piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightBlockRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false when the knight leg square is occupied"]
+            }
+          ]
+        },
+        {
+          "condition": "move is L-shaped with the orthogonally adjacent leg square along the two-square axis empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightBlockRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true when the knight leg square is empty"]
+            }
+          ]
+        },
+        {
+          "condition": "move is not L-shaped",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightBlockRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true because the blocking rule is not applicable to non-L moves"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "scenario": "14_terminal_rendering_engine",
+  "title": "TerminalRenderingEngine renders board rows with map symbols and spaces for null cells",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalRenderingEngine", "Position", "Player", "Box", "Wall", "Empty"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalRenderingEngine()", "return": "renderer"},
+    {"type": "step", "target": "TerminalRenderingEngine", "call": "renderer.setOutputStream(output)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the board contains walls, empty cells, a destination, a player, and a box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "renderer.render(state)",
+              "checks": [
+                "output is exactly 5 newline-terminated lines",
+                "line 0 equals \"######\"",
+                "line 1 equals \"#.Aa.#\"",
+                "line 2 equals \"#....#\"",
+                "line 3 equals \"#@...#\"",
+                "line 4 equals \"######\"",
+                "each line has exactly 6 characters",
+                "state entities and destinations are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the position (1, 1) is absent (null) in the entities map",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getEntities().remove(position(1, 1))"},
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "renderer.render(state)",
+              "checks": [
+                "output is exactly 5 newline-terminated lines",
+                "line 1 equals \"# Aa.#\" with a space at column 1",
+                "each line has exactly 6 characters"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the destination position (1, 3) contains a Box",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.move(position(3, 1), position(1, 3))"},
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "renderer.render(state)",
+              "checks": [
+                "output is exactly 5 newline-terminated lines",
+                "line 1 equals \"#.A..#\"",
+                "line 3 equals \"#a...#\" because the lowercase box symbol is rendered on the destination cell"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

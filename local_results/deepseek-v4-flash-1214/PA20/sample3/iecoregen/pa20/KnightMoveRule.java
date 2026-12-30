@@ -44,26 +44,26 @@ public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a given move obeys the Knight's L-shape movement rule.
-   * Algorithm:
-   *   1. Let dx = abs(move.destination.x - move.source.x).
-   *   2. Let dy = abs(move.destination.y - move.source.y).
-   *   3. Return ((dx == 2 && dy == 1) || (dx == 1 && dy == 2)).
+   * Summary: Validates the Knight's L-shaped movement geometry.
+   * Algorithm: Compute dx = destination.x - source.x and dy = destination.y - source.y. Return true exactly when (|dx|, |dy|) equals (2, 1) or (1, 2); otherwise return false.
    * Related Features: None
    * Related Classes: Move, Place
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if the move is an L-shape, false otherwise.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns true iff the move is an L-shape (2+1 or 1+2).
+   * Input: move: Move with non-null source and destination.
+   * Output: boolean: true if the move has Knight L-shape geometry; otherwise false.
+   * Pre-condition: move, source, and destination are non-null.
+   * Post-condition: Returns true exactly for the eight possible L-shaped displacements; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    final int dx = Math.abs(move.getDestination().getX() - move.getSource().getX());
-    final int dy = Math.abs(move.getDestination().getY() - move.getSource().getY());
-    return (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
+    final int dx = move.getDestination().getX() - move.getSource().getX();
+    final int dy = move.getDestination().getY() - move.getSource().getY();
+    final int absDx = Math.abs(dx);
+    final int absDy = Math.abs(dy);
+
+    return (absDx == 2 && absDy == 1) || (absDx == 1 && absDy == 2);
   }
 
   /**

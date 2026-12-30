@@ -1,0 +1,178 @@
+{
+  "scenario": "19_map_check_path",
+  "title": "Map.checkPath detects a connected source-to-sink path independently of pipe fill state",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "TerminationCell", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "horizontal pipe connects unfilled source to sink",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getSourceCell().getPointingTo() is RIGHT",
+                "map.getSinkCell().getPointingTo() is RIGHT",
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe.isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()",
+              "return": "true",
+              "checks": [
+                "checkPath() returns true",
+                "cell [1][2] still contains the HORIZONTAL pipe",
+                "pipe filled state remains false",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "horizontal pipe connects already filled source to sink",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe.shape is HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pipe",
+              "call": "setFilled(true)",
+              "checks": [
+                "pipe.isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the filled HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()",
+              "return": "true",
+              "checks": [
+                "checkPath() returns true regardless of pipe filled state",
+                "cell [1][2] still contains pipe",
+                "pipe filled state remains true",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "vertical pipe cannot connect source to sink",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"VT\")",
+              "return": "unfilled Pipe with shape VERTICAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()",
+              "return": "false",
+              "checks": [
+                "checkPath() returns false",
+                "cell [1][2] still contains the VERTICAL pipe",
+                "pipe filled state remains false",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "intermediate cell is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1], empty fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getCell()[1][2] is an empty FillableCell",
+                "map.getCell()[1][2].getPipe() is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "checkPath()",
+              "return": "false",
+              "checks": [
+                "checkPath() returns false",
+                "cell [1][2] remains empty",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "scenario": "09_nil_move_rule",
+  "title": "Zero-length move validation for NilMoveRule",
+  "actor": "TestClient",
+  "participants": ["NilMoveRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "NilMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source and destination have different coordinates",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination have identical coordinates",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

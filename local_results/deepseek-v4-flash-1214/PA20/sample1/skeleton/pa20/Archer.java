@@ -56,13 +56,13 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all legal moves for this Archer given the current game state and source square.
-   * Related Features: Piece.player (to distinguish friendly vs enemy pieces), Piece.getLabel (implicitly via board lookup).
-   * Related Classes: Game, Place, Move, Rule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule
-   * Input: game - the current Game instance providing board state and rules; source - the Place (x,y) of this Archer, must be within board bounds and contain this Archer.
-   * Output: List<Move> - all legal moves for this Archer; empty list if none.
-   * Pre-condition: source is within board bounds; game.getPiece(source) is this Archer.
-   * Post-condition: Every returned Move has source == the given source, destination within bounds, and passes all global rule validations; no illegal move is included.
+   * Summary: Enumerates all legal moves available to this Archer from the given source square, applying the global game rules and only the Archer-specific rules.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Place, Move, NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule, ArcherMoveRule
+   * Input: game: current Game containing the board, configuration, move count and current player; must be initialized. source: Place containing the zero-based coordinates of this Archer; must be on the board and must contain this Archer.
+   * Output: List<Move> containing every legal Archer move from source; may be empty, never null. Each Move has source as its source and an in-board destination.
+   * Pre-condition: game is non-null and initialized; source is non-null and within the board; the piece on source is this Archer.
+   * Post-condition: No game state is modified. Every returned move satisfies all global rules and ArcherMoveRule, and no legal move satisfying those rules is omitted.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

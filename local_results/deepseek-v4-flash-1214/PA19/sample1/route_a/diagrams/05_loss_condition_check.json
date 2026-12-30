@@ -1,0 +1,116 @@
+{
+  "scenario": "05_loss_condition_check",
+  "title": "Detect the loss condition only after delay ends and an advancing update fills no new pipe",
+  "actor": "Player",
+  "participants": ["Game", "Map", "DelayBar"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "updateState()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the initial delay is still positive after the update",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() decreased by one",
+                "game.getMap().getSourceCell().isFilled() == false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "no loss is reported before the delay has ended",
+                "game state is unchanged by the query"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the delay has ended and the water-flow update fills no new pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() became zero or below",
+                "the source is marked filled and water has started advancing"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()"
+            },
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "the latest advancing update added no new filled pipe",
+                "map.getPrevFilledDistance() is positive"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()"
+            },
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "game state is unchanged by the query"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the delay has ended and the water-flow update fills at least one new pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "at least one pipe is newly marked filled by the update",
+                "map.getFilledTiles() contains the newly filled pipe coordinate"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "water is advancing so the loss condition is not reached"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()"
+            },
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "game state is unchanged by the query"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

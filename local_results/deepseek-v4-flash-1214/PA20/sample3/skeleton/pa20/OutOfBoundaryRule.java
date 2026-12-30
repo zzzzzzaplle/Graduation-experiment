@@ -47,10 +47,10 @@ public class OutOfBoundaryRule extends MinimalEObjectImpl.Container implements R
    * Summary: Validates that both source and destination squares lie within the board boundaries.
    * Related Features: None
    * Related Classes: Game, Configuration, Move, Place
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if both source and destination are within bounds, false otherwise.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns true iff both squares are within [0, size) in both coordinates.
+   * Input: game: Game with non-null configuration; move: Move with non-null source and destination.
+   * Output: boolean: true if both squares are within the board; otherwise false.
+   * Pre-condition: game and game.configuration are non-null; move is non-null.
+   * Post-condition: Returns true exactly when both coordinates are within [0, size - 1]; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

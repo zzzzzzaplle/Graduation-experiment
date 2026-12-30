@@ -1,0 +1,573 @@
+{
+  "engine" : "GraphWalker 4.3.3",
+  "generator" : "quick_random(edge_coverage(100)) + a_star(reached_vertex(v_start))",
+  "seed" : 42,
+  "diagrams" : [ {
+    "sourceFile" : "01_place_pipe_and_undo.json",
+    "scenario" : "01_place_pipe_and_undo",
+    "title" : "Place a pipe and undo the placement, including invalid placement and empty undo",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "PipeQueue", "CellStack", "FillableCell" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 902,
+    "testCases" : [ {
+      "id" : "01_place_pipe_and_undo-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the target cell [1,1] is inside the playable area, is a fillable cell and is currently empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "true",
+        "checks" : [ "game.getNumOfSteps() == 1", "cell [1][1] is a FillableCell whose getPipe() equals the former front pipe of pipeQueue", "game.getCellStack().getStack().size() == 1", "game.getPipeQueue().getPipeQueue().size() == game.getPipeQueue().getMaxGenLength()", "the former front pipe is no longer at the front of the pipe queue" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "true",
+        "checks" : [ "game.getNumOfSteps() == 2", "cell [1][1].getPipe() == null", "game.getPipeQueue().peek() equals the pipe that was placed", "game.getCellStack().getStack().isEmpty()", "game.getCellStack().getUndoCount() == 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_place_pipe_and_undo-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the target cell is a wall, is outside the playable area, or is already occupied by a pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "false",
+        "checks" : [ "game.getNumOfSteps() == 0", "cell [1][1] keeps its previous content", "game.getPipeQueue().getPipeQueue() is unchanged", "game.getCellStack().getStack().isEmpty()", "game.getCellStack().getUndoCount() == 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "false",
+        "checks" : [ "game.getNumOfSteps() == 0", "game.getCellStack().getStack().isEmpty()", "game.getCellStack().getUndoCount() == 0", "game.getPipeQueue().getPipeQueue() is unchanged", "no exception is thrown" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "02_pipe_queue_and_skip.json",
+    "scenario" : "02_pipe_queue_and_skip",
+    "title" : "Inspect, consume, restore and skip pipes on the pipe queue",
+    "actor" : "Player",
+    "participants" : [ "Game", "PipeQueue", "Pipe" ],
+    "graph" : {
+      "vertexCount" : 17,
+      "edgeCount" : 18,
+      "visitedEdges" : 18,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 33,
+    "testCases" : [ {
+      "id" : "02_pipe_queue_and_skip-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the pipe queue is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "PipeQueue",
+        "call" : "generateNewPipe()",
+        "expectedReturn" : "a new Pipe",
+        "checks" : [ "returned pipe is not null", "returned pipe.isFilled() == false", "returned pipe.getShape() is one of the supported PipeShape values", "pipeQueue.getPipeQueue() size and contents are unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "peek()",
+        "expectedReturn" : "null",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty()", "no exception is thrown" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_pipe_queue_and_skip-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the pipe queue contains at least one front pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "PipeQueue",
+        "call" : "generateNewPipe()",
+        "expectedReturn" : "a new Pipe",
+        "checks" : [ "returned pipe is not null", "returned pipe.isFilled() == false", "returned pipe.getShape() is one of the supported PipeShape values", "pipeQueue.getPipeQueue() size and contents are unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "peek()",
+        "expectedReturn" : "the front pipe",
+        "checks" : [ "returned pipe equals pipeQueue.getPipeQueue().get(0)", "pipeQueue.getPipeQueue() size and contents are unchanged" ]
+      }, {
+        "index" : 3,
+        "target" : "PipeQueue",
+        "call" : "consume()",
+        "checks" : [ "the previous front pipe is removed from the queue", "the remaining pipes keep their relative order", "pipeQueue.getPipeQueue().size() == pipeQueue.getMaxGenLength()" ]
+      }, {
+        "index" : 4,
+        "target" : "PipeQueue",
+        "call" : "undo(restoredPipe)",
+        "checks" : [ "pipeQueue.peek() equals restoredPipe", "the queue size increased by one compared with before undo", "all previously queued pipes keep their relative order after restoredPipe" ]
+      }, {
+        "index" : 5,
+        "target" : "Game",
+        "call" : "skipPipe()",
+        "checks" : [ "game.getNumOfSteps() increased by one", "the front pipe was discarded and the queue was refilled to its maximum length", "the board, placement history and delay bar are unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "03_delay_and_water_flow.json",
+    "scenario" : "03_delay_and_water_flow",
+    "title" : "Count down the delay bar, advance game state and fill reachable tiles by distance",
+    "actor" : "TestClient",
+    "participants" : [ "Game", "DelayBar", "Map" ],
+    "graph" : {
+      "vertexCount" : 19,
+      "edgeCount" : 21,
+      "visitedEdges" : 21,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 31,
+    "testCases" : [ {
+      "id" : "03_delay_and_water_flow-01",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "perform one update round while the delay bar is still positive",
+        "iterations" : 0
+      }, {
+        "kind" : "alt",
+        "condition" : "the current fill distance is positive"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "delayBar.getCurrentValue() == delayBar.getInitialValue() - 1", "delayBar.getInitialValue() is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "a non-negative int equal to the current water-fill distance",
+        "checks" : [ "returned distance >= 0", "delayBar state is unchanged by distance()" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() decreased by one", "after the delay has ended the map sourceCell.isFilled() == true", "the queue, placement history and numOfSteps are unchanged" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillTiles(distance)",
+        "checks" : [ "every pipe reachable from the source by mutually compatible connections within distance is marked filled", "each newly filled pipe coordinate is recorded once in map.getFilledTiles()", "pipes beyond the supplied distance remain unfilled", "map.getPrevFilledTiles() and map.getPrevFilledDistance() reflect the latest water update" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_delay_and_water_flow-02",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "perform one update round while the delay bar is still positive",
+        "iterations" : 0
+      }, {
+        "kind" : "alt",
+        "condition" : "the current fill distance is zero after the delay has ended"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "delayBar.getCurrentValue() == delayBar.getInitialValue() - 1", "delayBar.getInitialValue() is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "a non-negative int equal to the current water-fill distance",
+        "checks" : [ "returned distance >= 0", "delayBar state is unchanged by distance()" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() decreased by one", "after the delay has ended the map sourceCell.isFilled() == true", "the queue, placement history and numOfSteps are unchanged" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillTiles(0)",
+        "checks" : [ "map.getSourceCell().isFilled() == true", "no pipe beyond the source is marked filled", "map.getPrevFilledDistance() reflects the update for loss detection" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_delay_and_water_flow-03",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "perform one update round while the delay bar is still positive",
+        "iterations" : 1
+      }, {
+        "kind" : "alt",
+        "condition" : "the current fill distance is zero after the delay has ended"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "delayBar.getCurrentValue() == delayBar.getInitialValue() - 1", "delayBar.getInitialValue() is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "a non-negative int equal to the current water-fill distance",
+        "checks" : [ "returned distance >= 0", "delayBar state is unchanged by distance()" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() decreased by one", "while the delay remains positive the source cell is not filled", "while the delay remains positive no pipe is marked filled" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() decreased by one", "after the delay has ended the map sourceCell.isFilled() == true", "the queue, placement history and numOfSteps are unchanged" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "fillTiles(0)",
+        "checks" : [ "map.getSourceCell().isFilled() == true", "no pipe beyond the source is marked filled", "map.getPrevFilledDistance() reflects the update for loss detection" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "04_win_path_check.json",
+    "scenario" : "04_win_path_check",
+    "title" : "Check source-to-sink connectivity regardless of pipe filled state",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "Pipe" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 21,
+    "testCases" : [ {
+      "id" : "04_win_path_check-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "a connected path exists from the source stepping out in its pointing direction through mutually connected pipes to the sink"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "hasWon()",
+        "expectedReturn" : "true",
+        "checks" : [ "the path is found even when the pipes along it are unfilled", "no pipe filled state or map cell is modified by the query" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "true",
+        "checks" : [ "map.getFilledTiles() is unchanged", "sourceCell and sinkCell filled flags are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_win_path_check-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "no complete path exists because a pipe is missing or openings do not mutually connect"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "hasWon()",
+        "expectedReturn" : "false",
+        "checks" : [ "no pipe filled state or map cell is modified by the query" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "false",
+        "checks" : [ "map.getFilledTiles() is unchanged", "sourceCell and sinkCell filled flags are unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "05_loss_condition_check.json",
+    "scenario" : "05_loss_condition_check",
+    "title" : "Detect the loss condition only after delay ends and an advancing update fills no new pipe",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "DelayBar" ],
+    "graph" : {
+      "vertexCount" : 20,
+      "edgeCount" : 22,
+      "visitedEdges" : 22,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "05_loss_condition_check-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the delay has ended and the water-flow update fills at least one new pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "at least one pipe is newly marked filled by the update", "map.getFilledTiles() contains the newly filled pipe coordinate" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "water is advancing so the loss condition is not reached" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "game state is unchanged by the query" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_loss_condition_check-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the initial delay is still positive after the update"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() decreased by one", "game.getMap().getSourceCell().isFilled() == false" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "no loss is reported before the delay has ended", "game state is unchanged by the query" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_loss_condition_check-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the delay has ended and the water-flow update fills no new pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "game.getDelayBar().getCurrentValue() became zero or below", "the source is marked filled and water has started advancing" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "true",
+        "checks" : [ "the latest advancing update added no new filled pipe", "map.getPrevFilledDistance() is positive" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "true",
+        "checks" : [ "game state is unchanged by the query" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "06_pipe_connections_and_cell_rendering.json",
+    "scenario" : "06_pipe_connections_and_cell_rendering",
+    "title" : "Query pipe opening directions and render fillable cells as characters",
+    "actor" : "TestClient",
+    "participants" : [ "Pipe", "PipeShape", "FillableCell", "Direction" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 17,
+    "testCases" : [ {
+      "id" : "06_pipe_connections_and_cell_rendering-01",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "for each supported pipe shape to inspect",
+        "iterations" : 1
+      }, {
+        "kind" : "alt",
+        "condition" : "the fillable cell is empty (pipe is null)"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "the list of directions in which the pipe is open",
+        "checks" : [ "returned list is non-null", "returned list has four directions for CROSS", "returned list has exactly two directions for every non-CROSS shape", "returned directions match the openings of the pipe's shape", "pipe state is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "FillableCell",
+        "call" : "toSingleChar()",
+        "expectedReturn" : "'.'",
+        "checks" : [ "fillableCell.getPipe() remains null" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_pipe_connections_and_cell_rendering-02",
+      "choices" : [ {
+        "kind" : "loop",
+        "condition" : "for each supported pipe shape to inspect",
+        "iterations" : 0
+      }, {
+        "kind" : "alt",
+        "condition" : "the fillable cell holds a pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "FillableCell",
+        "call" : "toSingleChar()",
+        "expectedReturn" : "the rendering character of the placed pipe",
+        "checks" : [ "returned character equals pipe.toSingleChar()", "returned character matches PipePatterns for the pipe shape and filled state" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "07_cell_stack_history.json",
+    "scenario" : "07_cell_stack_history",
+    "title" : "Push placed cells, pop in LIFO order and track cumulative undo count",
+    "actor" : "TestClient",
+    "participants" : [ "CellStack", "FillableCell" ],
+    "graph" : {
+      "vertexCount" : 13,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "07_cell_stack_history-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the placement history is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "CellStack",
+        "call" : "pop()",
+        "expectedReturn" : "null",
+        "checks" : [ "no exception is thrown", "cellStack.getStack().isEmpty()", "cellStack.getUndoCount() is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "CellStack",
+        "call" : "getUndoCount()",
+        "expectedReturn" : "the cumulative number of successful undo actions",
+        "checks" : [ "returned value equals the number of non-null pops performed", "returned value is not equal to the current stack size when they differ", "cellStack state is unchanged by the query" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_cell_stack_history-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the placement history is non-empty after a placed cell has been pushed"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "CellStack",
+        "call" : "push(cell)",
+        "checks" : [ "cellStack.getStack().size() increased by one", "cellStack.getStack().get(cellStack.getStack().size() - 1) equals cell", "cellStack.getUndoCount() is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "CellStack",
+        "call" : "pop()",
+        "expectedReturn" : "the most recently pushed FillableCell",
+        "checks" : [ "returned cell equals the top entry before the pop", "cellStack.getStack().size() decreased by one", "cellStack.getUndoCount() increased by one" ]
+      }, {
+        "index" : 3,
+        "target" : "CellStack",
+        "call" : "getUndoCount()",
+        "expectedReturn" : "the cumulative number of successful undo actions",
+        "checks" : [ "returned value equals the number of non-null pops performed", "returned value is not equal to the current stack size when they differ", "cellStack state is unchanged by the query" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "08_map_place_and_undo_pipe.json",
+    "scenario" : "08_map_place_and_undo_pipe",
+    "title" : "Place a pipe on the map and clear it by coordinate, including invalid targets",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "Coordinate", "FillableCell" ],
+    "graph" : {
+      "vertexCount" : 14,
+      "edgeCount" : 16,
+      "visitedEdges" : 16,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "08_map_place_and_undo_pipe-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "row or column is outside the playable range"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 1, pipe)",
+        "expectedReturn" : "false",
+        "checks" : [ "no exception is thrown", "the map cell array is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_map_place_and_undo_pipe-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "row and column are inside the playable area and the target cell is a fillable cell that is currently empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 1, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "map.getCell()[1][1] is a FillableCell whose getPipe() equals pipe", "no other cell is changed" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "undo(coord(1, 1))",
+        "checks" : [ "map.getCell()[1][1].getPipe() == null", "no other cell is changed", "the removed pipe is no longer on the board" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_map_place_and_undo_pipe-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the target cell is a wall or termination cell, or the target fillable cell already holds a pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 1, pipe)",
+        "expectedReturn" : "false",
+        "checks" : [ "the target cell keeps its previous content", "no other cell is changed" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "undo(coord(1, 1))",
+        "checks" : [ "the map remains unchanged", "no exception is thrown" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  } ]
+}

@@ -275,14 +275,17 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all Cells in a specified row, ordered from left to right.
-   * Algorithm: Create a list; for col from 0 to numCols - 1, append board[row][col]; return the list.
-   * Related Features: board, numCols.
-   * Related Classes: Cell.
-   * Input: row: int, with 0 <= row < numRows.
-   * Output: List<Cell> of length numCols, where element i is the Cell at row and column i.
-   * Pre-condition: The board is initialized and row is within bounds.
-   * Post-condition: The returned list contains the requested row in column order; the board is unchanged.
+   * Summary: Returns the Cells in the specified zero-based row, ordered by increasing column.
+   * Algorithm:
+   *   1. Create a new List<Cell>.
+   *   2. For col = 0 to numCols - 1, append board[row][col].
+   *   3. Return the list.
+   * Related Features: board, numCols
+   * Related Classes: Cell
+   * Input: row: int, 0 <= row < numRows.
+   * Output: A List<Cell> of length numCols; element j is the Cell at (row, j).
+   * Pre-condition: The GameBoard is initialized and row is within the board bounds.
+   * Post-condition: The board is unchanged; the returned list contains the row's Cells in column order and is independent of the board's storage as a list.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -290,9 +293,10 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
   public EList<Cell> getRow(final int row)
   {
     EList<Cell> cells = new BasicEList<Cell>();
+    Cell[][] board = getBoard();
     for (int col = 0; col < getNumCols(); col++)
     {
-      cells.add(getBoard()[row][col]);
+      cells.add(board[row][col]);
     }
     return cells;
   }
@@ -301,14 +305,17 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all Cells in a specified column, ordered from top to bottom.
-   * Algorithm: Create a list; for row from 0 to numRows - 1, append board[row][col]; return the list.
-   * Related Features: board, numRows.
-   * Related Classes: Cell.
-   * Input: col: int, with 0 <= col < numCols.
-   * Output: List<Cell> of length numRows, where element i is the Cell at row i and column col.
-   * Pre-condition: The board is initialized and col is within bounds.
-   * Post-condition: The returned list contains the requested column in row order; the board is unchanged.
+   * Summary: Returns the Cells in the specified zero-based column, ordered by increasing row.
+   * Algorithm:
+   *   1. Create a new List<Cell>.
+   *   2. For row = 0 to numRows - 1, append board[row][col].
+   *   3. Return the list.
+   * Related Features: board, numRows
+   * Related Classes: Cell
+   * Input: col: int, 0 <= col < numCols.
+   * Output: A List<Cell> of length numRows; element i is the Cell at (i, col).
+   * Pre-condition: The GameBoard is initialized and col is within the board bounds.
+   * Post-condition: The board is unchanged; the returned list contains the column's Cells in row order and is independent of the board's storage as a list.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -316,9 +323,10 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
   public EList<Cell> getCol(final int col)
   {
     EList<Cell> cells = new BasicEList<Cell>();
+    Cell[][] board = getBoard();
     for (int row = 0; row < getNumRows(); row++)
     {
-      cells.add(getBoard()[row][col]);
+      cells.add(board[row][col]);
     }
     return cells;
   }
@@ -327,14 +335,16 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the EntityCell at a row and column, or null when the target Cell is not an EntityCell.
-   * Algorithm: cell = getCell1(row, col). If cell is an EntityCell, return it as EntityCell; otherwise return null.
-   * Related Features: board, getCell1.
-   * Related Classes: Cell, EntityCell.
-   * Input: row and col: int, with 0 <= row < numRows and 0 <= col < numCols.
-   * Output: The EntityCell at (row, col), or null if the cell is not an EntityCell.
-   * Pre-condition: The board is initialized and the coordinates are within bounds.
-   * Post-condition: The board is unchanged; non-EntityCell targets yield null.
+   * Summary: Returns the EntityCell at the specified zero-based row and column, or null when the target Cell is not an EntityCell.
+   * Algorithm:
+   *   1. Obtain the Cell at (row, col).
+   *   2. If the Cell is an EntityCell, return it; otherwise return null.
+   * Related Features: board
+   * Related Classes: Cell, EntityCell
+   * Input: row: int, 0 <= row < numRows; col: int, 0 <= col < numCols.
+   * Output: The EntityCell at (row, col), or null if the target Cell is not an EntityCell.
+   * Pre-condition: The GameBoard is initialized and row and col are within the board bounds.
+   * Post-condition: The board is unchanged; non-EntityCell targets, including Walls, yield null rather than an exception.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -353,14 +363,16 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the Cell at a specified row and column.
-   * Algorithm: Return board[row][col].
-   * Related Features: board.
-   * Related Classes: Cell.
-   * Input: row and col: int, with 0 <= row < numRows and 0 <= col < numCols.
-   * Output: The non-null Cell at the specified coordinate.
-   * Pre-condition: The board is initialized and the coordinates are within bounds.
-   * Post-condition: The returned Cell is the cell stored at (row, col); the board is unchanged.
+   * Summary: Returns the Cell at the specified zero-based row and column.
+   * Algorithm:
+   *   1. Access board[row][col].
+   *   2. Return the Cell.
+   * Related Features: board
+   * Related Classes: Cell
+   * Input: row: int, 0 <= row < numRows; col: int, 0 <= col < numCols.
+   * Output: The Cell at (row, col); never null for valid coordinates.
+   * Pre-condition: The GameBoard is initialized and row and col are within the board bounds.
+   * Post-condition: The board is unchanged and the returned Cell is the one stored at (row, col).
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -374,35 +386,39 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the Cell at a specified Position.
-   * Algorithm: Return board[position.row][position.col].
-   * Related Features: board.
-   * Related Classes: Position, Cell.
-   * Input: position: non-null Position whose row and column are within board bounds.
-   * Output: The non-null Cell at position.
-   * Pre-condition: The board is initialized and position is within bounds.
-   * Post-condition: The returned Cell is the cell stored at position; the board is unchanged.
+   * Summary: Returns the Cell at the Position supplied.
+   * Algorithm:
+   *   1. Delegate to getCell1(position.row, position.col).
+   *   2. Return the resulting Cell.
+   * Related Features: getCell1()
+   * Related Classes: Position, Cell
+   * Input: position: Position whose row and col are within the board bounds.
+   * Output: The Cell at position; never null for a valid in-board Position.
+   * Pre-condition: position is non-null and 0 <= position.row < numRows and 0 <= position.col < numCols.
+   * Post-condition: The board is unchanged and the returned Cell is the one at position.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Cell getCell2(final Position position)
   {
-    return getBoard()[position.getRow()][position.getCol()];
+    return getCell1(position.getRow(), position.getCol());
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the EntityCell at a Position, or null when the target Cell is not an EntityCell.
-   * Algorithm: cell = getCell2(position). If cell is an EntityCell, return it as EntityCell; otherwise return null. A Wall therefore produces null rather than an exception.
-   * Related Features: board, getCell2.
-   * Related Classes: Position, Cell, EntityCell.
-   * Input: position: non-null Position within the board bounds.
-   * Output: The EntityCell at position, or null if the cell is not an EntityCell.
-   * Pre-condition: The board is initialized and position is within bounds.
-   * Post-condition: The board is unchanged; no exception is raised merely because the target is a Wall or another non-EntityCell.
+   * Summary: Returns the EntityCell at the supplied Position, or null when the target Cell is not an EntityCell.
+   * Algorithm:
+   *   1. Obtain the Cell at position.
+   *   2. If the Cell is an EntityCell, return it; otherwise return null.
+   * Related Features: board
+   * Related Classes: Position, Cell, EntityCell
+   * Input: position: Position with 0 <= position.row < numRows and 0 <= position.col < numCols.
+   * Output: The EntityCell at position, or null if the target Cell is not an EntityCell, such as a Wall.
+   * Pre-condition: The GameBoard is initialized, position is non-null, and position is within the board bounds.
+   * Post-condition: The board is unchanged; no exception is thrown merely because the target Cell is not an EntityCell.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -421,14 +437,17 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Count the Gems currently remaining on the board.
-   * Algorithm: Initialize count = 0. Traverse every row and column. For each Cell that is an EntityCell whose entity is a Gem, increment count. Return count.
-   * Related Features: board, numRows, numCols, getCell1.
-   * Related Classes: Cell, EntityCell, Gem.
+   * Summary: Counts the Gems currently present on the board.
+   * Algorithm:
+   *   1. Set count = 0.
+   *   2. For every Cell in the board, if it is an EntityCell and its entity is an instance of Gem, increment count.
+   *   3. Return count.
+   * Related Features: board, numRows, numCols
+   * Related Classes: Cell, EntityCell, Gem
    * Input: None.
-   * Output: int count, with 0 <= count <= numRows * numCols.
-   * Pre-condition: The board is initialized.
-   * Post-condition: The returned count equals the number of Gem entities currently contained in EntityCells; the board is unchanged.
+   * Output: int count of remaining Gems, in the range 0..numRows*numCols.
+   * Pre-condition: The GameBoard is initialized.
+   * Post-condition: The board is unchanged and the returned count equals the number of Gem entities currently held by EntityCells.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -437,11 +456,12 @@ public class GameBoard extends MinimalEObjectImpl.Container implements EObject
   public int getNumGems()
   {
     int count = 0;
+    Cell[][] board = getBoard();
     for (int row = 0; row < getNumRows(); row++)
     {
       for (int col = 0; col < getNumCols(); col++)
       {
-        Cell cell = getCell1(row, col);
+        Cell cell = board[row][col];
         if (cell instanceof EntityCell)
         {
           Entity entity = ((EntityCell) cell).getEntity();

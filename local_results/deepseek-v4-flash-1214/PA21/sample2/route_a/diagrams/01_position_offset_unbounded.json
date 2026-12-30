@@ -1,0 +1,54 @@
+{
+  "scenario": "01_position_offset_unbounded",
+  "title": "Position unbounded offset computations",
+  "actor": "TestClient",
+  "participants": ["Position", "PositionOffset"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "row and column deltas are positive",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetBy1(1, 2)",
+              "return": "new Position",
+              "checks": [
+                "returned Position has row 3 and col 5",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "row and column deltas are negative",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetBy1(-5, -7)",
+              "return": "new Position",
+              "checks": [
+                "returned Position has row -3 and col -4",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "offsetBy2(offset)",
+      "return": "new Position",
+      "checks": [
+        "returned Position has row 3 and col 2",
+        "offset remains dRow 1 and dCol -1",
+        "original Position remains row 2 and col 3"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "scenario": "15_terminal_game_run",
+  "title": "TerminalSokobanGame.run renders boards and prints exit, error, or win feedback",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine"],
+  "flow": [
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalInputEngine()", "return": "inputEngine"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalRenderingEngine()", "return": "renderer"},
+    {"type": "step", "target": "TerminalRenderingEngine", "call": "renderer.setOutputStream(output)"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalSokobanGame()", "return": "game"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setInputEngine(inputEngine)"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setRenderingEngine(renderer)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the input script contains only the exit command",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PA22Helper",
+              "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+              "return": "map"
+            },
+            {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(map.getUndoLimit())"},
+            {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+            {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+            {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+            },
+            {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+            {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+            {"type": "step", "target": "TerminalInputEngine", "call": "inputEngine.setTerminalScanner(scannerWith(\"exit\"))"},
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "game.run()",
+              "checks": [
+                "output contains the 5-line board rendering for the initial state",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "the 5-line board rendering appears at least twice: initially and after processing the Exit action",
+                "game.isIsExitSpecified() is true",
+                "game.shouldStop() is true",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the input script contains an invalid command followed by exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PA22Helper",
+              "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+              "return": "map"
+            },
+            {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(map.getUndoLimit())"},
+            {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+            {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+            {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+            },
+            {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+            {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+            {"type": "step", "target": "TerminalInputEngine", "call": "inputEngine.setTerminalScanner(scannerWith(\"zzz\\nexit\"))"},
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "game.run()",
+              "checks": [
+                "output contains StringResources.INVALID_INPUT_MESSAGE",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "the 5-line board rendering appears at least three times: initially, after the failed invalid action, and after the Exit action",
+                "game.isIsExitSpecified() is true",
+                "game.shouldStop() is true",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the input script pushes the only box onto the destination and wins",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PA22Helper",
+              "call": "parseGameMap(\"1\\n######\\n#.Aa@#\\n#....#\\n######\")",
+              "return": "winMap"
+            },
+            {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "winState"},
+            {"type": "step", "target": "GameState", "call": "winState.setUndoQuota(winMap.getUndoLimit())"},
+            {"type": "step", "target": "GameState", "call": "winState.setBoardWidth(winMap.getMaxWidth())"},
+            {"type": "step", "target": "GameState", "call": "winState.setBoardHeight(winMap.getMaxHeight())"},
+            {"type": "step", "target": "GameState", "call": "winState.getDestinations().addAll(winMap.getDestinations())"},
+            {"type": "step", "target": "GameState", "call": "winState.setEntities(winMap.getMap())"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "winState.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+            },
+            {"type": "step", "target": "GameState", "call": "winState.setHistory(new Stack<GameStateTransition>())"},
+            {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(winState)"},
+            {"type": "step", "target": "TerminalInputEngine", "call": "inputEngine.setTerminalScanner(scannerWith(\"d\\nexit\\n\"))"},
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "game.run()",
+              "checks": [
+                "output contains StringResources.WIN_MESSAGE",
+                "output contains the initial 4-line board rendering",
+                "output contains a post-move board rendering with the box on the destination",
+                "winState.isWin() is true",
+                "game.shouldStop() is true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1144 @@
+{
+  "engine" : "GraphWalker 4.3.3",
+  "generator" : "quick_random(edge_coverage(100)) + a_star(reached_vertex(v_start))",
+  "seed" : 42,
+  "diagrams" : [ {
+    "sourceFile" : "01_should_stop_conditions.json",
+    "scenario" : "01_should_stop_conditions",
+    "title" : "Game stops only when Exit was processed or the win condition holds",
+    "actor" : "TestClient",
+    "participants" : [ "TerminalSokobanGame", "GameState" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 653,
+    "testCases" : [ {
+      "id" : "01_should_stop_conditions-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "isExitSpecified is true"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "shouldStop()",
+        "expectedReturn" : "true",
+        "checks" : [ "shouldStop() returns true because an Exit action has already been processed", "isExitSpecified remains true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_should_stop_conditions-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "isExitSpecified is false and every destination position currently contains a Box"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "shouldStop()",
+        "expectedReturn" : "true",
+        "checks" : [ "shouldStop() returns true because state.isWin() is true", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_should_stop_conditions-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "isExitSpecified is false and at least one destination is not occupied by a Box"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "shouldStop()",
+        "expectedReturn" : "false",
+        "checks" : [ "shouldStop() returns false", "state.isWin() is false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "02_process_move_plain_and_blocked.json",
+    "scenario" : "02_process_move_plain_and_blocked",
+    "title" : "Processing a Move action for a valid plain step and for blocked targets",
+    "actor" : "TestClient",
+    "participants" : [ "AbstractSokobanGame", "GameState", "Move", "Success", "Failed" ],
+    "graph" : {
+      "vertexCount" : 13,
+      "edgeCount" : 17,
+      "visitedEdges" : 17,
+      "rawTraversals" : 5,
+      "uniqueTestCases" : 5
+    },
+    "elapsedMs" : 50,
+    "testCases" : [ {
+      "id" : "02_process_move_plain_and_blocked-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The target cell adjacent to the initiating player contains Empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(action)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "result.getAction() is the processed Move action", "the initiating player is now at the target position", "the origin position now contains an Empty entity", "history size is unchanged because a plain step does not create a checkpoint", "currentTransition records the plain move" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_process_move_plain_and_blocked-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The target cell contains another Player"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(action)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "the initiating player remains at its original position", "the other Player remains at its original position", "history size is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_process_move_plain_and_blocked-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The target cell contains a Box owned by another player"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(action)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "the initiating player remains at its original position", "the blocking Box remains at its original position", "history size is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_process_move_plain_and_blocked-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The target cell contains a Wall"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(action)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "the initiating player remains at its original position", "history size is unchanged", "no move is recorded in currentTransition" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_process_move_plain_and_blocked-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The target cell is outside the board or absent from the entity map"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(action)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "the initiating player remains at its original position", "history size is unchanged", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "03_process_push_box_checkpoint_and_undo.json",
+    "scenario" : "03_process_push_box_checkpoint_and_undo",
+    "title" : "Pushing an owned Box checkpoints state, and Undo reverts the push",
+    "actor" : "TestClient",
+    "participants" : [ "AbstractSokobanGame", "GameState", "Move", "Undo", "Success", "Failed" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 32,
+    "testCases" : [ {
+      "id" : "03_process_push_box_checkpoint_and_undo-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The cell behind the owned Box is not Empty, such as a Wall or another Box"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(moveAction)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "the player remains at its original position", "the Box remains at its original position", "history size is unchanged", "undoQuota is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_process_push_box_checkpoint_and_undo-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The player pushes its own Box toward an Empty cell while undoQuota is finite and positive"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(moveAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "the Box is now at the cell that was behind its original position", "the player is now at the Box's original position", "history size increased by exactly one", "currentTransition is empty after the push was checkpointed" ]
+      }, {
+        "index" : 2,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "the Box is restored to its original position", "the player is restored to its original position", "history is empty", "undoQuota is one less than before the undo" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "04_process_move_missing_player.json",
+    "scenario" : "04_process_move_missing_player",
+    "title" : "Move actions fail when the initiating player is not present on the board",
+    "actor" : "TestClient",
+    "participants" : [ "AbstractSokobanGame", "GameState", "Move", "Failed" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 24,
+    "testCases" : [ {
+      "id" : "04_process_move_missing_player-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The Move initiator id is outside the player id range 0 through 25, such as -1"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(moveAction)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "all board entities remain in their original positions", "history size is unchanged", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_process_move_missing_player-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The Move initiator id does not match any Player on the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(moveAction)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "all board entities remain in their original positions", "history size is unchanged", "currentTransition is empty", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "05_process_invalid_exit_and_null.json",
+    "scenario" : "05_process_invalid_exit_and_null",
+    "title" : "Processing InvalidInput, Exit, and null actions",
+    "actor" : "TestClient",
+    "participants" : [ "AbstractSokobanGame", "GameState", "InvalidInput", "Exit", "Success", "Failed" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 19,
+    "testCases" : [ {
+      "id" : "05_process_invalid_exit_and_null-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is an InvalidInput action"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(invalidAction)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "result.getAction() is the InvalidInput action", "all board entities remain in their original positions", "history size is unchanged", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_process_invalid_exit_and_null-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is an Exit action"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(exitAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "result.getAction() is the Exit action", "isExitSpecified becomes true", "all board entities remain in their original positions", "history size is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_process_invalid_exit_and_null-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(null)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "all board entities remain in their original positions", "history size is unchanged", "isExitSpecified remains false" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "06_process_action_undo.json",
+    "scenario" : "06_process_action_undo",
+    "title" : "Processing Undo actions across undo quota and history states",
+    "actor" : "TestClient",
+    "participants" : [ "AbstractSokobanGame", "GameState", "Undo", "Success", "Failed" ],
+    "graph" : {
+      "vertexCount" : 13,
+      "edgeCount" : 17,
+      "visitedEdges" : 17,
+      "rawTraversals" : 5,
+      "uniqueTestCases" : 5
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "06_process_action_undo-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is Undo and undoQuota is 0"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Failed",
+        "checks" : [ "result is an instance of Failed with a non-empty reason", "all board entities remain in their original positions", "history size is unchanged", "undoQuota remains 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_process_action_undo-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is Undo, undoQuota is positive, and only uncheckpointed moves are present"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "board entities are restored to the positions before the uncheckpointed moves", "history is unchanged", "undoQuota is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_process_action_undo-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is Undo, undoQuota is -1 (unlimited), and history contains a checkpoint"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "board entities are restored to the state before the checkpointed push", "history size decreased by one", "undoQuota remains -1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_process_action_undo-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is Undo, undoQuota is finite and positive, and history contains a checkpoint"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "board entities are restored to the state before the checkpointed push", "history size decreased by one", "undoQuota is one less than before the undo" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_process_action_undo-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The action is Undo, undoQuota is positive, and there are no recorded moves or checkpoints"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "AbstractSokobanGame",
+        "call" : "processAction(undoAction)",
+        "expectedReturn" : "Success",
+        "checks" : [ "result is an instance of Success", "all board entities remain in their original positions", "history remains empty", "undoQuota is unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "07_state_move_and_checkpoint.json",
+    "scenario" : "07_state_move_and_checkpoint",
+    "title" : "Primitive state move recording and checkpoint committing",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "Position", "Entity", "Empty" ],
+    "graph" : {
+      "vertexCount" : 8,
+      "edgeCount" : 9,
+      "visitedEdges" : 9,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "07_state_move_and_checkpoint-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "No moves have been accumulated in currentTransition and checkpoint is called"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "checkpoint()",
+        "expectedReturn" : "void",
+        "checks" : [ "history size is unchanged", "currentTransition remains empty", "undoQuota is unchanged", "all entity positions are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_state_move_and_checkpoint-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "A movable entity was moved from an occupied cell to an Empty cell and checkpoint is called afterward"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "move(from, to)",
+        "expectedReturn" : "void",
+        "checks" : [ "the entity originally at from is now at to", "the from position now contains an Empty entity", "currentTransition records the move from from to to", "history size is unchanged", "undoQuota is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "checkpoint()",
+        "expectedReturn" : "void",
+        "checks" : [ "history size increased by one", "the newest history entry contains the recorded move", "currentTransition is empty", "undoQuota is unchanged", "all entity positions remain as after the move" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "08_state_undo_paths.json",
+    "scenario" : "08_state_undo_paths",
+    "title" : "GameState undo behavior for uncheckpointed moves, checkpoints, quotas, and empty history",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "GameStateTransition" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 15,
+    "testCases" : [ {
+      "id" : "08_state_undo_paths-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "currentTransition contains uncheckpointed moves"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "undo()",
+        "expectedReturn" : "void",
+        "checks" : [ "board entities are restored to their positions before the uncheckpointed moves", "currentTransition is empty", "history is unchanged", "undoQuota is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_state_undo_paths-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "currentTransition is empty, history has a checkpoint, and undoQuota is finite and positive"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "undo()",
+        "expectedReturn" : "void",
+        "checks" : [ "board entities are restored to their positions before the checkpointed transition", "history size decreased by one", "currentTransition is empty", "undoQuota is one less than before the undo" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_state_undo_paths-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "currentTransition is empty and history is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "undo()",
+        "expectedReturn" : "void",
+        "checks" : [ "all board entity positions are unchanged", "currentTransition remains empty", "history remains empty", "undoQuota is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_state_undo_paths-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "currentTransition is empty, history has a checkpoint, and undoQuota is -1 (unlimited)"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "undo()",
+        "expectedReturn" : "void",
+        "checks" : [ "board entities are restored to their positions before the checkpointed transition", "history size decreased by one", "currentTransition is empty", "undoQuota remains -1" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "09_state_win_check.json",
+    "scenario" : "09_state_win_check",
+    "title" : "Win condition requires every destination to be occupied by a Box",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "Box", "Empty", "Player" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 12,
+    "testCases" : [ {
+      "id" : "09_state_win_check-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Every destination position currently contains a Box"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "isWin()",
+        "expectedReturn" : "true",
+        "checks" : [ "isWin() returns true", "destinations and entity positions are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_state_win_check-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "At least one destination position contains an Empty entity"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "isWin()",
+        "expectedReturn" : "false",
+        "checks" : [ "isWin() returns false", "destinations and entity positions are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_state_win_check-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "At least one destination position contains a Player or is absent from the entity map"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "isWin()",
+        "expectedReturn" : "false",
+        "checks" : [ "isWin() returns false", "destinations and entity positions are unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "10_state_player_queries.json",
+    "scenario" : "10_state_player_queries",
+    "title" : "Finding a player by id and listing all player positions",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "Player", "Position" ],
+    "graph" : {
+      "vertexCount" : 9,
+      "edgeCount" : 10,
+      "visitedEdges" : 10,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 14,
+    "testCases" : [ {
+      "id" : "10_state_player_queries-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "A Player with the requested id is present on the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getPlayerPositionById(id)",
+        "expectedReturn" : "Position of the matching Player",
+        "checks" : [ "returned Position has coordinates matching the matching Player's location", "entity map is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "getAllPlayerPositions()",
+        "expectedReturn" : "non-null list of all Player positions",
+        "checks" : [ "returned list is non-null", "returned list contains one Position per Player entity on the board", "returned list contains the matching Player's Position" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "10_state_player_queries-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "No Player with the requested id is present on the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getPlayerPositionById(id)",
+        "expectedReturn" : "null",
+        "checks" : [ "returned value is null", "entity map is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "GameState",
+        "call" : "getAllPlayerPositions()",
+        "expectedReturn" : "non-null list of all present Player positions",
+        "checks" : [ "returned list is non-null", "returned list size equals the number of Player entities on the board", "returned list contains no position for the absent id" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "11_state_get_entity.json",
+    "scenario" : "11_state_get_entity",
+    "title" : "Retrieving an entity at a board position",
+    "actor" : "TestClient",
+    "participants" : [ "GameState", "Position", "Entity" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 12,
+    "testCases" : [ {
+      "id" : "11_state_get_entity-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The requested position is absent from the entity map or outside the board"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getEntity(position)",
+        "expectedReturn" : "null",
+        "checks" : [ "returned value is null", "state and entity map are unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_state_get_entity-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The requested position exists in the entity map"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameState",
+        "call" : "getEntity(position)",
+        "expectedReturn" : "Entity stored at the position",
+        "checks" : [ "returned Entity is the same instance stored at the requested position", "state and entity map are unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "12_map_put_entity.json",
+    "scenario" : "12_map_put_entity",
+    "title" : "Storing, replacing, and clearing entities in a GameMap",
+    "actor" : "TestClient",
+    "participants" : [ "GameMap", "Position", "Entity" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 14,
+    "testCases" : [ {
+      "id" : "12_map_put_entity-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The supplied entity is null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameMap",
+        "call" : "putEntity(position, null)",
+        "expectedReturn" : "void",
+        "checks" : [ "map has no entry for position and lookup yields null", "all other map entries remain unchanged", "destinations, maxWidth, maxHeight, and undoLimit remain unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "12_map_put_entity-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The supplied entity is non-null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameMap",
+        "call" : "putEntity(position, entity)",
+        "expectedReturn" : "void",
+        "checks" : [ "map lookup at position returns the supplied entity", "all other map entries remain unchanged", "destinations, maxWidth, maxHeight, and undoLimit remain unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "13_map_get_player_ids.json",
+    "scenario" : "13_map_get_player_ids",
+    "title" : "Collecting distinct player ids from a GameMap",
+    "actor" : "TestClient",
+    "participants" : [ "GameMap", "Player", "Position" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "13_map_get_player_ids-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The map contains no Player entities"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameMap",
+        "call" : "getPlayerIds()",
+        "expectedReturn" : "empty EList<Integer>",
+        "checks" : [ "returned list is non-null and empty", "the map is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "13_map_get_player_ids-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The map contains Player entities, including multiple Players sharing an id"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "GameMap",
+        "call" : "getPlayerIds()",
+        "expectedReturn" : "EList<Integer> of distinct Player ids",
+        "checks" : [ "returned list is non-null", "returned list contains each distinct Player id present exactly once", "returned list contains no id belonging only to non-Player entities", "the map is unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "14_terminal_input_commands.json",
+    "scenario" : "14_terminal_input_commands",
+    "title" : "Mapping terminal input tokens case-insensitively to Actions",
+    "actor" : "TestClient",
+    "participants" : [ "TerminalInputEngine", "Up", "Down", "Left", "Right", "Undo", "Exit", "InvalidInput" ],
+    "graph" : {
+      "vertexCount" : 29,
+      "edgeCount" : 41,
+      "visitedEdges" : 41,
+      "rawTraversals" : 13,
+      "uniqueTestCases" : 13
+    },
+    "elapsedMs" : 20,
+    "testCases" : [ {
+      "id" : "14_terminal_input_commands-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is k or K"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Up action",
+        "checks" : [ "returned Action is an instance of Up", "returned Action initiator is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is l or L"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Right action",
+        "checks" : [ "returned Action is an instance of Right", "returned Action initiator is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is j or J"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Down action",
+        "checks" : [ "returned Action is an instance of Down", "returned Action initiator is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is w or W"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Up action",
+        "checks" : [ "returned Action is an instance of Up", "returned Action initiator is 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is exit in any letter case"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Exit action",
+        "checks" : [ "returned Action is an instance of Exit", "returned Action initiator is -1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-06",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is d or D"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Right action",
+        "checks" : [ "returned Action is an instance of Right", "returned Action initiator is 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-07",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is u or U"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Undo action",
+        "checks" : [ "returned Action is an instance of Undo", "returned Action initiator is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-08",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is h or H"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Left action",
+        "checks" : [ "returned Action is an instance of Left", "returned Action initiator is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-09",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is a or A"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Left action",
+        "checks" : [ "returned Action is an instance of Left", "returned Action initiator is 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-10",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The scanner is exhausted and no token is available"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "InvalidInput action",
+        "checks" : [ "returned Action is an instance of InvalidInput", "returned Action initiator is -1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-11",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is an unknown command"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "InvalidInput action",
+        "checks" : [ "returned Action is an instance of InvalidInput", "returned Action initiator is -1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-12",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is s or S"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Down action",
+        "checks" : [ "returned Action is an instance of Down", "returned Action initiator is 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_terminal_input_commands-13",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The next token is r or R"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalInputEngine",
+        "call" : "fetchAction()",
+        "expectedReturn" : "Undo action",
+        "checks" : [ "returned Action is an instance of Undo", "returned Action initiator is 0" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "15_rendering_engine_render.json",
+    "scenario" : "15_rendering_engine_render",
+    "title" : "Rendering the board grid with entity precedence over destination markers",
+    "actor" : "TestClient",
+    "participants" : [ "TerminalRenderingEngine", "GameState", "Position", "Wall", "Empty", "Player", "Box" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 10,
+    "testCases" : [ {
+      "id" : "15_rendering_engine_render-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Destination cells are occupied by a Box or a Player"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalRenderingEngine",
+        "call" : "render(state)",
+        "expectedReturn" : "void",
+        "checks" : [ "a destination occupied by a Box is rendered with the lowercase box letter instead of '@'", "a destination occupied by a Player is rendered with the uppercase player letter instead of '@'", "output contains exactly boardHeight lines each with boardWidth characters followed by a newline", "GameState is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_rendering_engine_render-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "The grid contains walls, empty cells, empty destinations, a player, an owned box, and absent cells"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalRenderingEngine",
+        "call" : "render(state)",
+        "expectedReturn" : "void",
+        "checks" : [ "output contains exactly boardHeight lines each with boardWidth characters followed by a newline", "Wall cells are rendered with '#'", "non-destination Empty cells are rendered with '.'", "Empty destination cells are rendered with '@'", "Player with id 0 is rendered with 'A'", "Box with playerId 0 is rendered with 'a'", "absent null cells are rendered with a space", "GameState is unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "16_terminal_run_exit.json",
+    "scenario" : "16_terminal_run_exit",
+    "title" : "Terminal game loop renders boards, processes actions, and stops after Exit",
+    "actor" : "TestClient",
+    "participants" : [ "TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 16,
+    "testCases" : [ {
+      "id" : "16_terminal_run_exit-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Scripted input supplies an unknown command followed by an Exit command"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalSokobanGame",
+        "call" : "run()",
+        "expectedReturn" : "void",
+        "checks" : [ "output begins with the initial board rendering", "output contains error feedback for the unknown command", "output contains the exit feedback message 'Game exits.'", "output contains board renderings after processed actions", "isExitSpecified is true after run returns", "no further actions are fetched after Exit is processed" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "16_terminal_run_exit-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Scripted input supplies a valid move command followed by an Exit command"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalSokobanGame",
+        "call" : "run()",
+        "expectedReturn" : "void",
+        "checks" : [ "output begins with the initial board rendering", "output contains the updated board rendering after the move", "output contains the exit feedback message 'Game exits.'", "isExitSpecified is true after run returns", "no further actions are fetched after Exit is processed" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "17_terminal_run_win.json",
+    "scenario" : "17_terminal_run_win",
+    "title" : "Terminal game loop stops when a winning configuration is reached",
+    "actor" : "TestClient",
+    "participants" : [ "TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState" ],
+    "graph" : {
+      "vertexCount" : 7,
+      "edgeCount" : 8,
+      "visitedEdges" : 8,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 7,
+    "testCases" : [ {
+      "id" : "17_terminal_run_win-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Scripted input contains a blocked move followed by the winning Box push"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalSokobanGame",
+        "call" : "run()",
+        "expectedReturn" : "void",
+        "checks" : [ "output begins with the initial board rendering", "output contains error feedback for the blocked move", "output contains the updated board rendering showing the winning Box position", "output contains the win feedback message 'You win.'", "state.isWin() is true after run returns", "no actions are fetched after the winning move is processed" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "17_terminal_run_win-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Scripted input pushes a Box onto the last unoccupied destination and additional input tokens remain"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "TerminalSokobanGame",
+        "call" : "run()",
+        "expectedReturn" : "void",
+        "checks" : [ "output begins with the initial board rendering", "output contains the updated board rendering showing the Box on the destination", "output contains the win feedback message 'You win.'", "state.isWin() is true after run returns", "no actions are fetched after the winning move is processed" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "18_directional_next_positions.json",
+    "scenario" : "18_directional_next_positions",
+    "title" : "Directional actions compute adjacent positions including board boundary coordinates",
+    "actor" : "TestClient",
+    "participants" : [ "Up", "Down", "Left", "Right", "Position" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 14,
+      "visitedEdges" : 14,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 7,
+    "testCases" : [ {
+      "id" : "18_directional_next_positions-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Down and Right are computed from an interior position"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Down",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (x, y + 1)",
+        "checks" : [ "returned Position has the same x coordinate and y plus one", "the input Position is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "Right",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (x + 1, y)",
+        "checks" : [ "returned Position has x plus one and the same y coordinate", "the input Position is unchanged" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_directional_next_positions-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Up and Left are computed from the top-left boundary position (0, 0)"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Up",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (0, -1)",
+        "checks" : [ "returned Position has coordinates (0, -1) even though it is outside the board", "the input Position remains at (0, 0)" ]
+      }, {
+        "index" : 2,
+        "target" : "Left",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (-1, 0)",
+        "checks" : [ "returned Position has coordinates (-1, 0) even though it is outside the board", "the input Position remains at (0, 0)" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_directional_next_positions-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "Up and Left are computed from an interior position"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Up",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (x, y - 1)",
+        "checks" : [ "returned Position has the same x coordinate and y minus one", "the input Position is unchanged" ]
+      }, {
+        "index" : 2,
+        "target" : "Left",
+        "call" : "nextPosition(position)",
+        "expectedReturn" : "Position at (x - 1, y)",
+        "checks" : [ "returned Position has x minus one and the same y coordinate", "the input Position is unchanged" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  } ]
+}

@@ -1,0 +1,121 @@
+{
+  "scenario": "08_process_action_moves",
+  "title": "AbstractSokobanGame validates plain moves, box pushes, and blocked move failures",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "Up", "Down", "Left", "Right", "GameState", "Player", "Box", "Empty", "Wall", "Failed", "Success"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "initiating player moves into an adjacent Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "setInitiator(0)",
+              "checks": [
+                "Up.getInitiator() equals 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(upAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() equals upAction",
+                "player position moved one cell up to the Empty cell",
+                "the player's previous position contains an Empty entity",
+                "history size is unchanged because a plain step does not checkpoint",
+                "currentTransition contains exactly one move from the previous player position to the new player position",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "initiating player pushes an owned adjacent Box into an Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(rightAction)",
+              "return": "a Success ActionResult",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() equals rightAction",
+                "the Box moved to the cell behind it",
+                "the player moved into the Box's previous cell",
+                "the player's original cell contains Empty",
+                "history size increased by 1 because pushing records a checkpoint",
+                "currentTransition has no pending moves after the checkpoint",
+                "the Box entity is preserved with the same owner player id",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target cell in the move direction is a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveActionTowardWall)",
+              "return": "a Failed ActionResult",
+              "checks": [
+                "result is an instance of Failed",
+                "Failed.getReason() is non-null and non-empty",
+                "result.getAction() equals moveActionTowardWall",
+                "player position is unchanged",
+                "history size is unchanged",
+                "currentTransition has no moves",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target cell contains another Player or the space behind the pushed Box is not Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(blockedMoveAction)",
+              "return": "a Failed ActionResult",
+              "checks": [
+                "result is an instance of Failed",
+                "Failed.getReason() is non-null and non-empty",
+                "player and box positions are unchanged",
+                "history size is unchanged",
+                "currentTransition has no moves",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the initiating player ID does not exist on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveActionFromMissingPlayer)",
+              "return": "a Failed ActionResult",
+              "checks": [
+                "result is an instance of Failed",
+                "Failed.getReason() is non-null and non-empty",
+                "all entity positions are unchanged",
+                "history size is unchanged",
+                "currentTransition has no moves",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

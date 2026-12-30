@@ -289,14 +289,18 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Collects the distinct IDs of all Player entities present on the map.
-   * Algorithm: Scan all valid map cells (0<=x<maxWidth, 0<=y<maxHeight). Whenever the entity at a cell is a Player, add its id to the result if not already present. Return the resulting list.
-   * Related Features: map, maxWidth, maxHeight
-   * Related Classes: Player, Entity, Position
-   * Input: None.
-   * Output: List<Integer>: distinct player IDs in the range 0..25; empty if no Player exists; order is not semantically significant.
-   * Pre-condition: map is initialized.
-   * Post-condition: The returned list contains every and only distinct Player.id values present on the map, with no duplicates.
+   * 1. Summary: Returns the unique player IDs present in the map.
+   * 2. Algorithm:
+   *    - Create an empty set/list of integer IDs.
+   *    - Iterate over all positions within [0,maxWidth) x [0,maxHeight) in row-major order.
+   *    - For each entity that is a Player, add its id to the result if not already present.
+   *    - Return the unique IDs, optionally sorted ascending for deterministic output.
+   * 3. Related Features: map, maxWidth, maxHeight
+   * 4. Related Classes: Player, Entity, Position
+   * 5. Input: None.
+   * 6. Output: List<Integer>: unique player IDs, each in [0,25]. The list contains no duplicates. It may be empty only if the map has no Player entity.
+   * 7. Pre-condition: The GameMap is constructed and map is non-null; maxWidth and maxHeight are non-negative.
+   * 8. Post-condition: The result contains exactly the distinct IDs of all Player entities in the map; the map is not modified.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -305,33 +309,24 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
   public EList<Integer> getPlayerIds()
   {
     EList<Integer> playerIds = new BasicEList<Integer>();
-
-    for (Map.Entry<Position, Entity> entry : getMap().entrySet())
+    for (int y = 0; y < getMaxHeight(); y++)
     {
-      Position position = entry.getKey();
-      if (position == null)
+      for (int x = 0; x < getMaxWidth(); x++)
       {
-        continue;
-      }
-
-      int x = position.getX();
-      int y = position.getY();
-      if (x < 0 || x >= getMaxWidth() || y < 0 || y >= getMaxHeight())
-      {
-        continue;
-      }
-
-      Entity entity = entry.getValue();
-      if (entity instanceof Player)
-      {
-        int id = ((Player) entity).getId();
-        if (!playerIds.contains(id))
+        Position position = Pa22Factory.eINSTANCE.createPosition();
+        position.setX(x);
+        position.setY(y);
+        Entity entity = getMap().get(position);
+        if (entity instanceof Player)
         {
-          playerIds.add(id);
+          int id = ((Player) entity).getId();
+          if (!playerIds.contains(id))
+          {
+            playerIds.add(id);
+          }
         }
       }
     }
-
     return playerIds;
   }
 
@@ -339,37 +334,27 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Places an entity at a map position or clears the position when entity is null.
-   * Algorithm: If position is within the map bounds, assign map[position]=entity.
-   * Related Features: map, maxWidth, maxHeight
-   * Related Classes: Position, Entity
-   * Input: position: non-null Position with 0<=x<maxWidth and 0<=y<maxHeight; entity: Entity or null (null clears the cell).
-   * Output: None.
-   * Pre-condition: map is initialized; position is non-null and within bounds.
-   * Post-condition: The map cell at position contains exactly entity; if entity is null, the cell is absent/cleared.
+   * 1. Summary: Places or clears an entity at a specified map position.
+   * 2. Algorithm: Store entity in map at position. If entity is null, the position becomes absent/null. Otherwise the supplied Entity replaces any previous entity at that position.
+   * 3. Related Features: map
+   * 4. Related Classes: Position, Entity
+   * 5. Input: position: Position, non-null, with 0 <= x < maxWidth and 0 <= y < maxHeight. entity: Entity or null; any Entity subtype defined by the model may be supplied.
+   * 6. Output: void.
+   * 7. Pre-condition: The GameMap is initialized; position is non-null and within map bounds; entity is null or a valid Entity instance.
+   * 8. Post-condition: map.get(position) equals entity. No other map positions are changed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void putEntity(final Position position, final Entity entity)
   {
-    if (position == null)
+    if (entity == null)
     {
-      return;
+      getMap().remove(position);
     }
-
-    int x = position.getX();
-    int y = position.getY();
-    if (x >= 0 && x < getMaxWidth() && y >= 0 && y < getMaxHeight())
+    else
     {
-      if (entity == null)
-      {
-        getMap().remove(position);
-      }
-      else
-      {
-        getMap().put(position, entity);
-      }
+      getMap().put(position, entity);
     }
   }
 

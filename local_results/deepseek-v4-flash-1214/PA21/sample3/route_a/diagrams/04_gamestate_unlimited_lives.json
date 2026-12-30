@@ -1,0 +1,56 @@
+{
+  "scenario": "04_gamestate_unlimited_lives",
+  "title": "Unlimited lives mode queries and life adjustments preserve negative marker",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setNumLives(-1)",
+      "checks": ["getNumLives() is -1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "hasUnlimitedLives()",
+      "return": "true",
+      "checks": ["state is unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getnumLives()",
+      "return": "Integer.MAX_VALUE",
+      "checks": ["hasUnlimitedLives() remains true"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "hasLost()",
+      "return": "false",
+      "checks": ["state is unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "increaseNumLives(2)",
+      "return": "-1, the stored raw numLives",
+      "checks": ["hasUnlimitedLives() remains true", "getnumLives() is still Integer.MAX_VALUE"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decreaseNumLives(3)",
+      "return": "-1, the stored raw numLives",
+      "checks": ["hasUnlimitedLives() remains true", "getnumLives() is still Integer.MAX_VALUE"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decrementNumLives()",
+      "return": "-1, the stored raw numLives",
+      "checks": ["hasUnlimitedLives() remains true", "hasLost() is false"]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "scenario": "11_piece_available_moves_contract",
+  "title": "Piece contract for legal move generation from a source square",
+  "actor": "TestClient",
+  "participants": ["Piece", "Knight", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Piece",
+      "call": "getAvailableMoves(game, source)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source is inside the board and contains this piece, and at least one legal move exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "non-empty list of legal moves for this piece from source",
+              "checks": [
+                "result is not empty",
+                "every returned move starts at source",
+                "every returned move satisfies the piece-specific movement rules",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source is outside the board or does not contain this piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty list",
+              "checks": [
+                "result is empty",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

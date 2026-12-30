@@ -45,30 +45,33 @@ public class OutOfBoundaryRule extends MinimalEObjectImpl.Container implements R
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
    * Summary: Validates that both source and destination squares lie within the board boundaries.
-   * Algorithm:
-   *   1. Let size = game.configuration.size.
-   *   2. Check source: 0 <= source.x < size and 0 <= source.y < size.
-   *   3. Check destination: 0 <= destination.x < size and 0 <= destination.y < size.
-   *   4. Return true iff both checks pass.
+   * Algorithm: If game, game.configuration, move, source, or destination is null, return false. Let size = game.configuration.size. Return true exactly when 0 <= source.x < size, 0 <= source.y < size, 0 <= destination.x < size, and 0 <= destination.y < size.
    * Related Features: None
    * Related Classes: Game, Configuration, Move, Place
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if both source and destination are within bounds, false otherwise.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns true iff both squares are within [0, size) in both coordinates.
+   * Input: game: Game with non-null configuration; move: Move with non-null source and destination.
+   * Output: boolean: true if both squares are within the board; otherwise false.
+   * Pre-condition: game and game.configuration are non-null; move is non-null.
+   * Post-condition: Returns true exactly when both coordinates are within [0, size - 1]; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    int size = game.getConfiguration().getSize();
-    Place source = move.getSource();
-    Place destination = move.getDestination();
+    if (game == null || game.getConfiguration() == null || move == null
+        || move.getSource() == null || move.getDestination() == null)
+    {
+      return false;
+    }
+
+    final int size = game.getConfiguration().getSize();
+    final Place source = move.getSource();
+    final Place destination = move.getDestination();
+
     return 0 <= source.getX() && source.getX() < size
-      && 0 <= source.getY() && source.getY() < size
-      && 0 <= destination.getX() && destination.getX() < size
-      && 0 <= destination.getY() && destination.getY() < size;
+        && 0 <= source.getY() && source.getY() < size
+        && 0 <= destination.getX() && destination.getX() < size
+        && 0 <= destination.getY() && destination.getY() < size;
   }
 
   /**

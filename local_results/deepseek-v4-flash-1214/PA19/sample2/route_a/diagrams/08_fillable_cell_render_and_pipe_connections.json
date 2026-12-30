@@ -1,0 +1,74 @@
+{
+  "scenario": "08_fillable_cell_render_and_pipe_connections",
+  "title": "Render fillable cells and inspect pipe connections per shape",
+  "actor": "TestClient",
+  "participants": ["FillableCell", "Pipe"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "FillableCell",
+      "call": "toSingleChar()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the fillable cell has no pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "'.'",
+              "checks": [
+                "the cell pipe is null",
+                "the returned character is the empty cell character"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the fillable cell contains an unfilled pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the unfilled pipe character for its shape",
+              "checks": [
+                "the returned character equals PipePatterns.Unfilled character for the pipe shape",
+                "the cell state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the fillable cell contains a filled pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the filled pipe character for its shape",
+              "checks": [
+                "the returned character equals PipePatterns.Filled character for the pipe shape",
+                "the cell state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "for each supported pipe shape",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Pipe",
+          "call": "getConnections()",
+          "return": "the directions in which the pipe opens",
+          "checks": [
+            "the returned list contains no duplicate directions",
+            "the returned directions match the openings of the pipe shape",
+            "the pipe state is unchanged"
+          ]
+        }
+      ]
+    }
+  ]
+}

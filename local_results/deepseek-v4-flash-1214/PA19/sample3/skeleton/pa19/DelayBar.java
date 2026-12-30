@@ -140,13 +140,13 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Decrements the delay bar's current value by one for the current round.
+   * Summary: Advances the delay bar by one round by decrementing its current value.
    * Related Features: currentValue
    * Related Classes: None
    * Input: None
-   * Output: None (void).
-   * Pre-condition: None (currentValue may already be <= 0; it simply keeps decrementing).
-   * Post-condition: currentValue is decreased by one; initialValue is unchanged.
+   * Output: None.
+   * Pre-condition: The DelayBar has been initialized with initialValue and currentValue.
+   * Post-condition: currentValue is one less than before; initialValue is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -164,13 +164,13 @@ public class DelayBar extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the current water fill distance. While the delay is still positive (currentValue > 0), the distance is 0 (no water flow). Once the delay has passed zero, the distance grows by one per countdown.
+   * Summary: Returns the current reachable water-fill distance implied by the delay bar.
    * Related Features: currentValue
    * Related Classes: None
    * Input: None
-   * Output: int - the fill distance; non-negative integer. 0 while currentValue > 0; otherwise equals -currentValue (>= 0).
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the computed distance is returned.
+   * Output: An int >= 0 representing the maximum number of pipe steps water may currently advance.
+   * Pre-condition: The DelayBar has been initialized.
+   * Post-condition: The DelayBar state is unchanged and the computed distance is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

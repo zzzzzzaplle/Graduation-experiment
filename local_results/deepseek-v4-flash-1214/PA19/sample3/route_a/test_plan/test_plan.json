@@ -1,0 +1,2126 @@
+{
+  "engine" : "GraphWalker 4.3.3",
+  "generator" : "quick_random(edge_coverage(100)) + a_star(reached_vertex(v_start))",
+  "seed" : 42,
+  "diagrams" : [ {
+    "sourceFile" : "01_place_pipe_success_and_failure.json",
+    "scenario" : "01_place_pipe_success_and_failure",
+    "title" : "Placing the front pipe succeeds only on an empty fillable playable cell",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "PipeQueue", "CellStack", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 13,
+      "edgeCount" : 16,
+      "visitedEdges" : 16,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 654,
+    "testCases" : [ {
+      "id" : "01_place_pipe_success_and_failure-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [2][2] is a termination cell rather than a fillable cell"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with deterministic queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getNumOfSteps() is 0", "game.getPipeQueue().peek() has shape HORIZONTAL", "cell [1][1] and cell [1][2] are empty FillableCells" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(2, 'B')",
+        "expectedReturn" : "false",
+        "checks" : [ "placePipe(2, 'B') returns false", "numOfSteps remains 0", "pipeQueue.peek() is still the original front pipe with shape HORIZONTAL", "cell [2][2] remains a TerminationCell with pointing direction RIGHT", "cellStack.getStack().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_place_pipe_success_and_failure-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [1][1] is an empty fillable cell inside the playable area"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with deterministic queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getNumOfSteps() is 0", "game.getPipeQueue().peek() has shape HORIZONTAL", "cell [1][1] and cell [1][2] are empty FillableCells" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "true",
+        "checks" : [ "placePipe(1, 'A') returns true", "cell [1][1] contains the former front pipe with shape HORIZONTAL", "pipeQueue.peek() is the next original pipe with shape VERTICAL", "pipeQueue.getPipeQueue().size() is 5", "numOfSteps is 1", "cellStack.getStack().size() is 1 and its last element is cell [1][1]", "cellStack.getUndoCount() is 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_place_pipe_success_and_failure-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [1][1] is already occupied by a placed pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with deterministic queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getNumOfSteps() is 0", "game.getPipeQueue().peek() has shape HORIZONTAL", "cell [1][1] and cell [1][2] are empty FillableCells" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "true",
+        "checks" : [ "first placement succeeds and cell [1][1] contains the HORIZONTAL pipe" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "false",
+        "checks" : [ "second placePipe(1, 'A') returns false", "cell [1][1] still contains the first HORIZONTAL pipe", "numOfSteps remains 1", "pipeQueue.peek() is still the VERTICAL pipe", "pipeQueue.getPipeQueue().size() remains 5", "cellStack.getStack().size() remains 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "01_place_pipe_success_and_failure-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target row 0 is outside the playable area"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with deterministic queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getNumOfSteps() is 0", "game.getPipeQueue().peek() has shape HORIZONTAL", "cell [1][1] and cell [1][2] are empty FillableCells" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(0, 'A')",
+        "expectedReturn" : "false",
+        "checks" : [ "placePipe(0, 'A') returns false", "numOfSteps remains 0", "pipeQueue.peek() is still the original front pipe with shape HORIZONTAL", "pipeQueue.getPipeQueue().size() remains 5", "cell [1][1] remains empty", "cellStack.getStack().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "02_skip_pipe_queue_refill.json",
+    "scenario" : "02_skip_pipe_queue_refill",
+    "title" : "Skipping consumes the front pipe and refills the queue only up to its maximum length",
+    "actor" : "Player",
+    "participants" : [ "Game", "PipeQueue", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 11,
+      "edgeCount" : 12,
+      "visitedEdges" : 12,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 23,
+    "testCases" : [ {
+      "id" : "02_skip_pipe_queue_refill-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue length exceeds the maximum length after an undo restored a pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "true",
+        "checks" : [ "first placement succeeds with the HORIZONTAL pipe", "pipeQueue.getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "true",
+        "checks" : [ "undo restores HORIZONTAL at the front and queue size becomes 6", "numOfSteps is 2", "cell [1][1] is empty again" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "skipPipe()",
+        "checks" : [ "numOfSteps is 3", "pipeQueue.getPipeQueue().size() is 5 because no extra pipe is generated when size already reaches the maximum", "pipeQueue.peek() is the restored HORIZONTAL pipe was consumed and the new front is VERTICAL", "cell [1][1] remains empty", "cellStack.getUndoCount() is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "02_skip_pipe_queue_refill-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue length already equals the maximum length 5"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5", "game.getNumOfSteps() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "skipPipe()",
+        "checks" : [ "numOfSteps is 1", "pipeQueue.getPipeQueue().size() is 5", "pipeQueue.peek() is the original second pipe with shape VERTICAL", "the original front HORIZONTAL pipe is no longer contained in pipeQueue", "one new unfilled random pipe is appended at the back of pipeQueue", "cellStack.getStack().isEmpty() is true", "all board cells remain empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "03_undo_step_placements.json",
+    "scenario" : "03_undo_step_placements",
+    "title" : "Undo reverts the most recent placement in LIFO order or fails when history is empty",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "PipeQueue", "CellStack", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 19,
+    "testCases" : [ {
+      "id" : "03_undo_step_placements-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "no placement has been recorded yet"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL] and empty placement history",
+        "checks" : [ "game.getPipeQueue().peek() has shape HORIZONTAL", "game.getCellStack().getStack().isEmpty() is true", "game.getNumOfSteps() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "false",
+        "checks" : [ "undoStep() returns false", "numOfSteps remains 0", "pipeQueue.peek() is still HORIZONTAL and queue size is 5", "cellStack.getStack().isEmpty() is true", "cellStack.getUndoCount() is 0", "cell [1][1] remains empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "03_undo_step_placements-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "two pipes have been placed in the playable area"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().peek() has shape HORIZONTAL" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'A')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][1] contains the HORIZONTAL pipe", "cellStack.getStack().size() is 1", "numOfSteps is 1" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the VERTICAL pipe", "cellStack.getStack().size() is 2", "numOfSteps is 2", "pipeQueue.peek() has shape TOP_LEFT" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "true",
+        "checks" : [ "undoStep() returns true", "cell [1][2] is empty again", "cell [1][1] still contains the HORIZONTAL pipe", "pipeQueue.peek() is the restored VERTICAL pipe moved to the front", "pipeQueue.getPipeQueue().size() is 6", "numOfSteps is 3 for two placements plus one undo", "cellStack.getStack().size() is 1", "cellStack.getUndoCount() is 1", "restored VERTICAL pipe has filled state false" ]
+      }, {
+        "index" : 5,
+        "target" : "Game",
+        "call" : "undoStep()",
+        "expectedReturn" : "true",
+        "checks" : [ "second undoStep() returns true", "cell [1][1] is empty again", "pipeQueue.peek() is the restored HORIZONTAL pipe", "pipeQueue.getPipeQueue().size() is 7", "numOfSteps is 4", "cellStack.getStack().isEmpty() is true", "cellStack.getUndoCount() is 2" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "04_update_state_delay_and_flow.json",
+    "scenario" : "04_update_state_delay_and_flow",
+    "title" : "updateState counts down the delay and starts filling connected pipes only after the delay passes",
+    "actor" : "Player",
+    "participants" : [ "Game", "DelayBar", "Map", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 12,
+      "edgeCount" : 13,
+      "visitedEdges" : 13,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 29,
+    "testCases" : [ {
+      "id" : "04_update_state_delay_and_flow-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "initial delay is still positive after one update"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(5, 5, 2, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 2 and queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getDelayBar().getCurrentValue() is 2", "game.getDelayBar().getInitialValue() is 2" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the HORIZONTAL pipe", "numOfSteps is 1" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is 1", "delayBar.getInitialValue() remains 2", "map.getSourceCell().isFilled() is false", "pipe in cell [1][2] still has filled state false", "numOfSteps remains 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "04_update_state_delay_and_flow-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "initial delay has passed after two updates"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(5, 5, 1, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 1 and queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getDelayBar().getCurrentValue() is 1" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the HORIZONTAL pipe", "pipe filled state is false" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is 0" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is -1", "map.getSourceCell().isFilled() is true", "pipe in cell [1][2] now has filled state true", "map.getFilledTiles() contains coordinate [1][2]", "cell [1][3] remains an empty FillableCell" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "05_game_has_won.json",
+    "scenario" : "05_game_has_won",
+    "title" : "hasWon reports whether a connected path exists from source to sink regardless of fill state",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 14,
+      "edgeCount" : 16,
+      "visitedEdges" : 16,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 29,
+    "testCases" : [ {
+      "id" : "05_game_has_won-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "intermediate fillable cell remains empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "cell [1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "hasWon()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasWon() returns false", "cell [1][2] remains empty", "numOfSteps is 0", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_game_has_won-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "front vertical pipe does not connect source to sink"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [VT, HZ, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().peek() has shape VERTICAL" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the VERTICAL pipe" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "hasWon()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasWon() returns false", "cell [1][2] still contains the VERTICAL pipe", "placed pipe filled state remains false", "numOfSteps is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "05_game_has_won-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "front horizontal pipe creates a connected source-to-sink path"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with queue [HZ, VT, TL, TR, BL] and source at [1][1] pointing RIGHT",
+        "checks" : [ "game.getMap().getSourceCell().getPointingTo() is RIGHT", "game.getMap().getSinkCell().getCoord().getRow() is 1 and col is 3" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the HORIZONTAL pipe", "placed pipe has filled state false" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "hasWon()",
+        "expectedReturn" : "true",
+        "checks" : [ "hasWon() returns true", "cell [1][2] still contains the HORIZONTAL pipe", "placed pipe filled state remains false", "map.getFilledTiles() is empty", "numOfSteps is 1" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "06_game_has_lost.json",
+    "scenario" : "06_game_has_lost",
+    "title" : "hasLost reports the loss condition only after water advances without filling a new pipe",
+    "actor" : "Player",
+    "participants" : [ "Game", "Map", "DelayBar", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 18,
+      "edgeCount" : 20,
+      "visitedEdges" : 20,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 19,
+    "testCases" : [ {
+      "id" : "06_game_has_lost-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "water advances but no connected pipe is reached"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 0 and queue [VT, HZ, TL, TR, BL]",
+        "checks" : [ "game.getDelayBar().getCurrentValue() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the VERTICAL pipe" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is -1", "map.getSourceCell().isFilled() is true", "pipe in cell [1][2] has filled state false", "map.getFilledTiles() is empty" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "true",
+        "checks" : [ "hasLost() returns true", "source cell remains filled", "cell [1][2] pipe remains unfilled", "map.getFilledTiles().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_game_has_lost-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "the delay has not expired yet"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 2, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 2 and queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getDelayBar().getCurrentValue() is 2" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the HORIZONTAL pipe" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is 1", "map.getSourceCell().isFilled() is false" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasLost() returns false", "cell [1][2] pipe filled state is false", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "06_game_has_lost-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "water advances and fills a newly connected pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 0 and queue [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getDelayBar().getCurrentValue() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "placePipe(1, 'B')",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the HORIZONTAL pipe" ]
+      }, {
+        "index" : 3,
+        "target" : "Game",
+        "call" : "updateState()",
+        "checks" : [ "delayBar.getCurrentValue() is -1", "map.getSourceCell().isFilled() is true", "pipe in cell [1][2] has filled state true", "map.getFilledTiles() contains coordinate [1][2]" ]
+      }, {
+        "index" : 4,
+        "target" : "Game",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasLost() returns false", "map.getFilledTiles().size() is 1" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "07_fillable_cell_render.json",
+    "scenario" : "07_fillable_cell_render",
+    "title" : "FillableCell renders empty cells and placed pipes according to shape and fill state",
+    "actor" : "TestClient",
+    "participants" : [ "FillableCell", "Pipe", "Pa19Factory", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 17,
+      "edgeCount" : 19,
+      "visitedEdges" : 19,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 15,
+    "testCases" : [ {
+      "id" : "07_fillable_cell_render-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell contains no pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createFillableCell()",
+        "expectedReturn" : "empty FillableCell with pipe null",
+        "checks" : [ "cell.getPipe() is null" ]
+      }, {
+        "index" : 2,
+        "target" : "FillableCell",
+        "call" : "toSingleChar()",
+        "expectedReturn" : "'.'",
+        "checks" : [ "toSingleChar() returns the empty-cell character '.'", "cell.getPipe() remains null" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_fillable_cell_render-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell contains an unfilled TOP_LEFT pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createFillableCell()",
+        "expectedReturn" : "empty FillableCell",
+        "checks" : [ "cell.getPipe() is null" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"TL\")",
+        "expectedReturn" : "unfilled Pipe with shape TOP_LEFT",
+        "checks" : [ "pipe.getShape() is TOP_LEFT", "pipe.isFilled() is false" ]
+      }, {
+        "index" : 3,
+        "target" : "FillableCell",
+        "call" : "setPipe(pipe)",
+        "checks" : [ "cell.getPipe() is the TOP_LEFT pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "FillableCell",
+        "call" : "toSingleChar()",
+        "expectedReturn" : "PipePatterns.Unfilled.TOP_LEFT",
+        "checks" : [ "toSingleChar() returns PipePatterns.Unfilled.TOP_LEFT", "pipe filled state remains false" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "07_fillable_cell_render-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "cell contains a filled HORIZONTAL pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createFillableCell()",
+        "expectedReturn" : "empty FillableCell",
+        "checks" : [ "cell.getPipe() is null" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.getShape() is HORIZONTAL", "pipe.isFilled() is false" ]
+      }, {
+        "index" : 3,
+        "target" : "Pipe",
+        "call" : "setFilled(true)",
+        "checks" : [ "pipe.isFilled() is true" ]
+      }, {
+        "index" : 4,
+        "target" : "FillableCell",
+        "call" : "setPipe(pipe)",
+        "checks" : [ "cell.getPipe() is the filled HORIZONTAL pipe" ]
+      }, {
+        "index" : 5,
+        "target" : "FillableCell",
+        "call" : "toSingleChar()",
+        "expectedReturn" : "PipePatterns.Filled.HORIZONTAL",
+        "checks" : [ "toSingleChar() returns PipePatterns.Filled.HORIZONTAL", "pipe filled state remains true" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "08_pipe_connections_by_shape.json",
+    "scenario" : "08_pipe_connections_by_shape",
+    "title" : "getConnections returns the opening directions for every supported pipe shape",
+    "actor" : "TestClient",
+    "participants" : [ "Pipe", "Pa19Helper", "Direction" ],
+    "graph" : {
+      "vertexCount" : 24,
+      "edgeCount" : 30,
+      "visitedEdges" : 30,
+      "rawTraversals" : 7,
+      "uniqueTestCases" : 7
+    },
+    "elapsedMs" : 18,
+    "testCases" : [ {
+      "id" : "08_pipe_connections_by_shape-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is CROSS"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"CR\")",
+        "expectedReturn" : "Pipe with shape CROSS",
+        "checks" : [ "pipe.getShape() is CROSS" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing UP, DOWN, LEFT, and RIGHT",
+        "checks" : [ "getConnections() has size 4", "getConnections() contains UP, DOWN, LEFT, and RIGHT", "getConnections() contains four distinct directions" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is VERTICAL"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "Pipe with shape VERTICAL",
+        "checks" : [ "pipe.getShape() is VERTICAL" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing UP and DOWN",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains UP and DOWN", "getConnections() contains neither LEFT nor RIGHT" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is TOP_RIGHT"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"TR\")",
+        "expectedReturn" : "Pipe with shape TOP_RIGHT",
+        "checks" : [ "pipe.getShape() is TOP_RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing UP and RIGHT",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains UP and RIGHT", "getConnections() contains neither DOWN nor LEFT" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is TOP_LEFT"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"TL\")",
+        "expectedReturn" : "Pipe with shape TOP_LEFT",
+        "checks" : [ "pipe.getShape() is TOP_LEFT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing UP and LEFT",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains UP and LEFT", "getConnections() contains neither DOWN nor RIGHT" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is BOTTOM_RIGHT"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"BR\")",
+        "expectedReturn" : "Pipe with shape BOTTOM_RIGHT",
+        "checks" : [ "pipe.getShape() is BOTTOM_RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing DOWN and RIGHT",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains DOWN and RIGHT", "getConnections() contains neither UP nor LEFT" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-06",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is BOTTOM_LEFT"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"BL\")",
+        "expectedReturn" : "Pipe with shape BOTTOM_LEFT",
+        "checks" : [ "pipe.getShape() is BOTTOM_LEFT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing DOWN and LEFT",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains DOWN and LEFT", "getConnections() contains neither UP nor RIGHT" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "08_pipe_connections_by_shape-07",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "shape is HORIZONTAL"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.getShape() is HORIZONTAL" ]
+      }, {
+        "index" : 2,
+        "target" : "Pipe",
+        "call" : "getConnections()",
+        "expectedReturn" : "list containing LEFT and RIGHT",
+        "checks" : [ "getConnections() has size 2", "getConnections() contains LEFT and RIGHT", "getConnections() contains neither UP nor DOWN" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "09_pipe_queue_peek.json",
+    "scenario" : "09_pipe_queue_peek",
+    "title" : "peek returns the front pipe without removing it or null when the queue is empty",
+    "actor" : "TestClient",
+    "participants" : [ "PipeQueue", "Game", "Pa19Factory", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 10,
+    "testCases" : [ {
+      "id" : "09_pipe_queue_peek-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createPipeQueue()",
+        "expectedReturn" : "empty PipeQueue",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "peek()",
+        "expectedReturn" : "null",
+        "checks" : [ "peek() returns null", "pipeQueue remains empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "09_pipe_queue_peek-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue contains pipes"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getPipeQueue()",
+        "expectedReturn" : "PipeQueue containing [HZ, VT, TL, TR, BL]",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 5", "pipeQueue.getPipeQueue().get(0).getShape() is HORIZONTAL" ]
+      }, {
+        "index" : 3,
+        "target" : "PipeQueue",
+        "call" : "peek()",
+        "expectedReturn" : "the HORIZONTAL pipe at the front",
+        "checks" : [ "peek() returns the same object as pipeQueue.getPipeQueue().get(0)", "peek() shape is HORIZONTAL", "pipeQueue size remains 5", "queue order remains unchanged with HORIZONTAL first and VERTICAL second" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "10_pipe_queue_consume.json",
+    "scenario" : "10_pipe_queue_consume",
+    "title" : "consume removes the front pipe and refills the queue up to its maximum length",
+    "actor" : "TestClient",
+    "participants" : [ "PipeQueue", "Game", "Pa19Factory", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 9,
+    "testCases" : [ {
+      "id" : "10_pipe_queue_consume-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createPipeQueue()",
+        "expectedReturn" : "empty PipeQueue",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true", "pipeQueue.getMaxGenLength() is 5" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "consume()",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 5 after refilling to maxGenLength", "every pipe in pipeQueue has filled state false", "every pipe in pipeQueue has a non-null valid PipeShape" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "10_pipe_queue_consume-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue is non-empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5", "game.getPipeQueue().peek().getShape() is HORIZONTAL" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getPipeQueue()",
+        "expectedReturn" : "PipeQueue containing [HZ, VT, TL, TR, BL]",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 3,
+        "target" : "PipeQueue",
+        "call" : "consume()",
+        "checks" : [ "pipeQueue.getPipeQueue().size() remains 5", "peek() is the original second VERTICAL pipe", "the original front HORIZONTAL pipe object is no longer contained in pipeQueue", "the last queue element is a newly generated unfilled pipe" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "11_pipe_queue_undo.json",
+    "scenario" : "11_pipe_queue_undo",
+    "title" : "undo restores a non-null pipe to the front of the queue and ignores null",
+    "actor" : "TestClient",
+    "participants" : [ "PipeQueue", "Game", "Pipe", "Pa19Factory", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 15,
+      "edgeCount" : 17,
+      "visitedEdges" : 17,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "11_pipe_queue_undo-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "restored pipe is non-null and queue is initially empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createPipeQueue()",
+        "expectedReturn" : "empty PipeQueue",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "restored Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.getShape() is HORIZONTAL" ]
+      }, {
+        "index" : 3,
+        "target" : "PipeQueue",
+        "call" : "undo(pipe)",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 1", "peek() returns the restored HORIZONTAL pipe", "pipeQueue.getPipeQueue().get(0) is the restored HORIZONTAL pipe" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_pipe_queue_undo-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "restored pipe is null"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createPipeQueue()",
+        "expectedReturn" : "empty PipeQueue",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "undo(null)",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true", "peek() returns null" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "11_pipe_queue_undo-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "restored pipe is non-null and queue already contains pipes"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getPipeQueue()",
+        "expectedReturn" : "PipeQueue containing [HZ, VT, TL, TR, BL]",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"CR\")",
+        "expectedReturn" : "restored Pipe with shape CROSS",
+        "checks" : [ "pipe.getShape() is CROSS" ]
+      }, {
+        "index" : 4,
+        "target" : "PipeQueue",
+        "call" : "undo(pipe)",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 6", "peek() returns the restored CROSS pipe", "the second element is the original HORIZONTAL pipe", "the original five pipes keep their relative order" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "12_pipe_queue_generate_new_pipe.json",
+    "scenario" : "12_pipe_queue_generate_new_pipe",
+    "title" : "generateNewPipe creates an unfilled random pipe without modifying the queue",
+    "actor" : "TestClient",
+    "participants" : [ "PipeQueue", "Pipe", "Game", "Pa19Factory", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 10,
+      "edgeCount" : 11,
+      "visitedEdges" : 11,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "12_pipe_queue_generate_new_pipe-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createPipeQueue()",
+        "expectedReturn" : "empty PipeQueue",
+        "checks" : [ "pipeQueue.getPipeQueue().isEmpty() is true" ]
+      }, {
+        "index" : 2,
+        "target" : "PipeQueue",
+        "call" : "generateNewPipe()",
+        "expectedReturn" : "newly created Pipe",
+        "checks" : [ "returned pipe is non-null", "returned pipe filled state is false", "returned pipe shape is a non-null valid PipeShape", "pipeQueue.getPipeQueue().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "12_pipe_queue_generate_new_pipe-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "queue already contains pipes"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+        "checks" : [ "game.getPipeQueue().getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getPipeQueue()",
+        "expectedReturn" : "PipeQueue containing [HZ, VT, TL, TR, BL]",
+        "checks" : [ "pipeQueue.getPipeQueue().size() is 5" ]
+      }, {
+        "index" : 3,
+        "target" : "PipeQueue",
+        "call" : "generateNewPipe()",
+        "expectedReturn" : "newly created Pipe",
+        "checks" : [ "returned pipe is non-null", "returned pipe filled state is false", "returned pipe shape is a non-null valid PipeShape", "pipeQueue.getPipeQueue().size() remains 5", "pipeQueue contents and order are unchanged with HORIZONTAL first and VERTICAL second", "returned pipe is not contained in pipeQueue" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "13_delay_bar_countdown_distance.json",
+    "scenario" : "13_delay_bar_countdown_distance",
+    "title" : "DelayBar counts down each round and exposes water distance only after passing zero",
+    "actor" : "TestClient",
+    "participants" : [ "DelayBar", "Game", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 17,
+      "edgeCount" : 18,
+      "visitedEdges" : 18,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "13_delay_bar_countdown_distance-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "delay has passed zero"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 1, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 1",
+        "checks" : [ "game.getDelayBar().getInitialValue() is 1", "game.getDelayBar().getCurrentValue() is 1" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getDelayBar()",
+        "expectedReturn" : "DelayBar with initialValue 1 and currentValue 1",
+        "checks" : [ "delayBar.getCurrentValue() is 1" ]
+      }, {
+        "index" : 3,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "currentValue is 0 after first countdown", "initialValue remains 1" ]
+      }, {
+        "index" : 4,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "currentValue is -1 after second countdown" ]
+      }, {
+        "index" : 5,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "1",
+        "checks" : [ "distance() returns 1 when currentValue is -1", "currentValue remains -1" ]
+      }, {
+        "index" : 6,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "currentValue becomes -2" ]
+      }, {
+        "index" : 7,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "2",
+        "checks" : [ "distance() returns 2 when currentValue is -2", "distance increases by one for each round after the delay has passed zero" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "13_delay_bar_countdown_distance-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "delay is still positive while counting down"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "gameFromString(4, 4, 2, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+        "expectedReturn" : "Game initialized with delay 2",
+        "checks" : [ "game.getDelayBar().getInitialValue() is 2", "game.getDelayBar().getCurrentValue() is 2" ]
+      }, {
+        "index" : 2,
+        "target" : "Game",
+        "call" : "getDelayBar()",
+        "expectedReturn" : "DelayBar with initialValue 2 and currentValue 2",
+        "checks" : [ "delayBar.getInitialValue() is 2", "delayBar.getCurrentValue() is 2" ]
+      }, {
+        "index" : 3,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "0",
+        "checks" : [ "distance() returns 0 while currentValue is positive", "currentValue remains 2", "initialValue remains 2" ]
+      }, {
+        "index" : 4,
+        "target" : "DelayBar",
+        "call" : "countdown()",
+        "checks" : [ "currentValue becomes 1", "initialValue remains 2" ]
+      }, {
+        "index" : 5,
+        "target" : "DelayBar",
+        "call" : "distance()",
+        "expectedReturn" : "0",
+        "checks" : [ "distance() returns 0 while currentValue is positive", "currentValue remains 1" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "14_cell_stack_push_pop.json",
+    "scenario" : "14_cell_stack_push_pop",
+    "title" : "CellStack records placements in LIFO order and counts successful pops as undos",
+    "actor" : "TestClient",
+    "participants" : [ "CellStack", "FillableCell", "Pa19Factory" ],
+    "graph" : {
+      "vertexCount" : 17,
+      "edgeCount" : 18,
+      "visitedEdges" : 18,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 13,
+    "testCases" : [ {
+      "id" : "14_cell_stack_push_pop-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "history is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createCellStack()",
+        "expectedReturn" : "empty CellStack",
+        "checks" : [ "stack.getStack().isEmpty() is true", "stack.getCount() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "CellStack",
+        "call" : "pop()",
+        "expectedReturn" : "null",
+        "checks" : [ "pop() returns null without throwing an exception", "stack.getStack().isEmpty() is true", "stack.getCount() remains 0" ]
+      }, {
+        "index" : 3,
+        "target" : "CellStack",
+        "call" : "getUndoCount()",
+        "expectedReturn" : "0",
+        "checks" : [ "getUndoCount() returns 0" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "14_cell_stack_push_pop-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "history contains recorded cells"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Factory",
+        "call" : "createCellStack()",
+        "expectedReturn" : "empty CellStack",
+        "checks" : [ "stack.getStack().isEmpty() is true", "stack.getCount() is 0" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Factory",
+        "call" : "createFillableCell()",
+        "expectedReturn" : "first FillableCell cell1",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Factory",
+        "call" : "createFillableCell()",
+        "expectedReturn" : "second FillableCell cell2",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "CellStack",
+        "call" : "push(cell1)",
+        "checks" : [ "stack.getStack().size() is 1", "the last stack element is cell1", "stack.getCount() remains 0" ]
+      }, {
+        "index" : 5,
+        "target" : "CellStack",
+        "call" : "push(cell2)",
+        "checks" : [ "stack.getStack().size() is 2", "the last stack element is cell2", "stack.getCount() remains 0" ]
+      }, {
+        "index" : 6,
+        "target" : "CellStack",
+        "call" : "getUndoCount()",
+        "expectedReturn" : "0",
+        "checks" : [ "getUndoCount() returns 0 before any pop" ]
+      }, {
+        "index" : 7,
+        "target" : "CellStack",
+        "call" : "pop()",
+        "expectedReturn" : "cell2",
+        "checks" : [ "pop() returns cell2", "stack.getStack().size() is 1", "the last stack element is cell1", "stack.getCount() is 1", "getUndoCount() returns 1" ]
+      }, {
+        "index" : 8,
+        "target" : "CellStack",
+        "call" : "pop()",
+        "expectedReturn" : "cell1",
+        "checks" : [ "pop() returns cell1", "stack.getStack().isEmpty() is true", "stack.getCount() is 2" ]
+      }, {
+        "index" : 9,
+        "target" : "CellStack",
+        "call" : "getUndoCount()",
+        "expectedReturn" : "2",
+        "checks" : [ "getUndoCount() returns 2" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "15_map_try_place_pipe.json",
+    "scenario" : "15_map_try_place_pipe",
+    "title" : "Map.tryPlacePipe places a pipe only on an empty fillable cell inside the playable area",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "FillableCell", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 25,
+      "edgeCount" : 29,
+      "visitedEdges" : 29,
+      "rawTraversals" : 5,
+      "uniqueTestCases" : 5
+    },
+    "elapsedMs" : 13,
+    "testCases" : [ {
+      "id" : "15_map_try_place_pipe-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell already contains a placed pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+        "expectedReturn" : "Map with empty fillable cells",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ "first pipe shape is HORIZONTAL" ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "second Pipe with shape VERTICAL",
+        "checks" : [ "second pipe shape is VERTICAL" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first placement at [1][2] succeeds with HORIZONTAL pipe" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe2)",
+        "expectedReturn" : "false",
+        "checks" : [ "second placement returns false", "cell [1][2].getPipe() is still the first HORIZONTAL pipe", "second VERTICAL pipe remains unattached and unfilled" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_map_try_place_pipe-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target row 0 is outside the playable area"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+        "expectedReturn" : "Map with fillable cells [1][1], [1][2], [2][1]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(0, 1, pipe)",
+        "expectedReturn" : "false",
+        "checks" : [ "tryPlacePipe(0, 1, pipe) returns false", "cell [0][1] remains a TerminationCell with no pipe attached", "cell [1][2] remains empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_map_try_place_pipe-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [1][0] is a boundary wall"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+        "expectedReturn" : "Map with boundary walls",
+        "checks" : [ "map.getCell()[1][0] is a Wall" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 0, pipe)",
+        "expectedReturn" : "false",
+        "checks" : [ "tryPlacePipe(1, 0, pipe) returns false", "cell [1][0] remains a Wall", "no map cell contains the pipe" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_map_try_place_pipe-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [2][2] is a termination cell"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+        "expectedReturn" : "Map with source termination cell at [2][2]",
+        "checks" : [ "map.getCell()[2][2] is a TerminationCell with type SOURCE" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(2, 2, pipe)",
+        "expectedReturn" : "false",
+        "checks" : [ "tryPlacePipe(2, 2, pipe) returns false", "cell [2][2] remains a TerminationCell", "cell [2][2] has no pipe attached" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "15_map_try_place_pipe-05",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "target cell [1][2] is an empty fillable cell inside the playable area"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"W>WW\\nW..W\\nW.>W\\nWWWW\")",
+        "expectedReturn" : "Map with fillable cells [1][1], [1][2], [2][1], source [2][2], and sink [0][1]",
+        "checks" : [ "map.getCell()[1][2] is a FillableCell with pipe null" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.getShape() is HORIZONTAL", "pipe.isFilled() is false" ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "tryPlacePipe(1, 2, pipe) returns true", "cell [1][2] is a FillableCell whose getPipe() returns pipe", "cell [1][2].getCoord() has row 1 and col 2", "pipe filled state remains false", "cell [1][1] remains empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "16_map_undo_pipe.json",
+    "scenario" : "16_map_undo_pipe",
+    "title" : "Map.undo clears a placed pipe, resets its fill state, and removes stale filled coordinates",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "FillableCell", "Coordinate", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 17,
+      "edgeCount" : 18,
+      "visitedEdges" : 18,
+      "rawTraversals" : 2,
+      "uniqueTestCases" : 2
+    },
+    "elapsedMs" : 14,
+    "testCases" : [ {
+      "id" : "16_map_undo_pipe-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "placed pipe was filled by water flow"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with fillable cells [1][2], [1][3], source [1][1], and sink [1][4]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe is unfilled" ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "fillTiles(1)",
+        "checks" : [ "pipe.isFilled() is true", "map.getFilledTiles() contains coordinate [1][2]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "undo(coordOfCell_1_2)",
+        "checks" : [ "cell [1][2].getPipe() is null", "former pipe filled state is false", "map.getFilledTiles() no longer contains coordinate [1][2]", "map.getFilledTiles().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "16_map_undo_pipe-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "placed pipe has not been filled by water"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with fillable cells [1][2], [1][3], source [1][1], and sink [1][4]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell", "map.getCell()[1][3] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ "first pipe is unfilled" ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "second Pipe with shape VERTICAL",
+        "checks" : [ "second pipe is unfilled" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe1" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][3] contains pipe2" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "undo(coordOfCell_1_2)",
+        "checks" : [ "cell [1][2].getPipe() is null", "former pipe1 filled state is false", "map.getFilledTiles() does not contain coordinate [1][2]", "cell [1][3].getPipe() is still pipe2" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "17_map_fill_tiles_distance.json",
+    "scenario" : "17_map_fill_tiles_distance",
+    "title" : "Map.fillTiles expands water up to the absolute distance and records filled pipes once",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "FillableCell", "Coordinate", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 28,
+      "edgeCount" : 30,
+      "visitedEdges" : 30,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 11,
+    "testCases" : [ {
+      "id" : "17_map_fill_tiles_distance-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "distance is zero or negative"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "second Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(0)",
+        "checks" : [ "pipe1 filled state is false", "pipe2 filled state is false", "map.getFilledTiles().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "17_map_fill_tiles_distance-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "distance is one"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "second Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(1)",
+        "checks" : [ "pipe1 filled state is true", "pipe2 filled state is false", "map.getFilledTiles() contains coordinate [1][2]", "map.getFilledTiles() does not contain coordinate [1][3]", "map.getFilledTiles().size() is 1", "map.getPrevFilledTiles() is 0", "map.getPrevFilledDistance() is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "17_map_fill_tiles_distance-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "distance is two"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "second Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(2)",
+        "checks" : [ "pipe1 filled state is true", "pipe2 filled state is true", "map.getFilledTiles() contains coordinate [1][2]", "map.getFilledTiles() contains coordinate [1][3]", "map.getFilledTiles().size() is 2", "map.getPrevFilledDistance() is 2" ]
+      }, {
+        "index" : 8,
+        "target" : "Map",
+        "call" : "fillTiles(2)",
+        "checks" : [ "map.getFilledTiles().size() remains 2 with no duplicate coordinates", "map.getPrevFilledTiles() is 2", "map.getPrevFilledDistance() is 2" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "18_map_fill_tiles_connections.json",
+    "scenario" : "18_map_fill_tiles_connections",
+    "title" : "Water flows only through pipes whose openings mutually connect",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "FillableCell", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 27,
+      "edgeCount" : 29,
+      "visitedEdges" : 29,
+      "rawTraversals" : 3,
+      "uniqueTestCases" : 3
+    },
+    "elapsedMs" : 9,
+    "testCases" : [ {
+      "id" : "18_map_fill_tiles_connections-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "both horizontal pipes connect source to sink chain"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "second Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(2)",
+        "checks" : [ "pipe1 filled state is true", "pipe2 filled state is true", "map.getFilledTiles() contains coordinates [1][2] and [1][3]" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_map_fill_tiles_connections-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "first pipe does not open toward the source"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "first Pipe with shape VERTICAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "second Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(2)",
+        "checks" : [ "pipe1 filled state is false", "pipe2 filled state is false", "map.getFilledTiles().isEmpty() is true" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "18_map_fill_tiles_connections-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "first pipe connects to source but second pipe is misoriented"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "first Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "second Pipe with shape VERTICAL",
+        "checks" : [ ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe1)",
+        "expectedReturn" : "true",
+        "checks" : [ "first pipe is placed at [1][2]" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 3, pipe2)",
+        "expectedReturn" : "true",
+        "checks" : [ "second pipe is placed at [1][3]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "fillTiles(2)",
+        "checks" : [ "pipe1 filled state is true", "pipe2 filled state is false", "map.getFilledTiles() contains coordinate [1][2]", "map.getFilledTiles() does not contain coordinate [1][3]" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "19_map_check_path.json",
+    "scenario" : "19_map_check_path",
+    "title" : "Map.checkPath detects a connected source-to-sink path independently of pipe fill state",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "TerminationCell", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 22,
+      "edgeCount" : 25,
+      "visitedEdges" : 25,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 10,
+    "testCases" : [ {
+      "id" : "19_map_check_path-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "horizontal pipe connects unfilled source to sink"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getSourceCell().getPointingTo() is RIGHT", "map.getSinkCell().getPointingTo() is RIGHT", "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.isFilled() is false" ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "true",
+        "checks" : [ "checkPath() returns true", "cell [1][2] still contains the HORIZONTAL pipe", "pipe filled state remains false", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "19_map_check_path-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "horizontal pipe connects already filled source to sink"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "Pipe with shape HORIZONTAL",
+        "checks" : [ "pipe.shape is HORIZONTAL" ]
+      }, {
+        "index" : 3,
+        "target" : "Pipe",
+        "call" : "setFilled(true)",
+        "checks" : [ "pipe.isFilled() is true" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains the filled HORIZONTAL pipe" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "true",
+        "checks" : [ "checkPath() returns true regardless of pipe filled state", "cell [1][2] still contains pipe", "pipe filled state remains true", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "19_map_check_path-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "intermediate cell is empty"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1], empty fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell", "map.getCell()[1][2].getPipe() is null" ]
+      }, {
+        "index" : 2,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "false",
+        "checks" : [ "checkPath() returns false", "cell [1][2] remains empty", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "19_map_check_path-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "vertical pipe cannot connect source to sink"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1], fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getCell()[1][2] is an empty FillableCell" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"VT\")",
+        "expectedReturn" : "unfilled Pipe with shape VERTICAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "checkPath()",
+        "expectedReturn" : "false",
+        "checks" : [ "checkPath() returns false", "cell [1][2] still contains the VERTICAL pipe", "pipe filled state remains false", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  }, {
+    "sourceFile" : "20_map_has_lost.json",
+    "scenario" : "20_map_has_lost",
+    "title" : "Map.hasLost reports true only after water started and the latest flow filled no new pipe",
+    "actor" : "TestClient",
+    "participants" : [ "Map", "Pipe", "TerminationCell", "Pa19Helper" ],
+    "graph" : {
+      "vertexCount" : 29,
+      "edgeCount" : 32,
+      "visitedEdges" : 32,
+      "rawTraversals" : 4,
+      "uniqueTestCases" : 4
+    },
+    "elapsedMs" : 17,
+    "testCases" : [ {
+      "id" : "20_map_has_lost-01",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "latest flow update filled no new pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getSourceCell().isFilled() is false" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "fillTiles(1)",
+        "checks" : [ "pipe filled state is true", "map.getFilledTiles().size() is 1" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "fillTiles(1)",
+        "checks" : [ "map.getFilledTiles().size() remains 1" ]
+      }, {
+        "index" : 7,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "true",
+        "checks" : [ "hasLost() returns true", "source cell filled state is true", "pipe filled state remains true", "map.getFilledTiles().size() is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_map_has_lost-02",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source is filled but no flow update has been attempted"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getSourceCell().isFilled() is false" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasLost() returns false", "source cell filled state is true", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_map_has_lost-03",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "latest flow update filled a new pipe"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getSourceCell().isFilled() is false" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "fillBeginTile()",
+        "checks" : [ "map.getSourceCell().isFilled() is true" ]
+      }, {
+        "index" : 5,
+        "target" : "Map",
+        "call" : "fillTiles(1)",
+        "checks" : [ "pipe filled state is true", "map.getFilledTiles() contains coordinate [1][2]" ]
+      }, {
+        "index" : 6,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasLost() returns false", "map.getFilledTiles().size() is 1" ]
+      } ],
+      "notes" : [ ]
+    }, {
+      "id" : "20_map_has_lost-04",
+      "choices" : [ {
+        "kind" : "alt",
+        "condition" : "source water has not started"
+      } ],
+      "steps" : [ {
+        "index" : 1,
+        "target" : "Pa19Helper",
+        "call" : "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+        "expectedReturn" : "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+        "checks" : [ "map.getSourceCell().isFilled() is false" ]
+      }, {
+        "index" : 2,
+        "target" : "Pa19Helper",
+        "call" : "pipeFromString(\"HZ\")",
+        "expectedReturn" : "unfilled Pipe with shape HORIZONTAL",
+        "checks" : [ ]
+      }, {
+        "index" : 3,
+        "target" : "Map",
+        "call" : "tryPlacePipe(1, 2, pipe)",
+        "expectedReturn" : "true",
+        "checks" : [ "cell [1][2] contains pipe" ]
+      }, {
+        "index" : 4,
+        "target" : "Map",
+        "call" : "hasLost()",
+        "expectedReturn" : "false",
+        "checks" : [ "hasLost() returns false", "source cell filled state is false", "map.getFilledTiles() is empty" ]
+      } ],
+      "notes" : [ ]
+    } ]
+  } ]
+}

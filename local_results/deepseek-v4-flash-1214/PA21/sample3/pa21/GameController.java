@@ -116,30 +116,14 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Coordinates a player move by delegating board movement and updating counters, lives, and the move stack according to the MoveResult type.
-   * Algorithm:
-   *   result = gameState.getGameBoardController().makeMove(direction)
-   *   if result instanceof Invalid:
-   *       return result
-   *   if result instanceof Alive:
-   *       gameState.incrementNumMoves()
-   *       extraCount = ((Alive) result).collectedExtraLives.size()
-   *       if extraCount > 0 and not gameState.hasUnlimitedLives():
-   *           gameState.increaseNumLives(extraCount)
-   *       gameState.moveStack.push(result)
-   *       return result
-   *   if result instanceof Dead:
-   *       gameState.incrementNumMoves()
-   *       gameState.incrementNumDeaths()
-   *       if not gameState.hasUnlimitedLives():
-   *           gameState.decrementNumLives()
-   *       return result
-   * Related Features: gameState
-   * Related Classes: GameState, GameBoardController, Direction, MoveResult, Invalid, Alive, Dead, MoveStack
-   * Input: direction: Direction value UP, DOWN, LEFT, or RIGHT; must be non-null.
-   * Output: The MoveResult produced by the board controller.
-   * Pre-condition: direction is non-null; gameState, its GameBoard, Player, controller, and MoveStack are initialized.
-   * Post-condition: Invalid changes no counter or stack state. Alive increments numMoves, adds one finite life per collected ExtraLife when lives are finite, and pushes the Alive result. Dead increments numMoves and numDeaths, decrements finite lives by one, and is not pushed. Unlimited-lives mode is never altered.
+   * Summary: Executes a move and updates GameState counters, lives, and the undo stack according to the MoveResult.
+   * Algorithm: result = gameState.getGameBoardController().makeMove(direction). If Invalid, return result without changes. If Alive, call gameState.incrementNumMoves(); for each position in result.collectedExtraLives call gameState.increaseNumLives(1) (which has no effect in unlimited-lives mode); push result onto gameState.moveStack; return result. If Dead, call gameState.incrementNumMoves(), gameState.incrementNumDeaths(), and gameState.decrementNumLives(); do not push; return result.
+   * Related Features: gameState.
+   * Related Classes: GameState, GameBoardController, MoveStack, Direction, MoveResult, Invalid, Alive, Dead.
+   * Input: direction: Direction, non-null.
+   * Output: MoveResult produced by the board controller.
+   * Pre-condition: gameState, its GameBoard, and its MoveStack are initialized; direction is non-null.
+   * Post-condition: Invalid changes no counters and is not pushed; Alive increments numMoves, applies one finite-life gain per collected ExtraLife, and is pushed; Dead increments numMoves and numDeaths, decreases finite lives by one, and is not pushed; unlimited-lives mode is not changed by life adjustments.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -147,31 +131,33 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
   public MoveResult processMove(final Direction direction)
   {
     MoveResult result = getGameState().getGameBoardController().makeMove(direction);
+
     if (result instanceof Invalid)
     {
       return result;
     }
+
     if (result instanceof Alive)
     {
       getGameState().incrementNumMoves();
-      int extraCount = ((Alive)result).getCollectedExtraLives().size();
-      if (extraCount > 0 && !getGameState().hasUnlimitedLives())
+
+      for (Position collectedExtraLife : ((Alive) result).getCollectedExtraLives())
       {
-        getGameState().increaseNumLives(extraCount);
+        getGameState().increaseNumLives(1);
       }
+
       getGameState().getMoveStack().push(result);
       return result;
     }
+
     if (result instanceof Dead)
     {
       getGameState().incrementNumMoves();
       getGameState().incrementNumDeaths();
-      if (!getGameState().hasUnlimitedLives())
-      {
-        getGameState().decrementNumLives();
-      }
+      getGameState().decrementNumLives();
       return result;
     }
+
     return result;
   }
 
@@ -179,23 +165,14 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Undoes the latest Alive move when available, restoring the board and reversing finite ExtraLife gains, without changing state if no undoable move exists.
-   * Algorithm:
-   *   if gameState.moveStack.isEmpty() then return false
-   *   prevMove = gameState.moveStack.peek()
-   *   if not (prevMove instanceof Alive) then return false
-   *   gameState.moveStack.pop()   // pop increments MoveStack.popCount
-   *   gameState.getGameBoardController().undoMove(prevMove)
-   *   extraCount = ((Alive) prevMove).collectedExtraLives.size()
-   *   if extraCount > 0 and not gameState.hasUnlimitedLives():
-   *       gameState.decreaseNumLives(extraCount)
-   *   return true
-   * Related Features: gameState
-   * Related Classes: GameState, MoveStack, MoveResult, Alive, GameBoardController
+   * Summary: Undoes the latest Alive move if one exists.
+   * Algorithm: If gameState.moveStack.isEmpty(), return false. Otherwise move = moveStack.pop(), which increments popCount. Treat move as Alive; for each collected ExtraLife call gameState.decreaseNumLives(1); call gameState.getGameBoardController().undoMove(move); return true. Do not decrement numMoves.
+   * Related Features: gameState.
+   * Related Classes: GameState, MoveStack, GameBoardController, MoveResult, Alive.
    * Input: None.
-   * Output: true if an Alive move was undone; false if no undoable Alive move was available, including when the MoveStack is empty.
-   * Pre-condition: gameState, its MoveStack, and its GameBoardController are initialized; every pushed move is an Alive result.
-   * Post-condition: If false, no board, life, MoveStack, popCount, or other counter state changes. If true, the latest Alive move is removed, MoveStack.popCount increases by one, the board and collected items are restored, and finite ExtraLife gains are reversed. numMoves is not decremented, and unlimited-lives mode is not altered.
+   * Output: boolean: true when an Alive move was undone; false when no move was available.
+   * Pre-condition: Every entry stored in moveStack is an Alive result.
+   * Post-condition: If false, nothing changes. If true, the board and collected items are restored, popCount increases by one, finite ExtraLife gains are reversed subject to the nonnegative finite-life rule, numMoves is unchanged, and true is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -206,18 +183,16 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
     {
       return false;
     }
-    MoveResult prevMove = getGameState().getMoveStack().peek();
-    if (!(prevMove instanceof Alive))
+
+    MoveResult move = getGameState().getMoveStack().pop();
+    Alive aliveMove = (Alive) move;
+
+    for (Position collectedExtraLife : aliveMove.getCollectedExtraLives())
     {
-      return false;
+      getGameState().decreaseNumLives(1);
     }
-    getGameState().getMoveStack().pop();
-    getGameState().getGameBoardController().undoMove(prevMove);
-    int extraCount = ((Alive)prevMove).getCollectedExtraLives().size();
-    if (extraCount > 0 && !getGameState().hasUnlimitedLives())
-    {
-      getGameState().decreaseNumLives(extraCount);
-    }
+
+    getGameState().getGameBoardController().undoMove(move);
     return true;
   }
 

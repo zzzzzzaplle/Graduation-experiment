@@ -1,0 +1,152 @@
+{
+  "scenario": "13_process_action_undo",
+  "title": "AbstractSokobanGame processes Undo according to checkpoint history and undo quota",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalSokobanGame", "AbstractSokobanGame", "Left", "Right", "Undo", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalSokobanGame()", "return": "game"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "undoQuota is 0",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(0)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createUndo()", "return": "action"},
+            {"type": "step", "target": "Undo", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Failed",
+                "result.getAction() is the same action instance",
+                "returned Failed getReason() equals StringResources.UNDO_QUOTA_RUN_OUT",
+                "state.getUndoQuota() == 0",
+                "state entities are unchanged",
+                "state.getHistory().size() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is 1 and a push checkpoint exists",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(1)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createRight()", "return": "moveAction"},
+            {"type": "step", "target": "Right", "call": "moveAction.setInitiator(0)"},
+            {"type": "step", "target": "AbstractSokobanGame", "call": "game.processAction(moveAction)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createUndo()", "return": "action"},
+            {"type": "step", "target": "Undo", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "result.getAction() is the same action instance",
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(3, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(4, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is unlimited (-1) and a push checkpoint exists",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(-1)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createRight()", "return": "moveAction"},
+            {"type": "step", "target": "Right", "call": "moveAction.setInitiator(0)"},
+            {"type": "step", "target": "AbstractSokobanGame", "call": "game.processAction(moveAction)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createUndo()", "return": "action"},
+            {"type": "step", "target": "Undo", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(3, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(4, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == -1",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and only a plain move without checkpoint was made",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(2)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createLeft()", "return": "moveAction"},
+            {"type": "step", "target": "Left", "call": "moveAction.setInitiator(0)"},
+            {"type": "step", "target": "AbstractSokobanGame", "call": "game.processAction(moveAction)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createUndo()", "return": "action"},
+            {"type": "step", "target": "Undo", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(1, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 2",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and no move has been made",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(3)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createUndo()", "return": "action"},
+            {"type": "step", "target": "Undo", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "state.getEntity(position(2, 1)) is still a Player with getId() == 0",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 3"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

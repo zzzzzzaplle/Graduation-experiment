@@ -1,0 +1,48 @@
+{
+  "scenario": "06_out_of_boundary_rule",
+  "title": "OutOfBoundaryRule validates both squares lie within the board",
+  "actor": "TestClient",
+  "participants": ["OutOfBoundaryRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "OutOfBoundaryRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "both source and destination coordinates are within [0, size-1]",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "destination coordinate is negative or greater than or equal to size",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "source coordinate is negative or greater than or equal to size",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

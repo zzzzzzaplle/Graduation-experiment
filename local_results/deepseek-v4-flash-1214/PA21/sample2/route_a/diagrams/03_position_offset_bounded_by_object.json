@@ -1,0 +1,45 @@
+{
+  "scenario": "03_position_offset_bounded_by_object",
+  "title": "Position bounded offset by PositionOffset object",
+  "actor": "TestClient",
+  "participants": ["Position", "PositionOffset"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "offset result stays inside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull2(inBoundsOffset, 3, 4)",
+              "return": "in-bounds Position",
+              "checks": [
+                "returns a non-null Position with row 1 and col 1",
+                "offset remains unchanged",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "offset result falls outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull2(outOfBoundsOffset, 3, 4)",
+              "return": "null",
+              "checks": [
+                "returns null when shifted row is 3 for numRows 3",
+                "offset remains unchanged",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

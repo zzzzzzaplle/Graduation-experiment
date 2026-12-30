@@ -144,13 +144,13 @@ public class EntityCell extends Cell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Replaces the entity stored in this cell while maintaining the bidirectional EntityCell-Entity association.
-   * Related Features: entity
-   * Related Classes: Entity
-   * Input: newEntity: Entity or null; null empties the cell. newEntity must be null, already owned by this cell, or currently unowned.
-   * Output: The Entity previously stored in this cell, or null if the cell was empty. If newEntity is already stored here, that same Entity is returned.
-   * Pre-condition: The cell and entity associations are otherwise consistent. newEntity is not owned by another EntityCell. When this operation is dynamically dispatched to StopCell, newEntity must be null or a Player.
-   * Post-condition: this.entity is newEntity. If oldEntity != newEntity, any non-null oldEntity is detached and any non-null newEntity has owner set to this cell. If oldEntity == newEntity, the existing association is unchanged. On a StopCell, only a Player or null can be stored.
+   * Summary: Replaces the Entity contained by this cell while maintaining the Entity.owner association.
+   * Related Features: entity.
+   * Related Classes: Entity, EntityCell.
+   * Input: newEntity: Entity or null, the entity to place in the cell.
+   * Output: Entity or null, the entity previously stored in the cell.
+   * Pre-condition: newEntity is null or newEntity.owner is null or newEntity.owner == this.
+   * Post-condition: cell.entity equals newEntity; if newEntity is non-null, newEntity.owner equals this cell; if the previous entity is non-null, differs from newEntity, and was owned by this cell, its owner becomes null; the previous entity is returned, which may equal newEntity.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

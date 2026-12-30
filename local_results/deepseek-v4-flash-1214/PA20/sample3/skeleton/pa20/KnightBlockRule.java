@@ -44,13 +44,13 @@ public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rul
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the Knight's move is not blocked by a piece on the orthogonally adjacent square along the two-square axis.
+   * Summary: Validates the Knight blocking rule: for an L-shaped Knight move, the orthogonally adjacent leg square along the two-square axis must contain no piece.
    * Related Features: None
    * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if the blocking square is empty, false if occupied.
-   * Pre-condition: game and move are non-null; source and destination within bounds.
-   * Post-condition: Returns false iff a piece occupies the orthogonally adjacent square along the two-square axis.
+   * Input: game: Game, non-null; move: Move with non-null source and destination.
+   * Output: boolean: true exactly when the move has a Knight L-shape, its leg square is within the board, and the leg square is unoccupied; otherwise false.
+   * Pre-condition: game and move are non-null; move.source and move.destination are non-null.
+   * Post-condition: Returns true exactly when the move is L-shaped, its leg square is within the board, and that leg square is unoccupied; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

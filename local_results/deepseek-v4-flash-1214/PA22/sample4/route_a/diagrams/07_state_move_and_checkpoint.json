@@ -1,0 +1,61 @@
+{
+  "scenario": "07_state_move_and_checkpoint",
+  "title": "Primitive state move recording and checkpoint committing",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Entity", "Empty"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "No moves have been accumulated in currentTransition and checkpoint is called",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "return": "void",
+              "checks": [
+                "history size is unchanged",
+                "currentTransition remains empty",
+                "undoQuota is unchanged",
+                "all entity positions are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "A movable entity was moved from an occupied cell to an Empty cell and checkpoint is called afterward",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(from, to)",
+              "return": "void",
+              "checks": [
+                "the entity originally at from is now at to",
+                "the from position now contains an Empty entity",
+                "currentTransition records the move from from to to",
+                "history size is unchanged",
+                "undoQuota is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "return": "void",
+              "checks": [
+                "history size increased by one",
+                "the newest history entry contains the recorded move",
+                "currentTransition is empty",
+                "undoQuota is unchanged",
+                "all entity positions remain as after the move"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "scenario": "18_start_deadlock",
+  "title": "JesonMor.start ends immediately on deadlock and chooses the winner by score, current player on ties",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the current player has no available moves and has a higher score than the opponent, even during protection",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "start()",
+              "return": "the current player",
+              "checks": [
+                "returned winner is the player with the higher score",
+                "numMoves remains unchanged because no move is executed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the current player has no available moves and the opponent has a higher score",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "start()",
+              "return": "the opponent player",
+              "checks": [
+                "returned winner is the opponent with the higher score",
+                "numMoves remains unchanged because no move is executed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the current player has no available moves and both players have equal scores",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "start()",
+              "return": "the current player",
+              "checks": [
+                "returned winner is the current player on a score tie",
+                "numMoves remains unchanged because no move is executed"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "scenario": "06_game_has_lost",
+  "title": "hasLost reports the loss condition only after water advances without filling a new pipe",
+  "actor": "Player",
+  "participants": ["Game", "Map", "DelayBar", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the delay has not expired yet",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 2, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with delay 2 and queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() is 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is 1",
+                "map.getSourceCell().isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost() returns false",
+                "cell [1][2] pipe filled state is false",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "water advances and fills a newly connected pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with delay 0 and queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is -1",
+                "map.getSourceCell().isFilled() is true",
+                "pipe in cell [1][2] has filled state true",
+                "map.getFilledTiles() contains coordinate [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost() returns false",
+                "map.getFilledTiles().size() is 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "water advances but no connected pipe is reached",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with delay 0 and queue [VT, HZ, TL, TR, BL]",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the VERTICAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is -1",
+                "map.getSourceCell().isFilled() is true",
+                "pipe in cell [1][2] has filled state false",
+                "map.getFilledTiles() is empty"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasLost()",
+              "return": "true",
+              "checks": [
+                "hasLost() returns true",
+                "source cell remains filled",
+                "cell [1][2] pipe remains unfilled",
+                "map.getFilledTiles().isEmpty() is true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

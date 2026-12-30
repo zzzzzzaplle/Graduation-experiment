@@ -1,0 +1,77 @@
+{
+  "scenario": "05_entity_cell_set_entity",
+  "title": "EntityCell entity assignment, replacement, and clearing",
+  "actor": "TestClient",
+  "participants": ["EntityCell", "Gem", "ExtraLife"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "an empty EntityCell receives a Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(gem)",
+              "return": "null",
+              "checks": [
+                "cell entity is the gem",
+                "gem owner is the cell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a Gem in an EntityCell is replaced by an ExtraLife",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(gem)",
+              "return": "null",
+              "checks": [
+                "cell entity is the gem"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(extraLife)",
+              "return": "gem",
+              "checks": [
+                "cell entity is the extraLife",
+                "extraLife owner is the cell",
+                "gem owner is null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "an occupied EntityCell is cleared with null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(gem)",
+              "return": "null",
+              "checks": [
+                "cell entity is the gem"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "EntityCell",
+              "call": "setentity(null)",
+              "return": "gem",
+              "checks": [
+                "cell entity is null",
+                "gem owner is null"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

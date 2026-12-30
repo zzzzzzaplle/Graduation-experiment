@@ -44,13 +44,13 @@ public class ConsolePlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Prompts the user via standard input for a move in "source->destination" format, validates it against availableMoves, and returns the chosen Move, reprompting on any error.
-   * Related Features: Player.name, Player.color (for error message context, optional).
-   * Related Classes: Game, Move, Place
-   * Input: game - current Game (unused for parsing beyond context); availableMoves - list of legal moves the player may choose from.
-   * Output: Move - a Move equal to one element of availableMoves.
-   * Pre-condition: availableMoves is non-empty (caller ensures deadlock is handled before prompting).
-   * Post-condition: The returned Move equals an element of availableMoves; no invalid input is returned.
+   * Summary: Repeatedly prompts the user for a move in "source->destination" format until a syntactically valid, in-bounds move belonging to availableMoves is entered.
+   * Related Features: None
+   * Related Classes: Game, Configuration, Move, Place
+   * Input: game: current Game, used to obtain the board size; availableMoves: non-empty List<Move> of currently legal moves. Input text format is source->destination, for example "a1->b2", with lowercase column letters and 1-based row numbers.
+   * Output: Move equal to one of the elements of availableMoves, using zero-based Place coordinates.
+   * Pre-condition: game is initialized; availableMoves is non-null and non-empty; standard input eventually supplies a valid move.
+   * Post-condition: No game state is modified. The returned move is present in availableMoves. Invalid inputs produce an error message and do not terminate the prompting loop.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

@@ -1,0 +1,112 @@
+{
+  "scenario": "03_undo_step_placements",
+  "title": "Undo reverts the most recent placement in LIFO order or fails when history is empty",
+  "actor": "Player",
+  "participants": ["Game", "Map", "PipeQueue", "CellStack", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "no placement has been recorded yet",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL] and empty placement history",
+              "checks": [
+                "game.getPipeQueue().peek() has shape HORIZONTAL",
+                "game.getCellStack().getStack().isEmpty() is true",
+                "game.getNumOfSteps() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "false",
+              "checks": [
+                "undoStep() returns false",
+                "numOfSteps remains 0",
+                "pipeQueue.peek() is still HORIZONTAL and queue size is 5",
+                "cellStack.getStack().isEmpty() is true",
+                "cellStack.getUndoCount() is 0",
+                "cell [1][1] remains empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "two pipes have been placed in the playable area",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().peek() has shape HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "true",
+              "checks": [
+                "cell [1][1] contains the HORIZONTAL pipe",
+                "cellStack.getStack().size() is 1",
+                "numOfSteps is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the VERTICAL pipe",
+                "cellStack.getStack().size() is 2",
+                "numOfSteps is 2",
+                "pipeQueue.peek() has shape TOP_LEFT"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "true",
+              "checks": [
+                "undoStep() returns true",
+                "cell [1][2] is empty again",
+                "cell [1][1] still contains the HORIZONTAL pipe",
+                "pipeQueue.peek() is the restored VERTICAL pipe moved to the front",
+                "pipeQueue.getPipeQueue().size() is 6",
+                "numOfSteps is 3 for two placements plus one undo",
+                "cellStack.getStack().size() is 1",
+                "cellStack.getUndoCount() is 1",
+                "restored VERTICAL pipe has filled state false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "true",
+              "checks": [
+                "second undoStep() returns true",
+                "cell [1][1] is empty again",
+                "pipeQueue.peek() is the restored HORIZONTAL pipe",
+                "pipeQueue.getPipeQueue().size() is 7",
+                "numOfSteps is 4",
+                "cellStack.getStack().isEmpty() is true",
+                "cellStack.getUndoCount() is 2"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

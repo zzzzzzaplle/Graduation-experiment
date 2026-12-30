@@ -1,0 +1,71 @@
+{
+  "scenario": "10_map_fill_tiles_and_check_path",
+  "title": "Expand water through connected pipes and check source-to-sink path",
+  "actor": "TestClient",
+  "participants": ["Map"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "fillTiles(1)",
+      "checks": [
+        "sourceCell isFilled() is true",
+        "every pipe reachable through mutually connected openings within distance one is filled and recorded in filledTiles",
+        "pipes beyond distance one remain unfilled",
+        "prevFilledDistance equals one",
+        "prevFilledTiles equals the number of filled pipe coordinates before this expansion"
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "for each additional water-flow round with increasing fill distance",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Map",
+          "call": "fillTiles(distance)",
+          "checks": [
+            "newly reachable pipes within distance are marked filled and recorded in filledTiles",
+            "sinkCell is filled when reachable",
+            "prevFilledDistance equals distance",
+            "pipes beyond distance remain unchanged"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "checkPath()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a connected path from the source stepping out in its pointing direction through pipes to the sink exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map state including pipe filled states is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no connected path from the source to the sink exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "map state including pipe filled states is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

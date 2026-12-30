@@ -112,14 +112,14 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Assigns this Entity to a new owning EntityCell (or detaches it when owner is null) while keeping the bidirectional Entity.owner/EntityCell.entity association consistent.
-   * Algorithm: Save the previous owner; if it is the same as owner, return it. Otherwise detach this entity from the previous cell if that cell still references it, validate that the new owner can hold this entity, detach any entity previously occupying the new owner, set this.owner to owner and, when non-null, set owner.entity to this. Return the previous owner.
-   * Related Features: owner.
-   * Related Classes: EntityCell, StopCell, Player.
-   * Input: owner: EntityCell or null, representing the new owning cell; null means no owner.
-   * Output: The previous EntityCell owner, or null if the entity was unowned.
-   * Pre-condition: If owner is a StopCell, this entity must be a Player; otherwise the operation is invalid. The association state must be consistent.
-   * Post-condition: this.owner == owner; if owner != null then owner.entity == this; the previous owner no longer references this entity; any entity displaced from owner has its owner cleared; no other state changes.
+   * Summary: Assigns the owning EntityCell of this Entity and returns the previous owner.
+   * Algorithm: Let oldOwner = this.owner; set this.owner = owner; return oldOwner. This operation only updates the Entity side of the association; callers that need a consistent bidirectional relation must use EntityCell.setentity.
+   * Related Features: owner
+   * Related Classes: EntityCell
+   * Input: owner: EntityCell or null. null means the Entity has no owner.
+   * Output: The previous owner as EntityCell or null.
+   * Pre-condition: The Entity exists; the caller accepts that the opposite EntityCell.entity relation is not automatically modified by this low-level setter.
+   * Post-condition: this.owner equals the supplied owner; the returned value is the old owner; no EntityCell content is changed by this operation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -127,36 +127,11 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
   public EntityCell setowner(final EntityCell owner)
   {
     EntityCell oldOwner = getOwner();
-    if (oldOwner == owner)
+    NotificationChain msgs = basicSetOwner(owner, null);
+    if (msgs != null)
     {
-      return oldOwner;
+      msgs.dispatch();
     }
-
-    if (oldOwner != null && oldOwner.getEntity() == this)
-    {
-      oldOwner.setEntity(null);
-    }
-
-    if (owner instanceof StopCell && !(this instanceof Player))
-    {
-      throw new IllegalArgumentException("A StopCell can only contain a Player");
-    }
-
-    if (owner != null)
-    {
-      Entity previousEntity = owner.getEntity();
-      if (previousEntity != null && previousEntity != this)
-      {
-        previousEntity.setOwner(null);
-      }
-    }
-
-    setOwner(owner);
-    if (owner != null)
-    {
-      owner.setEntity(this);
-    }
-
     return oldOwner;
   }
 

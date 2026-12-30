@@ -1,0 +1,82 @@
+{
+  "scenario": "04_archer_move_rule",
+  "title": "Archer clear-path and exactly-one-screen validation",
+  "actor": "TestClient",
+  "participants": ["ArcherMoveRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "ArcherMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source and destination are orthogonally aligned, destination is empty, and every intervening square is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination are orthogonally aligned, destination contains a piece, and exactly one piece lies strictly between them",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination are orthogonally aligned, destination contains a piece, and zero pieces lie strictly between them",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination are orthogonally aligned, destination contains a piece, and two pieces lie strictly between them",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination are not orthogonally aligned or a place is outside the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,63 +1,63 @@
 package edu.pa20;
 
+import static edu.pa20.TestModelSupportTest.assertBoardUnchanged;
+import static edu.pa20.TestModelSupportTest.game;
+import static edu.pa20.TestModelSupportTest.move;
+import static edu.pa20.TestModelSupportTest.put;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class KnightBlockRuleTest
-{
-  @Test
-  void unblockedLMoveIsAllowed()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+public class KnightBlockRuleTest {
 
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 1)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 4)));
+  private RandomPlayer p1;
+  private RandomPlayer p2;
+  private JesonMor game;
+  private KnightBlockRule rule;
+
+  @BeforeEach
+  void setUp() {
+    p1 = TestModelSupportTest.randomPlayer("P1", Color.BLACK);
+    p2 = TestModelSupportTest.randomPlayer("P2", Color.WHITE);
+    game = game(5, 0, 0, p1, p1, p2);
+    rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
   }
 
   @Test
-  void pieceOnHorizontalTwoSquareAxisBlocksMove()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p1), 3, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 1)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 3)));
+  void test_02_knight_block_rule_01() {
+    Knight knight = TestModelSupportTest.knight(p1);
+    Archer blocker = TestModelSupportTest.archer(p2);
+    put(game, knight, 1, 1);
+    put(game, blocker, 2, 1);
+    Piece[][] before = TestModelSupportTest.copyBoard(game.getBoard(), 5);
+    boolean result = rule.validate(game, move(1, 1, 3, 2));
+    assertFalse(result);
+    assertBoardUnchanged(before, game.getBoard());
+    assertEquals(0, game.getNumMoves());
+    assertSame(p1, game.getCurrentPlayer());
   }
 
   @Test
-  void pieceOnVerticalTwoSquareAxisBlocksMove()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p2), 2, 3);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 1, 4)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 3, 4)));
+  void test_02_knight_block_rule_02() {
+    Knight knight = TestModelSupportTest.knight(p1);
+    put(game, knight, 1, 1);
+    Piece[][] before = TestModelSupportTest.copyBoard(game.getBoard(), 5);
+    boolean result = rule.validate(game, move(1, 1, 3, 2));
+    assertTrue(result);
+    assertBoardUnchanged(before, game.getBoard());
+    assertEquals(0, game.getNumMoves());
+    assertSame(p1, game.getCurrentPlayer());
   }
 
   @Test
-  void nonLShapedMoveIsAllowedRegardlessOfOccupancy()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 2, 2);
-    TestSupport.put(game, TestSupport.archer(p1), 3, 2);
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 2)));
+  void test_02_knight_block_rule_03() {
+    assertFalse(rule.validate(game, move(1, 1, 1, 2)));
+    assertFalse(rule.validate(game, null));
+    assertFalse(rule.validate(null, move(1, 1, 3, 2)));
   }
+
 }

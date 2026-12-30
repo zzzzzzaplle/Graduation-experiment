@@ -1,0 +1,90 @@
+{
+  "scenario": "20_gamecontroller_process_move",
+  "title": "GameController processMove updates counters lives and move stack",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "GameBoard", "Direction"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move is Invalid because player is immediately blocked",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(UP)",
+              "return": "Invalid result",
+              "checks": [
+                "result is an Invalid instance",
+                "result.getNewPosition() equals the player original position",
+                "numMoves is unchanged",
+                "numDeaths is unchanged",
+                "raw numLives is unchanged",
+                "moveStack remains empty",
+                "player remains at the original cell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "alive move in finite lives mode collects an ExtraLife",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "numMoves is incremented by 1",
+                "raw numLives is increased by the collected extra life count",
+                "moveStack contains the returned Alive result",
+                "the extra life is removed from the board",
+                "player is moved to the final position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "alive move in unlimited lives mode collects an ExtraLife",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "numMoves is incremented by 1",
+                "raw numLives remains negative and unchanged",
+                "moveStack contains the returned Alive result",
+                "the extra life is removed from the board"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "dead move in finite lives mode hits a Mine",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Dead result",
+              "checks": [
+                "result is a Dead instance",
+                "result.getMinePosition() equals the mine position",
+                "numMoves is incremented by 1",
+                "numDeaths is incremented by 1",
+                "raw numLives is decreased by 1",
+                "moveStack remains empty",
+                "board contents remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "scenario": "08_gamestate_checkpoint",
+  "title": "GameState.checkpoint commits the current transition to history and starts a new empty transition",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player", "Box", "GameStateTransition"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "currentTransition contains the two moves of a box push",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "box is now at boxTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "player is now at playerTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history contains exactly one additional checkpoint",
+                "checkpoint at the top of history maps boxFrom to boxTo and playerFrom to playerTo",
+                "currentTransition contains no recorded moves after checkpoint",
+                "entity positions and undoQuota are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentTransition contains exactly one plain move",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, emptyPosition)",
+              "checks": [
+                "player is now at emptyPosition"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history contains exactly one additional checkpoint recording playerFrom to emptyPosition",
+                "currentTransition contains no recorded moves after checkpoint",
+                "entity positions and undoQuota are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

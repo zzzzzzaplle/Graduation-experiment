@@ -1,0 +1,68 @@
+{
+  "scenario": "12_game_update_state_and_win_check",
+  "title": "Advance game rounds and check whether the source reaches the sink",
+  "actor": "Player",
+  "participants": ["Game", "DelayBar"],
+  "flow": [
+    {
+      "type": "loop",
+      "condition": "for each game round",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Game",
+          "call": "updateState()",
+          "checks": [
+            "delayBar currentValue decreased by one",
+            "when the resulting fill distance is positive the map fills reachable pipes up to that distance",
+            "when the resulting fill distance is not positive no water expansion occurs"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "DelayBar",
+      "call": "distance()",
+      "return": "a non-negative water fill distance",
+      "checks": [
+        "initialValue is unchanged",
+        "the returned distance matches the delay bar state"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "hasWon()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a connected path from the source stepping out in its pointing direction through pipes to the sink exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no connected path from the source to the sink exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "scenario": "16_process_action_undo",
+  "title": "AbstractSokobanGame.processAction enforces undo quota and delegates valid undos to GameState",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "Undo", "ActionResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "undoQuota is 0",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(undo)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "returned ActionResult.action is the input undo action",
+                "undoQuota remains 0",
+                "entities, history, and currentTransition are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and a checkpoint exists in history",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(undo)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "returned ActionResult.action is the input undo action",
+                "Box and Player are restored to their pre-push positions",
+                "history lost one checkpoint",
+                "undoQuota is decremented by one"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and history contains no checkpoint but an uncommitted plain move exists",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(undo)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "uncommitted plain move is reverted",
+                "history remains empty",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

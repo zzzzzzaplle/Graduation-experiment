@@ -376,13 +376,17 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Places the front pipe of the queue onto the board at the given player coordinates.
-   * Related Features: numOfSteps, cellStack, map, pipeQueue.
-   * Related Classes: Map, PipeQueue, CellStack, Pipe, FillableCell
-   * Input: row (int) — internal row index (1-based playable row); col (char) — column letter, 'A'.. (maps to 1,2,...).
-   * Output: boolean — true if placement succeeded, false otherwise.
-   * Pre-condition: Game not over; row and col refer to a target inside the playable area (invalid targets simply fail).
-   * Post-condition: On success: pipe removed from queue, cell filled on board, placement recorded in cellStack, numOfSteps incremented by 1. On failure: all state unchanged.
+   * 1. Summary: Attempts to place the front pipe of the queue at the cell specified by a row number and column letter.
+   * 3. Related Features: map, pipeQueue, cellStack, numOfSteps.
+   * 4. Related Classes: Map, PipeQueue, CellStack, FillableCell, Pipe
+   * 5. Input:
+   *    - row: int, the internal playable row number, normally in [1, rows-2].
+   *    - col: char, an uppercase column letter where 'A' maps to internal column 1, 'B' to 2, and so on; valid range is 'A' through 'A' + (cols-3).
+   * 6. Output: true if the pipe was placed; false otherwise.
+   * 7. Pre-condition: The Game and its components are initialized. The row/column may be invalid; such input must fail rather than throw.
+   * 8. Post-condition:
+   *    - On success: the target FillableCell contains the former front pipe, that pipe is consumed and the queue is refilled, the placed cell is pushed onto the history, and numOfSteps increases by one.
+   *    - On failure: the board, queue, history, and numOfSteps are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -400,13 +404,13 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Skips the current front pipe, discarding it and counting a step.
-   * Related Features: pipeQueue, numOfSteps.
-   * Related Classes: PipeQueue
-   * Input: None
-   * Output: None
-   * Pre-condition: None
-   * Post-condition: Front pipe consumed from queue (queue refilled as needed); numOfSteps incremented by 1.
+   * 1. Summary: Discards the front pipe from the queue and counts the action as one step.
+   * 3. Related Features: pipeQueue, numOfSteps.
+   * 4. Related Classes: PipeQueue
+   * 5. Input: None.
+   * 6. Output: None.
+   * 7. Pre-condition: The Game is initialized and pipeQueue has a front pipe.
+   * 8. Post-condition: The front pipe has been removed, the queue has been refilled up to its maximum length as needed, numOfSteps has increased by one, and the board/history/delay bar are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -424,13 +428,15 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reverts the most recent placement, returning the pipe to the front of the queue.
-   * Related Features: cellStack, map, pipeQueue, numOfSteps.
-   * Related Classes: CellStack, Map, PipeQueue, FillableCell, Coordinate, Pipe
-   * Input: None
-   * Output: boolean — true if an undo was performed, false if history was empty.
-   * Pre-condition: None
-   * Post-condition: On success: last placed cell cleared from board, its pipe restored to queue front, numOfSteps incremented by 1, undo counter incremented. On failure: state unchanged.
+   * 1. Summary: Reverts the most recent successful pipe placement, if one exists.
+   * 3. Related Features: cellStack, map, pipeQueue, numOfSteps.
+   * 4. Related Classes: CellStack, FillableCell, Coordinate, Pipe, Map, PipeQueue
+   * 5. Input: None.
+   * 6. Output: true if a placement was undone; false if the history was empty.
+   * 7. Pre-condition: The Game and its components are initialized; the placement history may be empty.
+   * 8. Post-condition:
+   *    - On success: the most recent placement is removed from history, the corresponding board cell is cleared, the removed pipe is at the front of the queue, the successful-undo count has increased by one through pop(), and numOfSteps has increased by one.
+   *    - On failure: all game state, including the undo count and numOfSteps, is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -448,13 +454,17 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Advances one game round: counts down the delay bar and, once water is flowing, advances water fill.
-   * Related Features: delayBar, map.
-   * Related Classes: DelayBar, Map
-   * Input: None
-   * Output: None
-   * Pre-condition: None
-   * Post-condition: Delay bar decremented; water fill state updated according to current distance; loss/win states reflect the new fill state.
+   * 1. Summary: Advances the game by one update round, progressing the delay and, once the delay has ended, water flow.
+   * 3. Related Features: delayBar, map.
+   * 4. Related Classes: DelayBar, Map
+   * 5. Input: None.
+   * 6. Output: None.
+   * 7. Pre-condition: The Game, DelayBar, and Map with source and sink are initialized.
+   * 8. Post-condition:
+   *   - The delay value decreases by one.
+   *   - While the delay remains positive, no water flow occurs and the source and pipes remain unfilled.
+   *   - Once the delay has ended, the source is marked filled; reachable pipes up to the current fill distance are filled, with no pipes beyond the source filled when the distance is zero, and the distance increases by one on each subsequent update.
+   *   - Queue, placement history, and numOfSteps are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -472,13 +482,13 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reports whether the game has been won.
-   * Related Features: map.
-   * Related Classes: Map
-   * Input: None
-   * Output: boolean — true if a connected path from source through pipes to sink exists, false otherwise.
-   * Pre-condition: None
-   * Post-condition: Game state unchanged.
+   * 1. Summary: Reports whether a source-to-sink path currently exists, independent of whether the pipes are filled.
+   * 3. Related Features: map.
+   * 4. Related Classes: Map
+   * 5. Input: None.
+   * 6. Output: true if there is a connected path from the source, beginning by stepping out in the source's stored pointing direction, through mutually connected pipes to the sink, regardless of whether those pipes are filled; otherwise false.
+   * 7. Pre-condition: The Game and its Map, including source and sink cells, are initialized.
+   * 8. Post-condition: No game state is modified; the current win status is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -496,13 +506,13 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reports whether the game has been lost.
-   * Related Features: map.
-   * Related Classes: Map
-   * Input: None
-   * Output: boolean — true if the loss condition holds, false otherwise.
-   * Pre-condition: None
-   * Post-condition: Game state unchanged.
+   * 1. Summary: Reports whether the loss condition has been reached: after the initial delay has ended and water has started advancing, a water-flow update filled no new pipes.
+   * 3. Related Features: map.
+   * 4. Related Classes: Map
+   * 5. Input: None.
+   * 6. Output: true only if the initial delay has ended, water has started advancing, and a water-flow update has filled no new pipes; otherwise false.
+   * 7. Pre-condition: The Game and its Map are initialized.
+   * 8. Post-condition: No game state is modified; the current loss status is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

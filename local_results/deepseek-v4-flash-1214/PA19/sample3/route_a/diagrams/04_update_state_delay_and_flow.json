@@ -1,0 +1,94 @@
+{
+  "scenario": "04_update_state_delay_and_flow",
+  "title": "updateState counts down the delay and starts filling connected pipes only after the delay passes",
+  "actor": "Player",
+  "participants": ["Game", "DelayBar", "Map", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "initial delay is still positive after one update",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(5, 5, 2, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\", pipes)",
+              "return": "Game initialized with delay 2 and queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() is 2",
+                "game.getDelayBar().getInitialValue() is 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the HORIZONTAL pipe",
+                "numOfSteps is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is 1",
+                "delayBar.getInitialValue() remains 2",
+                "map.getSourceCell().isFilled() is false",
+                "pipe in cell [1][2] still has filled state false",
+                "numOfSteps remains 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "initial delay has passed after two updates",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(5, 5, 1, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\", pipes)",
+              "return": "Game initialized with delay 1 and queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getDelayBar().getCurrentValue() is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the HORIZONTAL pipe",
+                "pipe filled state is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "updateState()",
+              "checks": [
+                "delayBar.getCurrentValue() is -1",
+                "map.getSourceCell().isFilled() is true",
+                "pipe in cell [1][2] now has filled state true",
+                "map.getFilledTiles() contains coordinate [1][2]",
+                "cell [1][3] remains an empty FillableCell"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

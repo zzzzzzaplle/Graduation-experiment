@@ -1,0 +1,112 @@
+{
+  "scenario": "11_pipe_queue_undo",
+  "title": "undo restores a non-null pipe to the front of the queue and ignores null",
+  "actor": "TestClient",
+  "participants": ["PipeQueue", "Game", "Pipe", "Pa19Factory", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "restored pipe is null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createPipeQueue()",
+              "return": "empty PipeQueue",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "undo(null)",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true",
+                "peek() returns null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "restored pipe is non-null and queue is initially empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createPipeQueue()",
+              "return": "empty PipeQueue",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "restored Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe.getShape() is HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "undo(pipe)",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 1",
+                "peek() returns the restored HORIZONTAL pipe",
+                "pipeQueue.getPipeQueue().get(0) is the restored HORIZONTAL pipe"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "restored pipe is non-null and queue already contains pipes",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getPipeQueue()",
+              "return": "PipeQueue containing [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"CR\")",
+              "return": "restored Pipe with shape CROSS",
+              "checks": [
+                "pipe.getShape() is CROSS"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "undo(pipe)",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 6",
+                "peek() returns the restored CROSS pipe",
+                "the second element is the original HORIZONTAL pipe",
+                "the original five pipes keep their relative order"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

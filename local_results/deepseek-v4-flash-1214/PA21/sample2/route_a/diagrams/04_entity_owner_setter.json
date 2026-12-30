@@ -1,0 +1,58 @@
+{
+  "scenario": "04_entity_owner_setter",
+  "title": "Entity owner assignment and clearing",
+  "actor": "TestClient",
+  "participants": ["Entity", "EntityCell"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "entity currently has no owner",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Entity",
+              "call": "setowner(cellA)",
+              "return": "null",
+              "checks": [
+                "returns null as the previous owner",
+                "entity.getOwner() is cellA"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "entity is currently owned by cellA and owner is reassigned",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Entity",
+              "call": "setowner(cellB)",
+              "return": "cellA",
+              "checks": [
+                "returns cellA as the previous owner",
+                "entity.getOwner() is cellB"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "entity is currently owned by cellA and owner is cleared",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Entity",
+              "call": "setowner(null)",
+              "return": "cellA",
+              "checks": [
+                "returns cellA as the previous owner",
+                "entity.getOwner() is null"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

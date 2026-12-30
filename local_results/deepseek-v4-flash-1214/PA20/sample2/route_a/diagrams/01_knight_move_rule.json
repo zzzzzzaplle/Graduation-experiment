@@ -1,0 +1,56 @@
+{
+  "scenario": "01_knight_move_rule",
+  "title": "Knight L-shaped displacement validation",
+  "actor": "TestClient",
+  "participants": ["KnightMoveRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "KnightMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the move displacement is L-shaped with two squares along one axis and one square along the other",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move displacement is straight, diagonal, or zero-length",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move, source, or destination is null",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

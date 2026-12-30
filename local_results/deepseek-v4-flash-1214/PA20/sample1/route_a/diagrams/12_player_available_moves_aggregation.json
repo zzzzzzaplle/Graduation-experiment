@@ -1,0 +1,40 @@
+{
+  "scenario": "12_player_available_moves_aggregation",
+  "title": "JesonMor.getAvailableMoves aggregates all moves from the player's pieces without extra filtering",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the player owns at least one piece with legal moves",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getAvailableMoves(player)",
+              "return": "non-empty list of legal Move objects",
+              "checks": [
+                "every returned move source square contains a piece belonging to player",
+                "the result contains every move returned by the player's pieces"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the player owns no pieces or none of the player's pieces has a legal move",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getAvailableMoves(player)",
+              "return": "empty list",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "scenario": "17_start",
+  "title": "Game turn loop, deadlock resolution, and protection-aware win detection",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Knight", "Archer", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "start()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the current player has no available legal move at the start of a turn and both scores are tied",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "currentPlayer",
+              "checks": [
+                "result equals the current player",
+                "the game ends immediately during the protection phase",
+                "no move is executed before deadlock resolution"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the current player has no available legal move at the start of a turn and the other player has a higher score",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "player with the higher score",
+              "checks": [
+                "result equals the player with the higher score",
+                "no move is executed before deadlock resolution"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a legal move is available and a Knight leaves the central square once protection is inactive",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "winning player",
+              "checks": [
+                "result equals the player who made the winning move",
+                "numMoves equals the number of executed moves",
+                "the game loop stops immediately after the winning move"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "moves made during protection do not trigger a win and a later move after protection triggers a win condition",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "winning player",
+              "checks": [
+                "no winner is declared while numMoves is less than numMovesProtection",
+                "captures are not executed during the protection phase",
+                "result equals the player who satisfies a win condition after protection ends"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

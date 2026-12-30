@@ -117,13 +117,13 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the current board to the output stream as a fixed-size character grid.
-   * Related Features: outputStream
-   * Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box
-   * Input: state: GameState, non-null and initialized.
-   * Output: None directly; writes exactly boardHeight lines of boardWidth characters to outputStream.
-   * Pre-condition: state is initialized with boardHeight, boardWidth, entities, and destinations; outputStream is non-null and writable.
-   * Post-condition: The output contains exactly boardHeight lines, each containing exactly boardWidth board characters, with entity symbols taking precedence over destination markers. Null cells render as space. The GameState is not modified.
+   * 1. Summary: Renders the current GameState board to the output stream as a fixed-size text grid.
+   * 3. Related Features: outputStream
+   * 4. Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box
+   * 5. Input: state - the GameState to render; its boardHeight and boardWidth define the grid, and its destinations list identifies destination cells.
+   * 6. Output: void; writes exactly boardHeight lines, each containing exactly boardWidth characters followed by a newline, to outputStream.
+   * 7. Pre-condition: state is non-null and initialized; boardHeight and boardWidth are non-negative; every Player.id and Box.playerId is in 0..25; outputStream is available.
+   * 8. Post-condition: The complete board is written with entity symbols taking precedence over destination markers, except that an Empty destination is shown as '@'. Null cells are spaces. The GameState is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -1,0 +1,89 @@
+{
+  "scenario": "02_skip_pipe_queue_refill",
+  "title": "Skipping consumes the front pipe and refills the queue only up to its maximum length",
+  "actor": "Player",
+  "participants": ["Game", "PipeQueue", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "queue length already equals the maximum length 5",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5",
+                "game.getNumOfSteps() is 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "skipPipe()",
+              "checks": [
+                "numOfSteps is 1",
+                "pipeQueue.getPipeQueue().size() is 5",
+                "pipeQueue.peek() is the original second pipe with shape VERTICAL",
+                "the original front HORIZONTAL pipe is no longer contained in pipeQueue",
+                "one new unfilled random pipe is appended at the back of pipeQueue",
+                "cellStack.getStack().isEmpty() is true",
+                "all board cells remain empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "queue length exceeds the maximum length after an undo restored a pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "true",
+              "checks": [
+                "first placement succeeds with the HORIZONTAL pipe",
+                "pipeQueue.getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "true",
+              "checks": [
+                "undo restores HORIZONTAL at the front and queue size becomes 6",
+                "numOfSteps is 2",
+                "cell [1][1] is empty again"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "skipPipe()",
+              "checks": [
+                "numOfSteps is 3",
+                "pipeQueue.getPipeQueue().size() is 5 because no extra pipe is generated when size already reaches the maximum",
+                "pipeQueue.peek() is the restored HORIZONTAL pipe was consumed and the new front is VERTICAL",
+                "cell [1][1] remains empty",
+                "cellStack.getUndoCount() is 1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

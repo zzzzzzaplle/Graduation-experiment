@@ -1,0 +1,48 @@
+{
+  "scenario": "10_protection_rule",
+  "title": "FirstNMovesProtectionRule forbids captures during the protection phase",
+  "actor": "TestClient",
+  "participants": ["FirstNMovesProtectionRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "FirstNMovesProtectionRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "protection is active and destination square is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is active and destination square is occupied",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive and destination square is occupied",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

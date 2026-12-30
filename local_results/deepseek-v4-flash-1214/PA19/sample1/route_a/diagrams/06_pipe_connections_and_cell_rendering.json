@@ -1,0 +1,65 @@
+{
+  "scenario": "06_pipe_connections_and_cell_rendering",
+  "title": "Query pipe opening directions and render fillable cells as characters",
+  "actor": "TestClient",
+  "participants": ["Pipe", "PipeShape", "FillableCell", "Direction"],
+  "flow": [
+    {
+      "type": "loop",
+      "condition": "for each supported pipe shape to inspect",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Pipe",
+          "call": "getConnections()"
+        },
+        {
+          "type": "expect",
+          "return": "the list of directions in which the pipe is open",
+          "checks": [
+            "returned list is non-null",
+            "returned list has four directions for CROSS",
+            "returned list has exactly two directions for every non-CROSS shape",
+            "returned directions match the openings of the pipe's shape",
+            "pipe state is unchanged"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "FillableCell",
+      "call": "toSingleChar()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the fillable cell is empty (pipe is null)",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "'.'",
+              "checks": [
+                "fillableCell.getPipe() remains null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the fillable cell holds a pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the rendering character of the placed pipe",
+              "checks": [
+                "returned character equals pipe.toSingleChar()",
+                "returned character matches PipePatterns for the pipe shape and filled state"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

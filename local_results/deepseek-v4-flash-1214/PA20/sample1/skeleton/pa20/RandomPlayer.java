@@ -44,13 +44,13 @@ public class RandomPlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Selects and returns a move uniformly at random from the available legal moves.
-   * Related Features: None.
-   * Related Classes: Game, Move
-   * Input: game - current Game; availableMoves - list of legal moves.
-   * Output: Move - a randomly chosen element of availableMoves.
-   * Pre-condition: availableMoves is non-empty.
-   * Post-condition: Returned Move is an element of availableMoves.
+   * Summary: Selects one move uniformly at random from the supplied list of legal moves.
+   * Related Features: None
+   * Related Classes: Move
+   * Input: game: current Game (not required for the random selection); availableMoves: non-empty List<Move> of legal moves.
+   * Output: Move selected from availableMoves.
+   * Pre-condition: availableMoves is non-null and non-empty.
+   * Post-condition: No game state is modified. The returned Move is one of the elements of availableMoves, selected with equal probability.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

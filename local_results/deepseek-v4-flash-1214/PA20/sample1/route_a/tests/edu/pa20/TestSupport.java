@@ -3,13 +3,13 @@ package edu.pa20;
 import org.eclipse.emf.common.util.BasicEList;
 import org.eclipse.emf.common.util.EList;
 
-final class TestSupport
+public final class TestSupport
 {
   private TestSupport()
   {
   }
 
-  static Place place(int x, int y)
+  public static Place place(int x, int y)
   {
     Place p = Pa20Factory.eINSTANCE.createPlace();
     p.setX(x);
@@ -17,7 +17,7 @@ final class TestSupport
     return p;
   }
 
-  static Move move(int sx, int sy, int dx, int dy)
+  public static Move move(int sx, int sy, int dx, int dy)
   {
     Move m = Pa20Factory.eINSTANCE.createMove();
     m.setSource(place(sx, sy));
@@ -25,83 +25,100 @@ final class TestSupport
     return m;
   }
 
-  static boolean sameMove(Move m, int sx, int sy, int dx, int dy)
+  public static ConsolePlayer consolePlayer(String name, Color color, int score)
   {
-    if (m == null || m.getSource() == null || m.getDestination() == null)
-    {
-      return false;
-    }
-    return m.getSource().getX() == sx && m.getSource().getY() == sy
-        && m.getDestination().getX() == dx && m.getDestination().getY() == dy;
+    ConsolePlayer p = Pa20Factory.eINSTANCE.createConsolePlayer();
+    p.setName(name);
+    p.setColor(color);
+    p.setScore(score);
+    return p;
   }
 
-  static boolean hasMove(Iterable<Move> moves, int sx, int sy, int dx, int dy)
+  public static RandomPlayer randomPlayer(String name, Color color, int score)
   {
-    for (Move m : moves)
-    {
-      if (sameMove(m, sx, sy, dx, dy))
-      {
-        return true;
-      }
-    }
-    return false;
+    RandomPlayer p = Pa20Factory.eINSTANCE.createRandomPlayer();
+    p.setName(name);
+    p.setColor(color);
+    p.setScore(score);
+    return p;
   }
 
-  static boolean hasDestination(Iterable<Move> moves, int dx, int dy)
+  public static EList<Player> players(Player p1, Player p2)
   {
-    for (Move m : moves)
-    {
-      if (m != null && m.getDestination() != null
-          && m.getDestination().getX() == dx && m.getDestination().getY() == dy)
-      {
-        return true;
-      }
-    }
-    return false;
+    BasicEList<Player> list = new BasicEList<Player>();
+    list.add(p1);
+    list.add(p2);
+    return list;
   }
 
-  static Piece[][] emptyBoard(int size)
+  public static Knight knight(Player owner)
   {
-    Piece[][] board = new Piece[size][];
-    for (int x = 0; x < size; x++)
-    {
-      board[x] = new Piece[size];
-    }
-    return board;
+    Knight k = Pa20Factory.eINSTANCE.createKnight();
+    k.setPlayer(owner);
+    return k;
   }
 
-  static Configuration config(int size, int protection)
+  public static Archer archer(Player owner)
   {
-    Player p1 = Pa20Factory.eINSTANCE.createConsolePlayer();
-    p1.setName("p1");
-    p1.setColor(Color.RED);
-    Player p2 = Pa20Factory.eINSTANCE.createConsolePlayer();
-    p2.setName("p2");
-    p2.setColor(Color.BLACK);
-    return config(size, protection, p1, p2);
+    Archer a = Pa20Factory.eINSTANCE.createArcher();
+    a.setPlayer(owner);
+    return a;
   }
 
-  static Configuration config(int size, int protection, Player p1, Player p2)
+  public static JesonMor newGame(int size, Player p1, Player p2, int protection)
   {
-    Configuration cfg = Pa20Factory.eINSTANCE.createConfiguration();
-    EList<Player> players = new BasicEList<>();
-    players.add(p1);
-    players.add(p2);
-    cfg.InitConfiguration(size, players, protection);
-    return cfg;
+    Configuration c = Pa20Factory.eINSTANCE.createConfiguration();
+    c.InitConfiguration(size, players(p1, p2), protection);
+    return gameFrom(c, p1);
   }
 
-  static JesonMor game(Configuration cfg, Piece[][] board, Player currentPlayer)
+  public static JesonMor gameFrom(Configuration c, Player current)
   {
     JesonMor g = Pa20Factory.eINSTANCE.createJesonMor();
-    g.setConfiguration(cfg);
+    g.setConfiguration(c);
+    int size = c.getSize();
+    Piece[][] board = new Piece[size][size];
+    Piece[][] init = c.getInitialBoard();
+    if (init != null)
+    {
+      for (int x = 0; x < size; x++)
+      {
+        for (int y = 0; y < size; y++)
+        {
+          board[x][y] = init[x][y];
+        }
+      }
+    }
     g.setBoard(board);
-    g.setCurrentPlayer(currentPlayer);
+    g.setCurrentPlayer(current);
+    g.setNumMoves(0);
     return g;
   }
 
-  static Piece piece(int x, int y, Piece[][] board)
+  public static void put(JesonMor g, int x, int y, Piece p)
   {
-    return board[x][y];
+    g.getBoard()[x][y] = p;
+  }
+
+  public static boolean containsMove(EList<Move> list, Move m)
+  {
+    for (Move candidate : list)
+    {
+      if (candidate.equal(m))
+      {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public static BasicEList<Move> moveList(Move... moves)
+  {
+    BasicEList<Move> list = new BasicEList<Move>();
+    for (Move m : moves)
+    {
+      list.add(m);
+    }
+    return list;
   }
 }

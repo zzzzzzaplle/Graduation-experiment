@@ -1,0 +1,53 @@
+{
+  "scenario": "03_archer_available_moves",
+  "title": "Archer legal move generation with clear paths and single-screen captures",
+  "actor": "TestClient",
+  "participants": ["Archer", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Archer",
+      "call": "getAvailableMoves(game, source)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source contains this archer and legal orthogonal destinations exist",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "non-empty EList<Move>",
+              "checks": [
+                "every returned move has source equal to the given source",
+                "every returned move is orthogonal from source with positive distance",
+                "every returned move either targets an empty square with a clear path or targets an occupied square with exactly one intervening screen",
+                "no returned destination holds a friendly piece"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source does not contain this archer or source is outside the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty EList<Move>",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        },
+        {
+          "condition": "archer is enclosed by adjacent pieces so no legal orthogonal move or capture exists",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty EList<Move>",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

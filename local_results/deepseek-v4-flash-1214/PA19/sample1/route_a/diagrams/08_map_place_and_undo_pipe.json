@@ -1,0 +1,82 @@
+{
+  "scenario": "08_map_place_and_undo_pipe",
+  "title": "Place a pipe on the map and clear it by coordinate, including invalid targets",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "Coordinate", "FillableCell"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "tryPlacePipe(1, 1, pipe)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "row and column are inside the playable area and the target cell is a fillable cell that is currently empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map.getCell()[1][1] is a FillableCell whose getPipe() equals pipe",
+                "no other cell is changed"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "undo(coord(1, 1))"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "map.getCell()[1][1].getPipe() == null",
+                "no other cell is changed",
+                "the removed pipe is no longer on the board"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "row or column is outside the playable range",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "no exception is thrown",
+                "the map cell array is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target cell is a wall or termination cell, or the target fillable cell already holds a pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "the target cell keeps its previous content",
+                "no other cell is changed"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "undo(coord(1, 1))"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "the map remains unchanged",
+                "no exception is thrown"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

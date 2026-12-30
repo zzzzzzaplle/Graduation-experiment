@@ -1,0 +1,96 @@
+{
+  "scenario": "13_terminal_sokoban_game_run",
+  "title": "TerminalSokobanGame run loop renders initial board, processes scripted actions, prints feedback, and stops on exit or win",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "scripted input performs a valid plain move followed by exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output starts with the initial rendered board",
+                "output contains the rendered board after the player moved",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "isExitSpecified is true",
+                "shouldStop() is true",
+                "player position reflects the applied move"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input performs an invalid command followed by exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains the initial rendered board",
+                "output contains StringResources.INVALID_INPUT_MESSAGE",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "entity positions are unchanged by the invalid action",
+                "isExitSpecified is true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input performs a box push that places all boxes on destinations before any exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains StringResources.WIN_MESSAGE",
+                "state.isWin() is true",
+                "shouldStop() is true",
+                "no further input actions are processed after the winning action"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input performs undo when undoQuota is 0 followed by exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains undo quota run-out feedback message",
+                "undoQuota remains 0",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "entity positions are unchanged by the failed undo"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "scripted input performs a box push and then undo with unlimited quota followed by exit",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "checks": [
+                "output contains an initial board, a board after the push, and a board after undo",
+                "output contains StringResources.GAME_EXIT_MESSAGE",
+                "Box and Player are restored to their pre-push positions",
+                "undoQuota remains -1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

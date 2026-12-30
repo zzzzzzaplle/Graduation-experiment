@@ -144,13 +144,13 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Add a MoveResult to the top of the move stack.
-   * Related Features: moves.
-   * Related Classes: MoveResult.
-   * Input: move: a non-null MoveResult. GameController supplies only Alive results.
+   * Summary: Adds an Alive MoveResult to the top of the MoveStack.
+   * Related Features: moves
+   * Related Classes: MoveResult, Alive
+   * Input: move: MoveResult, non-null, and must be an Alive result. Dead and Invalid results are not valid inputs and shall not be pushed.
    * Output: None.
-   * Pre-condition: The MoveStack is initialized and move is non-null.
-   * Post-condition: moves size increases by one; move is the new top element; popCount is unchanged.
+   * Pre-condition: move is non-null and is an Alive result.
+   * Post-condition: The stack size increases by one and move becomes the top element; popCount is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -168,13 +168,13 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Remove and return the most recently pushed MoveResult and record an undo pop.
-   * Related Features: moves, popCount.
-   * Related Classes: MoveResult.
+   * Summary: Removes and returns the most recently pushed MoveResult and counts the undo operation.
+   * Related Features: moves, popCount
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: The removed top MoveResult, non-null.
-   * Pre-condition: The MoveStack is not empty.
-   * Post-condition: Stack size decreases by one; popCount equals its previous value plus one; the removed MoveResult is returned and is no longer in the stack.
+   * Output: The removed MoveResult.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: The stack size decreases by one; popCount increases by one; the returned value was the previous top element.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -192,13 +192,13 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return the most recently pushed MoveResult without removing it.
-   * Related Features: moves.
-   * Related Classes: MoveResult.
+   * Summary: Returns the most recently pushed MoveResult without removing it.
+   * Related Features: moves
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: The top MoveResult, non-null.
-   * Pre-condition: The MoveStack is not empty.
-   * Post-condition: The returned value is the current top element; stack size and popCount are unchanged.
+   * Output: The MoveResult at the top of the stack.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: The stack contents and popCount are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -216,13 +216,13 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Report whether the move stack contains no moves.
-   * Related Features: moves.
-   * Related Classes: None.
+   * Summary: Tests whether the MoveStack contains no moves.
+   * Related Features: moves
+   * Related Classes: MoveResult
    * Input: None.
-   * Output: boolean: true if the stack is empty, otherwise false.
-   * Pre-condition: The MoveStack is initialized.
-   * Post-condition: The stack contents and popCount are unchanged.
+   * Output: boolean: true if the stack contains no MoveResult, false otherwise.
+   * Pre-condition: moves is initialized.
+   * Post-condition: The MoveStack is unchanged.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

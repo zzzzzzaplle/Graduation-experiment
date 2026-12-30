@@ -1,0 +1,81 @@
+{
+  "scenario": "10_game_board_gem_count_and_state_view",
+  "title": "Gem counting and GameBoardView creation through GameState",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "GameState", "GameBoardView"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "board contains Gems",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getNumGems()",
+              "return": "2",
+              "checks": [
+                "returned count equals the two Gem entities on the board",
+                "board remains unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getNumGems()",
+              "return": "2",
+              "checks": [
+                "returned value equals gameBoard.getNumGems()"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getGameBoardView()",
+              "return": "GameBoardView",
+              "checks": [
+                "returned view is non-null",
+                "returned view refers to the same GameBoard instance"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "board contains no Gems",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getNumGems()",
+              "return": "0",
+              "checks": [
+                "returned count is 0",
+                "board remains unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getNumGems()",
+              "return": "0",
+              "checks": [
+                "returned value equals gameBoard.getNumGems()"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getGameBoardView()",
+              "return": "GameBoardView",
+              "checks": [
+                "returned view is non-null",
+                "returned view refers to the same GameBoard instance"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

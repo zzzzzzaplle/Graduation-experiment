@@ -1,0 +1,76 @@
+{
+  "scenario": "12_pipe_queue_generate_new_pipe",
+  "title": "generateNewPipe creates an unfilled random pipe without modifying the queue",
+  "actor": "TestClient",
+  "participants": ["PipeQueue", "Pipe", "Game", "Pa19Factory", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "queue already contains pipes",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getPipeQueue()",
+              "return": "PipeQueue containing [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "generateNewPipe()",
+              "return": "newly created Pipe",
+              "checks": [
+                "returned pipe is non-null",
+                "returned pipe filled state is false",
+                "returned pipe shape is a non-null valid PipeShape",
+                "pipeQueue.getPipeQueue().size() remains 5",
+                "pipeQueue contents and order are unchanged with HORIZONTAL first and VERTICAL second",
+                "returned pipe is not contained in pipeQueue"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "queue is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createPipeQueue()",
+              "return": "empty PipeQueue",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "generateNewPipe()",
+              "return": "newly created Pipe",
+              "checks": [
+                "returned pipe is non-null",
+                "returned pipe filled state is false",
+                "returned pipe shape is a non-null valid PipeShape",
+                "pipeQueue.getPipeQueue().isEmpty() is true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

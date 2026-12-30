@@ -104,17 +104,14 @@ public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container impl
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that no capture occurs while the protection phase is active.
-   * Algorithm:
-   *   1. If game.numMoves >= numProtectedMoves, protection is inactive: return true.
-   *   2. Else (protection active): let destPiece = game.getPiece(move.destination).
-   *   3. Return (destPiece == null) — i.e., capture is disallowed during protection.
+   * Summary: Enforces the protection phase by rejecting moves to occupied destination squares while fewer than numProtectedMoves moves have been played, thereby disallowing captures during protection.
+   * Algorithm: If game.numMoves >= numProtectedMoves, protection is inactive, so return true. Otherwise protection is active because game.numMoves < numProtectedMoves; return true exactly when game.getPiece(move.destination) is null, i.e. the destination square is vacant. Any move to an occupied destination during protection is rejected; this includes captures and friendly-occupied destinations, the latter already being illegal under other global rules.
    * Related Features: numProtectedMoves
-   * Related Classes: Game, Move, Piece, Place
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if the move is allowed under protection rules, false if it is a capture during protection.
-   * Pre-condition: game and move are non-null; numProtectedMoves >= 0.
-   * Post-condition: Returns false iff protection is active (numMoves < numProtectedMoves) and destination holds a piece.
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game: Game, non-null; move: Move with non-null destination.
+   * Output: boolean: true if protection is inactive or the destination is vacant during active protection; false if protection is active and the destination is occupied.
+   * Pre-condition: numProtectedMoves >= 0; game and move are non-null.
+   * Post-condition: Returns false iff protection is active and the destination square is occupied; returns true otherwise. No game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -126,8 +123,7 @@ public class FirstNMovesProtectionRule extends MinimalEObjectImpl.Container impl
       return true;
     }
 
-    final Piece destPiece = game.getPiece(move.getDestination());
-    return destPiece == null;
+    return game.getPiece(move.getDestination()) == null;
   }
 
   /**

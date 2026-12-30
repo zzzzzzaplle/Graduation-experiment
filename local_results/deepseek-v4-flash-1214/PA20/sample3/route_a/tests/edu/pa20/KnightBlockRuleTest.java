@@ -1,52 +1,40 @@
 package edu.pa20;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class KnightBlockRuleTest {
+class KnightBlockRuleTest {
 
     @Test
-    void unblockedKnightMoveIsValid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(7, 0, p1, p2);
-        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        TestFixtures.put(game.getBoard(), knight, 3, 3);
-        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+    void test09_knight_block_rule_01_blocked_leg() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        JesonMor game = TestSupport.newGame(5, 0, p1, p2);
+        TestSupport.put(game, 2, 1, TestSupport.archer(p2));
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
-        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 2, 5)));
+        assertFalse(rule.validate(game, TestSupport.move(1, 1, 3, 2)), "returned boolean is false");
     }
 
     @Test
-    void blockingSquareOnHorizontalTwoAxisIsDetected() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(7, 0, p1, p2);
-        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        Archer blocker = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
-        TestFixtures.put(game.getBoard(), knight, 3, 3);
-        TestFixtures.put(game.getBoard(), blocker, 4, 3);
-        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+    void test09_knight_block_rule_02_unblocked_leg() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        JesonMor game = TestSupport.newGame(5, 0, p1, p2);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
-        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 5, 2)));
+        assertTrue(rule.validate(game, TestSupport.move(1, 1, 3, 2)), "returned boolean is true");
     }
 
     @Test
-    void blockingSquareOnVerticalTwoAxisIsDetected() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(7, 0, p1, p2);
-        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        Archer blocker = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
-        TestFixtures.put(game.getBoard(), knight, 3, 3);
-        TestFixtures.put(game.getBoard(), blocker, 3, 4);
-        KnightBlockRule rule = TestFixtures.F.createKnightBlockRule();
+    void test09_knight_block_rule_03_non_l_move() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        JesonMor game = TestSupport.newGame(5, 0, p1, p2);
+        KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 2, 5)));
-        assertFalse(rule.validate(game, TestFixtures.move(3, 3, 4, 5)));
-        assertTrue(rule.validate(game, TestFixtures.move(3, 3, 5, 4)));
+        assertFalse(rule.validate(game, TestSupport.move(1, 1, 1, 2)), "returned boolean is false");
     }
 }

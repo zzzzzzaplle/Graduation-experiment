@@ -1,0 +1,98 @@
+{
+  "scenario": "06_process_action_undo",
+  "title": "Processing Undo actions across undo quota and history states",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "Undo", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The action is Undo and undoQuota is 0",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "all board entities remain in their original positions",
+                "history size is unchanged",
+                "undoQuota remains 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is Undo, undoQuota is finite and positive, and history contains a checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "board entities are restored to the state before the checkpointed push",
+                "history size decreased by one",
+                "undoQuota is one less than before the undo"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is Undo, undoQuota is -1 (unlimited), and history contains a checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "board entities are restored to the state before the checkpointed push",
+                "history size decreased by one",
+                "undoQuota remains -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is Undo, undoQuota is positive, and only uncheckpointed moves are present",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "board entities are restored to the positions before the uncheckpointed moves",
+                "history is unchanged",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The action is Undo, undoQuota is positive, and there are no recorded moves or checkpoints",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(undoAction)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "all board entities remain in their original positions",
+                "history remains empty",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

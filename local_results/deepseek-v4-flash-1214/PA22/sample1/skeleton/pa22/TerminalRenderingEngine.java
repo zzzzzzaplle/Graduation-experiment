@@ -117,13 +117,23 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Writes the current board to the output stream as a plain grid of exactly boardHeight lines and boardWidth characters per line.
-   * Related Features: outputStream
-   * Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
-   * Input: state: GameState, non-null, with initialized boardWidth/boardHeight and entities.
-   * Output: None (void); writes exactly boardHeight lines of boardWidth characters plus line terminators to outputStream, with no header, footer, or column separators.
-   * Pre-condition: state is non-null; boardWidth >= 0 and boardHeight >= 0; outputStream is initialized and writable; Player/Box IDs are in [0,25].
-   * Post-condition: The output stream contains the board rendering using '#', '.', '@', uppercase player letters, lowercase box letters, and ' ' for null positions. A Box on a destination renders as its lowercase box letter; an Empty destination renders as '@'. The GameState is unchanged.
+   * Summary:
+   * Renders the current game board to outputStream as exactly boardHeight lines of boardWidth
+   * characters, with no separators, headers, or footers.
+   * Related Features:
+   * outputStream
+   * Related Classes:
+   * GameState, Position, Entity, Wall, Player, Box, Empty
+   * Input:
+   * state: GameState containing initialized boardWidth, boardHeight, entities, and destinations.
+   * Output:
+   * None; characters are written to outputStream.
+   * Pre-condition:
+   * state and outputStream are non-null; board dimensions are non-negative.
+   * Post-condition:
+   * This operation appends exactly boardHeight rendered rows to outputStream, each of exactly
+   * boardWidth characters, with no extra header, footer, separator, or blank line;
+   * state is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

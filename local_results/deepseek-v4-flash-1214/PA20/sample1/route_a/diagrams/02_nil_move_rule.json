@@ -1,0 +1,37 @@
+{
+  "scenario": "02_nil_move_rule",
+  "title": "NilMoveRule rejects moves whose source equals destination",
+  "actor": "TestClient",
+  "participants": ["NilMoveRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move.source and move.destination are different squares",
+          "flow": [
+            {
+              "type": "step",
+              "target": "NilMoveRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for a non-null move between distinct squares"]
+            }
+          ]
+        },
+        {
+          "condition": "move.source and move.destination have the same x and y coordinates",
+          "flow": [
+            {
+              "type": "step",
+              "target": "NilMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false when source equals destination"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

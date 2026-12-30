@@ -76,7 +76,7 @@ public class Pa19Helper extends MinimalEObjectImpl.Container implements EObject
     
      
             DelayBar delayBar = Pa19Factory.eINSTANCE.createDelayBar();
-            delayBar.eSet(Pa19Package.Literals.DELAY_BAR__INITIAL_VALUE, delay);
+            delayBar.setInitialValue(delay);
             delayBar.setCurrentValue(delay);
             game.setDelayBar(delayBar);
     

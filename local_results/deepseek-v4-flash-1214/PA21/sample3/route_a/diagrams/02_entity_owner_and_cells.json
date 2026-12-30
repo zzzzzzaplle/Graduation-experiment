@@ -1,0 +1,71 @@
+{
+  "scenario": "02_entity_owner_and_cells",
+  "title": "Entity ownership and EntityCell/StopCell entity replacement rules",
+  "actor": "TestClient",
+  "participants": ["Entity", "EntityCell", "StopCell", "Gem", "Mine", "Player"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Entity",
+      "call": "setowner(entityCellA)",
+      "return": "null, the previous owner",
+      "checks": ["getOwner() equals entityCellA"]
+    },
+    {
+      "type": "step",
+      "target": "Entity",
+      "call": "setowner(entityCellB)",
+      "return": "entityCellA, the previous owner",
+      "checks": ["getOwner() equals entityCellB"]
+    },
+    {
+      "type": "step",
+      "target": "EntityCell",
+      "call": "setentity(gemEntity)",
+      "return": "null, the previously stored entity",
+      "checks": ["getEntity() equals gemEntity", "gemEntity.getOwner() equals this EntityCell"]
+    },
+    {
+      "type": "step",
+      "target": "EntityCell",
+      "call": "setentity(playerEntity)",
+      "return": "gemEntity, the previously stored entity",
+      "checks": ["getEntity() equals playerEntity", "playerEntity.getOwner() equals this EntityCell", "gemEntity.getOwner() is null"]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "StopCell.setentity receives a Player entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(playerEntity)"
+            },
+            {
+              "type": "expect",
+              "return": "null, the previously stored entity",
+              "checks": ["getEntity() equals playerEntity", "playerEntity.getOwner() equals this StopCell"]
+            }
+          ]
+        },
+        {
+          "condition": "StopCell.setentity receives a non-Player entity such as a Mine",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(mineEntity)"
+            },
+            {
+              "type": "expect",
+              "return": "IllegalArgumentException is thrown",
+              "checks": ["StopCell.getEntity() remains null", "mineEntity.getOwner() remains null"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "scenario": "07_gamestate_move",
+  "title": "GameState.move moves a Player or Box into an Empty position and records the transition",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player", "Box", "Empty"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "from position contains Player 0 and to position contains Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(from, to)",
+              "checks": [
+                "entity at to position is the same Player with id 0",
+                "entity at from position is an Empty",
+                "currentTransition records a move from from to to",
+                "destinations and undoQuota are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "from position contains a Box owned by player 0 and to position contains Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(from, to)",
+              "checks": [
+                "entity at to position is the same Box with playerId 0",
+                "entity at from position is an Empty",
+                "currentTransition records a move from from to to",
+                "destinations and undoQuota are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

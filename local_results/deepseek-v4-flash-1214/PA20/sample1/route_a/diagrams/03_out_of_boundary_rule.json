@@ -1,0 +1,49 @@
+{
+  "scenario": "03_out_of_boundary_rule",
+  "title": "OutOfBoundaryRule requires both source and destination inside the board",
+  "actor": "TestClient",
+  "participants": ["OutOfBoundaryRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "both source and destination coordinates lie in [0, size-1]",
+          "flow": [
+            {
+              "type": "step",
+              "target": "OutOfBoundaryRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true when both places are inside the board"]
+            }
+          ]
+        },
+        {
+          "condition": "destination has a negative coordinate or a coordinate greater than or equal to size",
+          "flow": [
+            {
+              "type": "step",
+              "target": "OutOfBoundaryRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false when the destination is outside the board"]
+            }
+          ]
+        },
+        {
+          "condition": "source has a negative coordinate or a coordinate greater than or equal to size",
+          "flow": [
+            {
+              "type": "step",
+              "target": "OutOfBoundaryRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false when the source is outside the board"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

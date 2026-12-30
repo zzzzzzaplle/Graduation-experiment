@@ -1,0 +1,78 @@
+{
+  "scenario": "11_archer_move_rule",
+  "title": "ArcherMoveRule validates orthogonal movement, clear path and single screen",
+  "actor": "TestClient",
+  "participants": ["ArcherMoveRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "ArcherMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "orthogonal positive-distance move to an empty destination with a completely clear path",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "orthogonal positive-distance move to an occupied destination with exactly one intervening piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "orthogonal move to an empty destination with an intervening piece blocking the path",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "orthogonal move to an occupied destination with zero or more than one intervening pieces",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "move is diagonal",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "move source and destination are the same square",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

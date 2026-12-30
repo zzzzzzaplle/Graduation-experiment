@@ -118,14 +118,14 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Performs one inertial slide of the Player in the requested Direction and returns an Invalid, Alive, or Dead MoveResult while applying board changes only for a valid Alive slide.
-   * Algorithm: Obtain the Player's current Position from its owning EntityCell. Map Direction to a PositionOffset: UP=(-1,0), DOWN=(+1,0), LEFT=(0,-1), RIGHT=(0,+1). Compute the next Position with Position.offsetByOrNull. If the first step is outside the board or the target is not an EntityCell (such as a Wall, for which GameBoard.getEntityCell returns null), return Invalid with newPosition equal to the original position and leave the board unchanged. Otherwise scan step by step, querying EntityCell values and remembering potential Gem and ExtraLife positions in encounter order without modifying the board. Stop with Dead if a Mine is encountered; return Dead with origPosition and newPosition equal to the original position and minePosition equal to the Mine's position, discarding all remembered collectibles and leaving the board unchanged. Stop cleanly when the next step is outside the board or is not an EntityCell (such as a Wall), or immediately after entering an empty StopCell. A clean stop after at least one step produces Alive with origPosition, final newPosition, and the collected Gem/ExtraLife positions. Only for Alive, remove the Player from the old cell, remove all recorded Gems and ExtraLives from their cells, and place the Player on the final cell (using StopCell-compatible placement when applicable).
-   * Related Features: gameBoard, gameBoard.player, gameBoard.numRows, gameBoard.numCols.
-   * Related Classes: Direction, Position, PositionOffset, GameBoard, Player, Entity, Cell, EntityCell, StopCell, Wall, Mine, Gem, ExtraLife, MoveResult, Valid, Invalid, Alive, Dead.
-   * Input: direction: Direction enum value, non-null, one of UP, DOWN, LEFT, RIGHT.
-   * Output: MoveResult: Invalid if no first step is possible; Dead with the Mine position if a Mine is hit; Alive with origPosition, final newPosition, collectedGems, and collectedExtraLives otherwise. Lists are in encounter order.
-   * Pre-condition: gameBoard is initialized with exactly one Player located on an EntityCell, valid board dimensions, and a valid cell arrangement; direction is non-null.
-   * Post-condition: For Invalid or Dead, the board is unchanged and the result records the original position. For Alive, the Player is at the final position, all recorded Gems and ExtraLives have been removed from the board, and only those items are recorded in the Alive result. The operation itself does not modify GameState counters, lives, or MoveStack.
+   * Summary: Performs one inertial slide in a Direction and returns Invalid, Alive, or Dead according to the collision and stopping rules.
+   * Algorithm: Let orig = gameBoard.player.owner.position. Map Direction to a PositionOffset using dRow and dCol: UP=(-1,0), DOWN=(1,0), LEFT=(0,-1), RIGHT=(0,1). Set cur = orig, steps = 0, gems = [], extras = []. Repeatedly compute next = cur.offsetByOrNull2(offset, numRows, numCols). (1) If next is null, stop: if steps == 0 return Invalid with newPosition = orig; otherwise final = cur and finish as Alive. (2) Obtain cell = gameBoard.getCell2(next). If cell is not an EntityCell (for example a Wall), stop similarly: Invalid if steps == 0, otherwise Alive at cur. (3) If the EntityCell contains a Mine, return Dead with newPosition = orig, origPosition = orig, and minePosition = next; discard all candidate collections and do not modify the board. (4) If it contains a Gem, append next to gems; if it contains an ExtraLife, append next to extras; these are only candidates until the outcome is known. (5) Move cur to next and increment steps. If next is a StopCell, stop immediately as Alive on next. Continue until a stop, Mine, Wall, or boundary occurs. For a resulting Alive move, atomically remove the player from its original EntityCell, remove every candidate Gem/ExtraLife from its recorded EntityCell, and place the same Player entity in final; if final is a StopCell, use StopCell.setPlayer so that its Player-only rule is respected. Return Alive with origPosition = orig, newPosition = final, collectedGems = gems, and collectedExtraLives = extras, preserving encounter order.
+   * Related Features: gameBoard
+   * Related Classes: GameBoard, Player, Direction, Position, PositionOffset, Cell, EntityCell, Wall, StopCell, Mine, Gem, ExtraLife, Entity, MoveResult, Valid, Invalid, Dead, Alive
+   * Input: direction: non-null Direction enum value UP, DOWN, LEFT, or RIGHT.
+   * Output: A MoveResult subtype. Invalid.newPosition = original position. Dead.newPosition = original position, Dead.origPosition = original position, Dead.minePosition = hit Mine position. Alive.origPosition = original position, Alive.newPosition = final stopping position, and its collected lists contain positions in traversal order.
+   * Pre-condition: gameBoard is initialized with positive dimensions, exactly one Player exists and is owned by an EntityCell, and direction is non-null.
+   * Post-condition: Exactly one MoveResult subtype is returned. Invalid and Dead leave the board completely unchanged. Alive changes the board only by moving the Player to newPosition and removing all collected Gems and ExtraLives; Alive records all and only those removed items. An Invalid move has zero traversed cells; an Alive move has at least one; a Mine stops the slide immediately.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -134,7 +134,8 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
   {
     GameBoard board = getGameBoard();
     Player player = board.getPlayer();
-    Position origPosition = player.getOwner().getPosition();
+    EntityCell origCell = player.getOwner();
+    Position orig = origCell.getPosition();
 
     PositionOffset offset = Pa21Factory.eINSTANCE.createPositionOffset();
     switch (direction)
@@ -159,94 +160,90 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
         break;
     }
 
-    EList<Position> collectedGems = new BasicEList<Position>();
-    EList<Position> collectedExtraLives = new BasicEList<Position>();
-
-    Position currentPosition = origPosition;
-    Position finalPosition = origPosition;
-    boolean moved = false;
+    Position cur = orig;
+    int steps = 0;
+    EList<Position> gems = new BasicEList<Position>();
+    EList<Position> extras = new BasicEList<Position>();
+    Position finalPosition = null;
 
     while (true)
     {
-      Position nextPosition = currentPosition.offsetByOrNull2(offset, board.getNumRows(), board.getNumCols());
-      if (nextPosition == null)
+      Position next = cur.offsetByOrNull2(offset, board.getNumRows(), board.getNumCols());
+      if (next == null)
       {
-        if (!moved)
+        if (steps == 0)
         {
           Invalid invalid = Pa21Factory.eINSTANCE.createInvalid();
-          invalid.setNewPosition(origPosition);
+          invalid.setNewPosition(orig);
           return invalid;
         }
+        finalPosition = cur;
         break;
       }
 
-      EntityCell nextCell = board.getEntityCell1(nextPosition);
-      if (nextCell == null)
+      Cell cell = board.getCell2(next);
+      if (!(cell instanceof EntityCell))
       {
-        if (!moved)
+        if (steps == 0)
         {
           Invalid invalid = Pa21Factory.eINSTANCE.createInvalid();
-          invalid.setNewPosition(origPosition);
+          invalid.setNewPosition(orig);
           return invalid;
         }
+        finalPosition = cur;
         break;
       }
 
-      Entity entity = nextCell.getEntity();
+      EntityCell entityCell = (EntityCell) cell;
+      Entity entity = entityCell.getEntity();
+
       if (entity instanceof Mine)
       {
         Dead dead = Pa21Factory.eINSTANCE.createDead();
-        dead.setOrigPosition(origPosition);
-        dead.setNewPosition(origPosition);
-        dead.setMinePosition(nextCell.getPosition());
+        dead.setNewPosition(orig);
+        dead.setOrigPosition(orig);
+        dead.setMinePosition(next);
         return dead;
       }
 
-      moved = true;
-      finalPosition = nextCell.getPosition();
-
       if (entity instanceof Gem)
       {
-        collectedGems.add(nextCell.getPosition());
+        gems.add(next);
       }
-      else if (entity instanceof ExtraLife)
+      if (entity instanceof ExtraLife)
       {
-        collectedExtraLives.add(nextCell.getPosition());
+        extras.add(next);
       }
 
-      if (nextCell instanceof StopCell && entity == null)
+      cur = next;
+      steps++;
+
+      if (cell instanceof StopCell)
       {
+        finalPosition = cur;
         break;
       }
-
-      currentPosition = nextPosition;
     }
 
-    Alive alive = Pa21Factory.eINSTANCE.createAlive();
-    alive.setOrigPosition(origPosition);
-    alive.setNewPosition(finalPosition);
-    alive.getCollectedGems().addAll(collectedGems);
-    alive.getCollectedExtraLives().addAll(collectedExtraLives);
+    if (origCell instanceof StopCell)
+    {
+      ((StopCell) origCell).setPlayer(null);
+    }
+    else
+    {
+      origCell.setEntity(null);
+    }
 
-    EntityCell oldCell = player.getOwner();
-    oldCell.setEntity(null);
-
-    for (Position gemPosition : collectedGems)
+    for (Position gemPosition : gems)
     {
       EntityCell gemCell = board.getEntityCell1(gemPosition);
-      if (gemCell != null)
-      {
-        gemCell.setEntity(null);
-      }
+      gemCell.setEntity(null);
     }
 
-    for (Position extraLifePosition : collectedExtraLives)
+    for (Position extraPosition : extras)
     {
-      EntityCell extraLifeCell = board.getEntityCell1(extraLifePosition);
-      if (extraLifeCell != null)
-      {
-        extraLifeCell.setEntity(null);
-      }
+      EntityCell extraCell = board.getEntityCell1(extraPosition);
+      extraCell.setEntity(null);
     }
 
     EntityCell finalCell = board.getEntityCell1(finalPosition);
@@ -259,6 +256,11 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
       finalCell.setEntity(player);
     }
 
+    Alive alive = Pa21Factory.eINSTANCE.createAlive();
+    alive.setOrigPosition(orig);
+    alive.setNewPosition(finalPosition);
+    alive.getCollectedGems().addAll(gems);
+    alive.getCollectedExtraLives().addAll(extras);
     return alive;
   }
 
@@ -266,53 +268,51 @@ public class GameBoardController extends MinimalEObjectImpl.Container implements
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Restores the GameBoard to the state immediately before a specified Alive move.
-   * Algorithm: Require prevMove to be an Alive result. Remove the Player from its current cell, which may itself be one of the recorded collectible positions. For each recorded collectedGem position, place a new Gem on the corresponding EntityCell; for each recorded collectedExtraLife position, place a new ExtraLife there. Finally place the same Player at prevMove.origPosition, using StopCell-compatible placement if that cell is a StopCell.
-   * Related Features: gameBoard, gameBoard.player.
-   * Related Classes: GameBoard, Player, Entity, MoveResult, Valid, Alive, Position, EntityCell, StopCell, Gem, ExtraLife.
-   * Input: prevMove: MoveResult that must be an Alive result previously produced by makeMove.
+   * Summary: Restores the board to the state immediately before a previously applied Alive move.
+   * Algorithm: Cast prevMove to Alive. Let current = prevMove.newPosition and orig = prevMove.origPosition. Remove the Player from the EntityCell at current, respecting the StopCell rule if current is a StopCell. For every position in prevMove.collectedGems, create/restore a Gem in that EntityCell; for every position in prevMove.collectedExtraLives, create/restore an ExtraLife in that EntityCell. Finally place the same Player entity into the EntityCell at orig; if orig is a StopCell, use StopCell.setPlayer so that its Player-only rule is respected.
+   * Related Features: gameBoard
+   * Related Classes: Alive, Valid, MoveResult, GameBoard, Player, Entity, Position, Gem, ExtraLife, EntityCell, StopCell
+   * Input: prevMove: MoveResult that is an Alive result representing the latest board-changing move.
    * Output: None.
-   * Pre-condition: prevMove is an Alive instance; the board currently reflects the state after that Alive move, with the Player at prevMove.newPosition; all recorded Gems and ExtraLives have already been removed, and every recorded collectible position is empty except that prevMove.newPosition may itself be one of those recorded positions and is occupied by the Player.
-   * Post-condition: The Player is back at prevMove.origPosition; Gems and ExtraLives are restored at every recorded position; the board otherwise matches the pre-move state. GameState counters, lives, and MoveStack are not modified by this operation.
+   * Pre-condition: prevMove is an Alive instance and the current board state reflects that move; the Player is at prevMove.newPosition.
+   * Post-condition: The Player is back at prevMove.origPosition; the previous position is vacated; all Gems and ExtraLives recorded by prevMove are present again at their recorded positions; no other board cells are changed. This operation does not alter lives, move counters, death counters, or MoveStack.popCount.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void undoMove(final MoveResult prevMove)
   {
-    if (!(prevMove instanceof Alive))
-    {
-      return;
-    }
-
-    Alive alive = (Alive) prevMove;
     GameBoard board = getGameBoard();
+    Alive alive = (Alive) prevMove;
+    Position current = alive.getNewPosition();
+    Position orig = alive.getOrigPosition();
     Player player = board.getPlayer();
 
-    EntityCell currentCell = player.getOwner();
-    currentCell.setEntity(null);
+    EntityCell currentCell = board.getEntityCell1(current);
+    if (currentCell instanceof StopCell)
+    {
+      ((StopCell) currentCell).setPlayer(null);
+    }
+    else
+    {
+      currentCell.setEntity(null);
+    }
 
     for (Position gemPosition : alive.getCollectedGems())
     {
       EntityCell gemCell = board.getEntityCell1(gemPosition);
-      if (gemCell != null)
-      {
-        Gem gem = Pa21Factory.eINSTANCE.createGem();
-        gemCell.setEntity(gem);
-      }
+      Gem gem = Pa21Factory.eINSTANCE.createGem();
+      gemCell.setEntity(gem);
     }
 
-    for (Position extraLifePosition : alive.getCollectedExtraLives())
+    for (Position extraPosition : alive.getCollectedExtraLives())
     {
-      EntityCell extraLifeCell = board.getEntityCell1(extraLifePosition);
-      if (extraLifeCell != null)
-      {
-        ExtraLife extraLife = Pa21Factory.eINSTANCE.createExtraLife();
-        extraLifeCell.setEntity(extraLife);
-      }
+      EntityCell extraCell = board.getEntityCell1(extraPosition);
+      ExtraLife extraLife = Pa21Factory.eINSTANCE.createExtraLife();
+      extraCell.setEntity(extraLife);
     }
 
-    EntityCell origCell = board.getEntityCell1(alive.getOrigPosition());
+    EntityCell origCell = board.getEntityCell1(orig);
     if (origCell instanceof StopCell)
     {
       ((StopCell) origCell).setPlayer(player);

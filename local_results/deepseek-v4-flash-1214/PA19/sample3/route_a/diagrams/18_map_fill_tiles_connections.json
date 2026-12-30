@@ -1,0 +1,200 @@
+{
+  "scenario": "18_map_fill_tiles_connections",
+  "title": "Water flows only through pipes whose openings mutually connect",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "FillableCell", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "both horizontal pipes connect source to sink chain",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+              "checks": [
+                "map.getSourceCell().getPointingTo() is RIGHT"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "first Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "second Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe1)",
+              "return": "true",
+              "checks": [
+                "first pipe is placed at [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 3, pipe2)",
+              "return": "true",
+              "checks": [
+                "second pipe is placed at [1][3]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(2)",
+              "checks": [
+                "pipe1 filled state is true",
+                "pipe2 filled state is true",
+                "map.getFilledTiles() contains coordinates [1][2] and [1][3]"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "first pipe connects to source but second pipe is misoriented",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+              "checks": [
+                "map.getSourceCell().getPointingTo() is RIGHT"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "first Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"VT\")",
+              "return": "second Pipe with shape VERTICAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe1)",
+              "return": "true",
+              "checks": [
+                "first pipe is placed at [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 3, pipe2)",
+              "return": "true",
+              "checks": [
+                "second pipe is placed at [1][3]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(2)",
+              "checks": [
+                "pipe1 filled state is true",
+                "pipe2 filled state is false",
+                "map.getFilledTiles() contains coordinate [1][2]",
+                "map.getFilledTiles() does not contain coordinate [1][3]"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "first pipe does not open toward the source",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(5, 5, \"WWWWW\\nW>..>\\nWWWWW\\nWWWWW\\nWWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT and fillable cells [1][2], [1][3]",
+              "checks": [
+                "map.getSourceCell().getPointingTo() is RIGHT"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"VT\")",
+              "return": "first Pipe with shape VERTICAL"
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "second Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe1)",
+              "return": "true",
+              "checks": [
+                "first pipe is placed at [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 3, pipe2)",
+              "return": "true",
+              "checks": [
+                "second pipe is placed at [1][3]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(2)",
+              "checks": [
+                "pipe1 filled state is false",
+                "pipe2 filled state is false",
+                "map.getFilledTiles().isEmpty() is true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

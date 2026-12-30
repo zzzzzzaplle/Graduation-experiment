@@ -1,0 +1,51 @@
+{
+  "scenario": "15_rendering_engine_render",
+  "title": "Rendering the board grid with entity precedence over destination markers",
+  "actor": "TestClient",
+  "participants": ["TerminalRenderingEngine", "GameState", "Position", "Wall", "Empty", "Player", "Box"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The grid contains walls, empty cells, empty destinations, a player, an owned box, and absent cells",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "return": "void",
+              "checks": [
+                "output contains exactly boardHeight lines each with boardWidth characters followed by a newline",
+                "Wall cells are rendered with '#'",
+                "non-destination Empty cells are rendered with '.'",
+                "Empty destination cells are rendered with '@'",
+                "Player with id 0 is rendered with 'A'",
+                "Box with playerId 0 is rendered with 'a'",
+                "absent null cells are rendered with a space",
+                "GameState is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Destination cells are occupied by a Box or a Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalRenderingEngine",
+              "call": "render(state)",
+              "return": "void",
+              "checks": [
+                "a destination occupied by a Box is rendered with the lowercase box letter instead of '@'",
+                "a destination occupied by a Player is rendered with the uppercase player letter instead of '@'",
+                "output contains exactly boardHeight lines each with boardWidth characters followed by a newline",
+                "GameState is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

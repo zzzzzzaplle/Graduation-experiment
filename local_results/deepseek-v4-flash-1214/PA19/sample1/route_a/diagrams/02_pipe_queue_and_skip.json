@@ -1,0 +1,103 @@
+{
+  "scenario": "02_pipe_queue_and_skip",
+  "title": "Inspect, consume, restore and skip pipes on the pipe queue",
+  "actor": "Player",
+  "participants": ["Game", "PipeQueue", "Pipe"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "generateNewPipe()"
+    },
+    {
+      "type": "expect",
+      "return": "a new Pipe",
+      "checks": [
+        "returned pipe is not null",
+        "returned pipe.isFilled() == false",
+        "returned pipe.getShape() is one of the supported PipeShape values",
+        "pipeQueue.getPipeQueue() size and contents are unchanged"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the pipe queue contains at least one front pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "peek()"
+            },
+            {
+              "type": "expect",
+              "return": "the front pipe",
+              "checks": [
+                "returned pipe equals pipeQueue.getPipeQueue().get(0)",
+                "pipeQueue.getPipeQueue() size and contents are unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "consume()"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "the previous front pipe is removed from the queue",
+                "the remaining pipes keep their relative order",
+                "pipeQueue.getPipeQueue().size() == pipeQueue.getMaxGenLength()"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "undo(restoredPipe)"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "pipeQueue.peek() equals restoredPipe",
+                "the queue size increased by one compared with before undo",
+                "all previously queued pipes keep their relative order after restoredPipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "skipPipe()"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "game.getNumOfSteps() increased by one",
+                "the front pipe was discarded and the queue was refilled to its maximum length",
+                "the board, placement history and delay bar are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the pipe queue is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "peek()"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty()",
+                "no exception is thrown"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

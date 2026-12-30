@@ -1,0 +1,49 @@
+{
+  "scenario": "05_gamemap_put_entity",
+  "title": "GameMap.putEntity associates a non-null entity with a position and removes the mapping for null",
+  "actor": "TestClient",
+  "participants": ["GameMap", "Position", "Player", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "entity argument is non-null for an in-bounds target position",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, player)",
+              "checks": [
+                "map associates the position with the given Player",
+                "existing mappings for other positions remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "entity argument is null for a position that currently has a mapping",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, player)",
+              "checks": [
+                "map associates the position with the given Player"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, null)",
+              "checks": [
+                "map has no mapping for the position after removal",
+                "existing mappings for other positions remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

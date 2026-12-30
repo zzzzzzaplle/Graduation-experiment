@@ -42,13 +42,13 @@ public class Down extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position immediately below the given position.
+   * Summary: Computes the position immediately below a given position.
    * Related Features: None
    * Related Classes: Position
-   * Input: currentPosition — non-null Position with integer coordinates (x, y).
-   * Output: Position — new Position with the same x and y + 1; coordinates are not bounded by this operation.
+   * Input: currentPosition: Position - non-null position; x and y are integer grid coordinates.
+   * Output: Position - new Position at (currentPosition.x, currentPosition.y + 1). No boundary check is performed, so the result may lie outside the board.
    * Pre-condition: currentPosition is non-null.
-   * Post-condition: currentPosition is unchanged and the returned Position represents one cell downward in the coordinate system.
+   * Post-condition: currentPosition is unchanged; the returned Position has the downward offset applied.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

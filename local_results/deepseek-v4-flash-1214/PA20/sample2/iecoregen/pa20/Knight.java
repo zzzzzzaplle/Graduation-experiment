@@ -57,18 +57,20 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all legal moves available to this Knight from the specified source square, considering all global rules and Knight-specific movement and blocking rules only.
-   * Algorithm:
-   *   1. For each of the eight L-shaped offsets (2,1), (2,-1), (-2,1), (-2,-1), (1,2), (1,-2), (-1,2), and (-1,-2), construct a candidate destination and Move.
-   *   2. For each candidate, validate NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule, KnightMoveRule, and KnightBlockRule.
-   *   3. Add the Move to the result only if all applicable rules return true.
-   *   4. Return the resulting list. No Archer-specific rules and no additional player-level filtering are applied.
-   * Related Features: None
-   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
-   * Input: game: Game — the current game, non-null; source: Place — the Knight's square, containing this Knight.
-   * Output: List<Move> — all legal moves for this Knight from source; empty if none exist.
-   * Pre-condition: game is initialized; source is within the board and contains this Knight.
-   * Post-condition: The returned list contains exactly the candidate moves satisfying all global rules and both Knight-specific rules; the game state is not modified.
+   * 1. Summary: Computes all currently legal moves for this Knight from the specified source square.
+   * 2. Algorithm:
+   *    - If game or source is null, source is outside the board, or the source square does not contain this Knight, return an empty list.
+   *    - Consider the eight possible L-shaped offsets (±2, ±1) and (±1, ±2).
+   *    - For each destination within the board, construct a candidate Move.
+   *    - Validate the candidate against all global rules (NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule) and the Knight-specific rules KnightMoveRule and KnightBlockRule.
+   *    - Add every candidate for which all applicable rules return true.
+   *    - Return the resulting list.
+   * 3. Related Features: player (inherited from Piece).
+   * 4. Related Classes: Game, Place, Move, Piece, Player, Configuration, KnightMoveRule, KnightBlockRule, FirstNMovesProtectionRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule
+   * 5. Input: game: Game, the current game state; source: Place with zero-based coordinates. source may be outside [0, size-1], in which case the result is empty.
+   * 6. Output: List<Move>, containing all and only the legal Knight moves from source; empty if none exists or source is invalid.
+   * 7. Pre-condition: game and source are non-null; the board is initialized. source need not be within the board or contain this Knight; invalid source yields an empty list.
+   * 8. Post-condition: No game state is modified. The returned list contains every legal Knight move from source and no illegal move. Every returned Move has source and destination within the board, has different source and destination, is L-shaped, has an unblocked leg square, targets no friendly piece, and does not capture while protection is active. If source is invalid or no legal move exists, the returned list is empty.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -76,40 +78,53 @@ public class Knight extends Piece
   public EList<Move> getAvailableMoves(final Game game, final Place source)
   {
     EList<Move> availableMoves = new BasicEList<Move>();
+    if (game == null || source == null || game.getConfiguration() == null) {
+      return availableMoves;
+    }
+
+    int size = game.getConfiguration().getSize();
+    if (source.getX() < 0 || source.getX() >= size
+        || source.getY() < 0 || source.getY() >= size) {
+      return availableMoves;
+    }
+    if (game.getPiece(source) != this) {
+      return availableMoves;
+    }
 
     NilMoveRule nilMoveRule = Pa20Factory.eINSTANCE.createNilMoveRule();
-    OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
     OutOfBoundaryRule outOfBoundaryRule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
-    VacantRule vacantRule = Pa20Factory.eINSTANCE.createVacantRule();
+    OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
     FirstNMovesProtectionRule firstNMovesProtectionRule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
     firstNMovesProtectionRule.setNumProtectedMoves(game.getConfiguration().getNumMovesProtection());
     KnightMoveRule knightMoveRule = Pa20Factory.eINSTANCE.createKnightMoveRule();
     KnightBlockRule knightBlockRule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-    int[][] offsets = new int[][]
-    {
+    int[][] offsets = {
       { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 },
       { 1, 2 }, { 1, -2 }, { -1, 2 }, { -1, -2 }
     };
 
-    for (int[] offset : offsets)
-    {
+    for (int[] offset : offsets) {
+      int x = source.getX() + offset[0];
+      int y = source.getY() + offset[1];
+      if (x < 0 || x >= size || y < 0 || y >= size) {
+        continue;
+      }
+
       Place destination = Pa20Factory.eINSTANCE.createPlace();
-      destination.setX(source.getX() + offset[0]);
-      destination.setY(source.getY() + offset[1]);
+      destination.setX(x);
+      destination.setY(y);
 
       Move move = Pa20Factory.eINSTANCE.createMove();
       move.setSource(source);
       move.setDestination(destination);
 
       if (nilMoveRule.validate(game, move)
-          && occupiedRule.validate(game, move)
           && outOfBoundaryRule.validate(game, move)
-          && vacantRule.validate(game, move)
+          && occupiedRule.validate(game, move)
           && firstNMovesProtectionRule.validate(game, move)
           && knightMoveRule.validate(game, move)
-          && knightBlockRule.validate(game, move))
-      {
+          && knightBlockRule.validate(game, move)) {
         availableMoves.add(move);
       }
     }

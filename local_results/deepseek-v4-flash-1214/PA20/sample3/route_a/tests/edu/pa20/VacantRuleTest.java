@@ -1,32 +1,50 @@
 package edu.pa20;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class VacantRuleTest {
+class VacantRuleTest {
 
-    @Test
-    void sourceWithPieceAndEmptyDestinationIsValid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(5, 0, p1, p2);
-        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        TestFixtures.put(game.getBoard(), knight, 0, 0);
-        VacantRule rule = TestFixtures.F.createVacantRule();
+    private JesonMor game;
+    private VacantRule rule;
 
-        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+    private void setUpBoard() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        game = TestSupport.newGame(5, 0, p1, p2);
+        TestSupport.put(game, 1, 1, TestSupport.knight(p1));
+        TestSupport.put(game, 1, 3, TestSupport.archer(p1));
+        TestSupport.put(game, 3, 1, TestSupport.archer(p2));
+        rule = Pa20Factory.eINSTANCE.createVacantRule();
     }
 
     @Test
-    void sourceWithoutPieceIsInvalid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(5, 0, p1, p2);
-        Archer enemy = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
-        TestFixtures.put(game.getBoard(), enemy, 1, 2);
-        VacantRule rule = TestFixtures.F.createVacantRule();
+    void test07_vacant_rule_01_source_empty() {
+        setUpBoard();
 
-        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+        assertFalse(rule.validate(game, TestSupport.move(0, 0, 2, 2)), "returned boolean is false");
+    }
+
+    @Test
+    void test07_vacant_rule_02_friendly_destination() {
+        setUpBoard();
+
+        assertFalse(rule.validate(game, TestSupport.move(1, 1, 1, 3)), "returned boolean is false");
+    }
+
+    @Test
+    void test07_vacant_rule_03_empty_destination() {
+        setUpBoard();
+
+        assertTrue(rule.validate(game, TestSupport.move(1, 1, 2, 2)), "returned boolean is true");
+    }
+
+    @Test
+    void test07_vacant_rule_04_opponent_destination() {
+        setUpBoard();
+
+        assertTrue(rule.validate(game, TestSupport.move(1, 1, 3, 1)), "returned boolean is true");
     }
 }

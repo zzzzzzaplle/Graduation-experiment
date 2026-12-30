@@ -1,0 +1,129 @@
+{
+  "scenario": "07_fillable_cell_render",
+  "title": "FillableCell renders empty cells and placed pipes according to shape and fill state",
+  "actor": "TestClient",
+  "participants": ["FillableCell", "Pipe", "Pa19Factory", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "cell contains no pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createFillableCell()",
+              "return": "empty FillableCell with pipe null",
+              "checks": [
+                "cell.getPipe() is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "toSingleChar()",
+              "return": "'.'",
+              "checks": [
+                "toSingleChar() returns the empty-cell character '.'",
+                "cell.getPipe() remains null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "cell contains an unfilled TOP_LEFT pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createFillableCell()",
+              "return": "empty FillableCell",
+              "checks": [
+                "cell.getPipe() is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"TL\")",
+              "return": "unfilled Pipe with shape TOP_LEFT",
+              "checks": [
+                "pipe.getShape() is TOP_LEFT",
+                "pipe.isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "setPipe(pipe)",
+              "checks": [
+                "cell.getPipe() is the TOP_LEFT pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "toSingleChar()",
+              "return": "PipePatterns.Unfilled.TOP_LEFT",
+              "checks": [
+                "toSingleChar() returns PipePatterns.Unfilled.TOP_LEFT",
+                "pipe filled state remains false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "cell contains a filled HORIZONTAL pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createFillableCell()",
+              "return": "empty FillableCell",
+              "checks": [
+                "cell.getPipe() is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL",
+              "checks": [
+                "pipe.getShape() is HORIZONTAL",
+                "pipe.isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pipe",
+              "call": "setFilled(true)",
+              "checks": [
+                "pipe.isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "setPipe(pipe)",
+              "checks": [
+                "cell.getPipe() is the filled HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "FillableCell",
+              "call": "toSingleChar()",
+              "return": "PipePatterns.Filled.HORIZONTAL",
+              "checks": [
+                "toSingleChar() returns PipePatterns.Filled.HORIZONTAL",
+                "pipe filled state remains true"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

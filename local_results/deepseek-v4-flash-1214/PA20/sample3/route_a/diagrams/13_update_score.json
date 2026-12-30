@@ -1,0 +1,45 @@
+{
+  "scenario": "13_update_score",
+  "title": "updateScore adds Manhattan distance to the player score",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Piece", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "updateScore(player, piece, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "player starts at score 0 and move has Manhattan distance 3",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": ["player score is 3 after the update"]
+            }
+          ]
+        },
+        {
+          "condition": "player starts at score 10 and move has Manhattan distance 2",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": ["player score is 12 after the update"]
+            }
+          ]
+        },
+        {
+          "condition": "move changes both x and y coordinates with Manhattan distance 6",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": ["player score increased by 6 from its previous value"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

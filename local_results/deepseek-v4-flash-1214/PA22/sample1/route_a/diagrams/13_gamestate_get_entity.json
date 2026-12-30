@@ -1,0 +1,58 @@
+{
+  "scenario": "13_gamestate_get_entity",
+  "title": "GameState.getEntity returns the stored entity or null for absent, null, and out-of-bounds positions",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "position is inside the board and currently holds an entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(position)",
+              "return": "the stored Entity",
+              "checks": [
+                "returns the exact entity stored at the position",
+                "board state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "position is inside the board but has no mapping",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(position)",
+              "return": "null",
+              "checks": [
+                "returns null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "position is null or lies outside the board bounds",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(position)",
+              "return": "null",
+              "checks": [
+                "returns null for a null position",
+                "returns null for negative coordinates",
+                "returns null for coordinates at or beyond boardWidth or boardHeight"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

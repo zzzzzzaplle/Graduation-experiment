@@ -1,0 +1,48 @@
+{
+  "scenario": "03_knight_available_moves",
+  "title": "Knight legal move generation from a source square",
+  "actor": "TestClient",
+  "participants": ["Knight", "JesonMor", "Archer", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Knight",
+      "call": "getAvailableMoves(game, source)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source is inside the board and contains this Knight, with one candidate destination occupied by a friendly piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "all legal Knight moves from source excluding the friendly-occupied destination",
+              "checks": [
+                "every returned move has source equal to the specified source square",
+                "every returned move has an L-shaped displacement within the board",
+                "every returned move has an empty leg square and does not target a friendly piece",
+                "no returned move targets the square occupied by the friendly piece",
+                "the returned list contains seven legal moves",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source is outside the board or does not contain this Knight",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty list",
+              "checks": [
+                "result is empty",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "scenario": "16_random_player_next_move",
+  "title": "RandomPlayer selects one of the available legal moves",
+  "actor": "TestClient",
+  "participants": ["RandomPlayer", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "RandomPlayer",
+      "call": "nextMove(game, availableMoves)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "availableMoves contains several legal moves",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "a move equal to one element of availableMoves",
+              "checks": [
+                "returned move is non-null",
+                "returned move equals one of the elements of availableMoves"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "availableMoves contains a single legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the sole move in availableMoves",
+              "checks": ["returned move equals the only element of availableMoves"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

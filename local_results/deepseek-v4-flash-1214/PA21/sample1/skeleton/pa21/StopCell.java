@@ -80,13 +80,13 @@ public class StopCell extends EntityCell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Replace the entity held by this StopCell while preserving the invariant that a StopCell may contain only a Player or be empty.
-   * Related Features: entity.
-   * Related Classes: Player, Entity, EntityCell.
+   * Summary: Sets the entity of this StopCell while enforcing that a StopCell may hold only a Player or be empty, maintaining the bidirectional owner relationship and returning the previous Entity.
+   * Related Features: entity
+   * Related Classes: Entity, EntityCell, Player
    * Input: newEntity: Entity or null; it must be null or an instance of Player.
-   * Output: The previously contained Entity, which is either a Player or null.
-   * Pre-condition: newEntity is null or an instance of Player; the StopCell invariant is maintained.
-   * Post-condition: The inherited entity feature contains newEntity. If newEntity is non-null, its owner is this StopCell. If a previous entity distinct from newEntity existed, its owner is cleared. The previous entity is returned. No non-Player entity is stored in the StopCell.
+   * Output: The Entity previously held by this StopCell, or null if it was empty.
+   * Pre-condition: newEntity is null or an instance of Player; if non-null, newEntity.owner is null or this StopCell.
+   * Post-condition: This StopCell contains only newEntity (a Player or null); if non-null, newEntity.owner equals this StopCell; any previous entity different from newEntity is detached; no non-Player entity is stored.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

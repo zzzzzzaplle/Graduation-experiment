@@ -1,0 +1,69 @@
+{
+  "scenario": "16_multi_turn_terminal_loop",
+  "title": "Repeated terminal turns fetch actions, process them, and update rendered boards",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "AbstractSokobanGame"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setUndoQuota(map.getUndoLimit())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalInputEngine()", "return": "inputEngine"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalRenderingEngine()", "return": "renderer"},
+    {"type": "step", "target": "TerminalRenderingEngine", "call": "renderer.setOutputStream(output)"},
+    {"type": "step", "target": "TerminalInputEngine", "call": "inputEngine.setTerminalScanner(scannerWith(\"a\\nr\\nd\\nexit\"))"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalSokobanGame()", "return": "game"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setInputEngine(inputEngine)"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setRenderingEngine(renderer)"},
+    {"type": "step", "target": "TerminalRenderingEngine", "call": "renderer.render(state)"},
+    {
+      "type": "loop",
+      "condition": "the input script still has commands and the game has not stopped",
+      "flow": [
+        {
+          "type": "step",
+          "target": "TerminalInputEngine",
+          "call": "inputEngine.fetchAction()",
+          "return": "action",
+          "checks": [
+            "returned Action is not null"
+          ]
+        },
+        {
+          "type": "step",
+          "target": "AbstractSokobanGame",
+          "call": "game.processAction(action)",
+          "return": "result",
+          "checks": [
+            "returned ActionResult is not null",
+            "result.getAction() is the same action instance",
+            "when result is Failed its getReason() is not null"
+          ]
+        },
+        {
+          "type": "step",
+          "target": "TerminalRenderingEngine",
+          "call": "renderer.render(state)",
+          "checks": [
+            "output stream contains one additional 5-line board rendering after this turn"
+          ]
+        }
+      ]
+    }
+  ]
+}

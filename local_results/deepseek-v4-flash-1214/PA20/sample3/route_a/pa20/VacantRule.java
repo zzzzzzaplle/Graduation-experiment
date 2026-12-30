@@ -44,24 +44,33 @@ public class VacantRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that the destination square is vacant (empty).
-   * Algorithm:
-   *   1. Let destPiece = game.getPiece(move.destination).
-   *   2. Return destPiece == null.
+   * Summary: Validates that the source square contains a piece and that the destination square does not contain a piece belonging to the same player, allowing either an empty destination or an opponent-occupied destination.
+   * Algorithm: Obtain sourcePiece = game.getPiece(move.source). If sourcePiece is null, return false. Obtain destinationPiece = game.getPiece(move.destination). If destinationPiece is null, return true. Otherwise return true exactly when sourcePiece.player.equal(destinationPiece.player) is false, meaning the destination is occupied by an opponent piece; return false for a friendly piece.
    * Related Features: None
-   * Related Classes: Game, Move, Place, Piece
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if the destination square is empty, false otherwise.
-   * Pre-condition: game and move are non-null; source contains a piece; destination within bounds.
-   * Post-condition: Returns true iff the destination square holds no piece.
+   * Related Classes: Game, Move, Place, Piece, Player
+   * Input: game: Game, non-null; move: Move with non-null source and destination.
+   * Output: boolean: true if the source contains a piece and the destination is empty or occupied by an opponent piece; false if the source is empty or the destination is occupied by a friendly piece.
+   * Pre-condition: game and move are non-null; source and destination are non-null Place objects.
+   * Post-condition: If game.getPiece(move.source) is null, returns false; otherwise returns true exactly when the destination is empty or occupied by a piece whose player is not equal to the source piece's player. No game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    final Piece sourcePiece = game.getPiece(move.getSource());
-    return sourcePiece != null;
+    Piece sourcePiece = game.getPiece(move.getSource());
+    if (sourcePiece == null)
+    {
+      return false;
+    }
+
+    Piece destinationPiece = game.getPiece(move.getDestination());
+    if (destinationPiece == null)
+    {
+      return true;
+    }
+
+    return !sourcePiece.getPlayer().equal(destinationPiece.getPlayer());
   }
 
   /**

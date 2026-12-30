@@ -176,24 +176,34 @@ public class TerminalSokobanGame extends AbstractSokobanGame
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Runs the terminal game loop: renders the board, fetches and processes actions, prints feedback/status, and repeats until exit or win.
+   * Summary:
+   * Runs the terminal game loop: renders the initial board, repeatedly fetches and processes actions,
+   * prints status/error feedback, and renders the updated board until exit or win.
    * Algorithm:
-   *   - renderingEngine.render(state) to show the initial board.
-   *   - If shouldStop() is already true: print WIN_MESSAGE if state.isWin(), otherwise exit feedback; return.
-   *   - While !shouldStop():
-   *       - action = inputEngine.fetchAction().
-   *       - result = processAction(action).
-   *       - If result is Failed: renderingEngine.message(((Failed)result).reason).
-   *       - Else if action is Exit: renderingEngine.message(exit feedback; inferred text "Exit specified." if no dedicated constant exists).
-   *       - Else if state.isWin(): renderingEngine.message(StringResources.WIN_MESSAGE).
-   *       - Else: renderingEngine.message(String.format(StringResources.UNDO_QUOTA_TEMPLATE, state.undoQuota)).
-   *       - renderingEngine.render(state).
-   * Related Features: inputEngine, renderingEngine, state, shouldStop, processAction
-   * Related Classes: InputEngine, RenderingEngine, GameState, Action, ActionResult, Failed, Exit
-   * Input: None.
-   * Output: None (void).
-   * Pre-condition: state, inputEngine, and renderingEngine are initialized and non-null.
-   * Post-condition: The loop terminates when shouldStop() becomes true, i.e., after an Exit action is processed or the game is won. Error, exit, win, and undo-quota status messages are printed as specified, and the board is rendered after each processed action including the terminal action.
+   * 1. renderingEngine.render(state).
+   * 2. While !shouldStop():
+   *    a. action = inputEngine.fetchAction().
+   *    b. result = processAction(action).
+   *    c. If result is Failed, call renderingEngine.message(result.reason).
+   *       Otherwise:
+   *          - If action is Exit, print exit feedback (inferred message "Game exited.").
+   *          - If action is Undo, print the formatted shared UNDO_QUOTA_TEMPLATE using state.undoQuota.
+   *          - If state.isWin(), print the shared WIN_MESSAGE.
+   *    d. renderingEngine.render(state).
+   * 3. End when shouldStop() is true.
+   * Related Features:
+   * inputEngine, renderingEngine, state, shouldStop(), processAction()
+   * Related Classes:
+   * InputEngine, RenderingEngine, Action, ActionResult, Success, Failed, Exit, Undo, Move, GameState
+   * Input:
+   * None.
+   * Output:
+   * None; messages and rendered boards are written through renderingEngine.
+   * Pre-condition:
+   * inputEngine and renderingEngine are initialized and non-null; state is initialized.
+   * Post-condition:
+   * The loop has terminated because an Exit action was processed or state.isWin() became true;
+   * the initial and post-action boards and all required status/error messages have been emitted.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -201,37 +211,28 @@ public class TerminalSokobanGame extends AbstractSokobanGame
   public void run()
   {
     getRenderingEngine().render(getState());
-    if (shouldStop())
-    {
-      if (getState().isWin())
-      {
-        getRenderingEngine().message(StringResources.WIN_MESSAGE);
-      }
-      else
-      {
-        getRenderingEngine().message(StringResources.GAME_EXIT_MESSAGE);
-      }
-      return;
-    }
     while (!shouldStop())
     {
       Action action = getInputEngine().fetchAction();
       ActionResult result = processAction(action);
       if (result instanceof Failed)
       {
-        getRenderingEngine().message(((Failed)result).getReason());
-      }
-      else if (action instanceof Exit)
-      {
-        getRenderingEngine().message(StringResources.GAME_EXIT_MESSAGE);
-      }
-      else if (getState().isWin())
-      {
-        getRenderingEngine().message(StringResources.WIN_MESSAGE);
+        getRenderingEngine().message(((Failed) result).getReason());
       }
       else
       {
-        getRenderingEngine().message(String.format(StringResources.UNDO_QUOTA_TEMPLATE, getState().getUndoQuota()));
+        if (action instanceof Exit)
+        {
+          getRenderingEngine().message(StringResources.GAME_EXIT_MESSAGE);
+        }
+        if (action instanceof Undo)
+        {
+          getRenderingEngine().message(String.format(StringResources.UNDO_QUOTA_TEMPLATE, getState().getUndoQuota()));
+        }
+        if (getState().isWin())
+        {
+          getRenderingEngine().message(StringResources.WIN_MESSAGE);
+        }
       }
       getRenderingEngine().render(getState());
     }

@@ -1,0 +1,76 @@
+{
+  "scenario": "08_gameboard_cell_lookup",
+  "title": "GameBoard cell and EntityCell lookup by coordinates and Position",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "Position"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCell1(1, 1)",
+      "return": "Cell",
+      "checks": [
+        "returns the cell located at row 1 col 1"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCell2(position11)",
+      "return": "Cell",
+      "checks": [
+        "returns the same cell as getCell1(1, 1)"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target cell is an EntityCell inside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(1, 1)",
+              "return": "EntityCell",
+              "checks": [
+                "returns the EntityCell at row 1 col 1",
+                "returned instance equals getCell1(1, 1)"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell is a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(0, 0)",
+              "return": "null",
+              "checks": [
+                "returns null for a non-EntityCell Wall",
+                "board remains unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "coordinates are outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(-1, 5)",
+              "return": "null",
+              "checks": [
+                "returns null for out-of-range coordinates",
+                "board remains unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

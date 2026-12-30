@@ -1,0 +1,70 @@
+{
+  "scenario": "10_protection_rule",
+  "title": "Opening protection phase capture restriction",
+  "actor": "TestClient",
+  "participants": ["FirstNMovesProtectionRule", "JesonMor", "Knight", "Archer", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "FirstNMovesProtectionRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "numMoves is less than numProtectedMoves and destination is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "numMoves is less than numProtectedMoves and destination contains an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "result is false",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "numMoves equals numProtectedMoves and destination contains an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "numMoves is greater than numProtectedMoves and destination contains an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "result is true",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

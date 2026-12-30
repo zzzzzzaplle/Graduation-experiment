@@ -376,51 +376,46 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Attempts to place the front pipe from the queue onto the board at the cell addressed by (row, col). On success, the pipe is placed, consumed from the queue, recorded in history, and the step counter is incremented. On failure, the game state is unchanged.
+   * Summary: Attempts to place the front pipe of the queue at a player-specified board position.
    * Algorithm:
-   *   colIndex = col - 'A' + 1   // 'A' -> 1
-   *   pipe = pipeQueue.peek()
-   *   if pipe == null then return false
-   *   if map.tryPlacePipe(row, colIndex, pipe) is false then return false
-   *   pipeQueue.consume()
-   *   cellStack.push(placedCell)
-   *   numOfSteps = numOfSteps + 1
-   *   return true
-   * Related Features: numOfSteps, cellStack, map, pipeQueue
-   * Related Classes: Map, PipeQueue, CellStack, Pipe, FillableCell
-   * Input: row - int, the zero-based internal row index used as-is (playable range 1..rows-2); col - char, the column letter ('A' maps to 1, 'B' to 2, ...); must target a playable column.
-   * Output: boolean - true if placement succeeded; false otherwise.
-   * Pre-condition: pipeQueue has a front pipe available; the target (row, colIndex) must be inside the playable area, be a fillable cell, and currently be empty for success.
-   * Post-condition: On success: the cell holds the pipe, the pipe is consumed from the queue (queue refilled), the placement is pushed to cellStack, and numOfSteps is incremented by one. On failure: no state changes occur.
+   *   1. Obtain frontPipe = pipeQueue.peek(). If it is null, return false without changing state.
+   *   2. Convert the column character to an internal column index using col - 'A' + 1 (for example, 'A' -> 1).
+   *   3. Call map.tryPlacePipe(row, colIndex, frontPipe).
+   *   4. If placement fails, return false without consuming the pipe, recording history, or incrementing numOfSteps.
+   *   5. On success, consume the placed pipe from pipeQueue so the queue refills up to its maximum length.
+   *   6. Retrieve the now-filled FillableCell at map.cell[row][colIndex] and push it onto cellStack.
+   *   7. Increment numOfSteps by one and return true.
+   * Related Features: map.tryPlacePipe(), map.cell, pipeQueue.peek(), pipeQueue.consume(), cellStack.push(), numOfSteps
+   * Related Classes: Map, PipeQueue, Pipe, CellStack, FillableCell
+   * Input:
+   *   row: int - internal row index, normally in [1, rows-2].
+   *   col: char - uppercase column letter, normally 'A' through the letter for column cols-2.
+   * Output: boolean - true if the pipe was placed successfully; false otherwise.
+   * Pre-condition: The Game, Map, PipeQueue, and CellStack are initialized.
+   * Post-condition: On success, the target cell contains the former front pipe, that pipe is removed from the queue and the queue is refilled, the cell is pushed onto placement history, and numOfSteps increases by one. On failure, the entire game state is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean placePipe(final int row, final char col)
   {
-    final int colIndex = col - 'A' + 1;
-    final PipeQueue queue = getPipeQueue();
-    final Pipe pipe = queue.peek();
-    if (pipe == null)
+    Pipe frontPipe = getPipeQueue().peek();
+    if (frontPipe == null)
     {
       return false;
     }
-    final Map map = getMap();
-    if (row < 1 || row > map.getRows() - 2 || colIndex < 1 || colIndex > map.getCols() - 2)
+
+    int colIndex = col - 'A' + 1;
+    if (!getMap().tryPlacePipe(row, colIndex, frontPipe))
     {
       return false;
     }
-    final Cell placedCell = map.getCell()[row][colIndex];
-    if (!(placedCell instanceof FillableCell) || ((FillableCell) placedCell).getPipe() != null)
-    {
-      return false;
-    }
-    queue.consume();
-    if (!map.tryPlacePipe(row, colIndex, pipe))
-    {
-      return false;
-    }
-    getCellStack().push((FillableCell) placedCell);
+
+    getPipeQueue().consume();
+
+    FillableCell cell = (FillableCell) getMap().getCell()[row][colIndex];
+    getCellStack().push(cell);
+
     setNumOfSteps(getNumOfSteps() + 1);
     return true;
   }
@@ -429,16 +424,16 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Skips the front pipe by removing it from the queue and counting it as one step.
+   * Summary: Skips the current front pipe by consuming it from the queue and counting one step.
    * Algorithm:
-   *   pipeQueue.consume()
-   *   numOfSteps = numOfSteps + 1
-   * Related Features: pipeQueue, numOfSteps
+   *   1. Call pipeQueue.consume() to remove and discard the front pipe and refill the queue.
+   *   2. Increment numOfSteps by one.
+   * Related Features: pipeQueue.consume(), numOfSteps
    * Related Classes: PipeQueue
    * Input: None
-   * Output: None (void).
-   * Pre-condition: pipeQueue has a front pipe available.
-   * Post-condition: The front pipe is removed from the queue (queue refilled up to max length), and numOfSteps is incremented by one.
+   * Output: None.
+   * Pre-condition: The Game and PipeQueue are initialized.
+   * Post-condition: The front pipe has been removed, the queue has been refilled up to its maximum length, and numOfSteps has increased by one.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -453,34 +448,35 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reverts the most recent placement by clearing that pipe from the board, returning it to the front of the queue, and counting as one step. Fails without state change if there is nothing to undo.
+   * Summary: Reverts the most recent successful pipe placement, returning the pipe to the front of the queue.
    * Algorithm:
-   *   cell = cellStack.pop()
-   *   if cell == null then return false
-   *   map.undo(cell.coord)
-   *   pipeQueue.undo(cell.pipe)
-   *   numOfSteps = numOfSteps + 1
-   *   return true
-   * Related Features: cellStack, map, pipeQueue, numOfSteps
-   * Related Classes: CellStack, Map, PipeQueue, FillableCell, Pipe
+   *   1. Call cell = cellStack.pop(). If cell is null, return false without changing any other state.
+   *   2. Save restoredPipe = cell.pipe before clearing the board cell.
+   *   3. Call map.undo(cell.coord) to clear the pipe from the board and remove its filled tracking if necessary.
+   *   4. Call pipeQueue.undo(restoredPipe) to insert the restored pipe at the front of the queue.
+   *   5. Increment numOfSteps by one and return true.
+   * Related Features: cellStack.pop(), cell.pipe, cell.coord, map.undo(), pipeQueue.undo(), numOfSteps
+   * Related Classes: CellStack, FillableCell, Coordinate, Pipe, Map, PipeQueue
    * Input: None
-   * Output: boolean - true if an undo was performed; false if there was nothing to undo.
-   * Pre-condition: None (empty history is handled by returning false).
-   * Post-condition: On success: the most recent placement is cleared from the board, the pipe is restored to the front of the queue, and numOfSteps is incremented by one. On failure: no state changes occur.
+   * Output: boolean - true if a placement was undone; false if there was nothing to undo.
+   * Pre-condition: The Game and its components are initialized.
+   * Post-condition: On success, the most recently placed pipe is removed from the board, restored to the front of the queue, the CellStack undo count increases, and numOfSteps increases by one. On failure, the game state is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean undoStep()
   {
-    final FillableCell cell = getCellStack().pop();
+    FillableCell cell = getCellStack().pop();
     if (cell == null)
     {
       return false;
     }
-    final Pipe pipe = cell.getPipe();
+
+    Pipe restoredPipe = cell.getPipe();
     getMap().undo(cell.getCoord());
-    getPipeQueue().undo(pipe);
+    getPipeQueue().undo(restoredPipe);
+
     setNumOfSteps(getNumOfSteps() + 1);
     return true;
   }
@@ -489,17 +485,19 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Advances one round: counts down the delay bar and, once the delay has passed zero, advances the water flow by one fill distance.
+   * Summary: Advances one game round by updating the delay bar and, once the delay has passed, advancing water flow.
    * Algorithm:
-   *   delayBar.countdown()
-   *   d = delayBar.distance()
-   *   if d > 0 then map.fillTiles(d)
-   * Related Features: delayBar, map
-   * Related Classes: DelayBar, Map
+   *   1. Call delayBar.countdown().
+   *   2. Obtain distance = delayBar.distance().
+   *   3. If distance <= 0, do nothing further.
+   *   4. If map.sourceCell.filled is false, call map.fillBeginTile().
+   *   5. Call map.fillTiles(distance) to expand water up to the current reachable distance.
+   * Related Features: delayBar.countdown(), delayBar.distance(), map.sourceCell.filled, map.fillBeginTile(), map.fillTiles()
+   * Related Classes: DelayBar, Map, TerminationCell
    * Input: None
-   * Output: None (void).
-   * Pre-condition: None.
-   * Post-condition: delayBar.currentValue is decremented by one. If the resulting distance > 0, water flow is advanced to that distance via map.fillTiles(d); otherwise no water flow occurs.
+   * Output: None.
+   * Pre-condition: The Game, DelayBar, and Map are initialized.
+   * Post-condition: The delay bar has advanced by one round. If the delay has been passed, the source is filled and all mutually connected pipes reachable within the current fill distance are marked filled; otherwise no water flow occurs.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -507,26 +505,33 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
   public void updateState()
   {
     getDelayBar().countdown();
-    final int d = getDelayBar().distance();
-    if (d > 0)
+    int distance = getDelayBar().distance();
+    if (distance <= 0)
     {
-      getMap().fillTiles(d);
+      return;
     }
+
+    if (!getMap().getSourceCell().isFilled())
+    {
+      getMap().fillBeginTile();
+    }
+
+    getMap().fillTiles(distance);
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the game has been won by checking whether a connected path exists from source through pipes to the sink.
+   * Summary: Reports whether a connected path currently exists from the source to the sink.
    * Algorithm:
-   *   return map.checkPath()
-   * Related Features: map
+   *   1. Return map.checkPath().
+   * Related Features: map.checkPath()
    * Related Classes: Map
    * Input: None
-   * Output: boolean - true if a connected source-to-sink path exists; false otherwise.
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the win status is returned.
+   * Output: boolean - true if a valid source-to-sink path exists, regardless of pipe filled states; otherwise false.
+   * Pre-condition: The Game and its Map have been initialized.
+   * Post-condition: The game state is unchanged and the win status is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -540,15 +545,15 @@ public class Game extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the game has been lost, delegating to the map's loss condition.
+   * Summary: Reports whether the game has reached its loss condition according to the map's water-flow state.
    * Algorithm:
-   *   return map.hasLost()
-   * Related Features: map
+   *   1. Return map.hasLost().
+   * Related Features: map.hasLost()
    * Related Classes: Map
    * Input: None
-   * Output: boolean - true if the game is lost; false otherwise.
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the loss status is returned.
+   * Output: boolean - true if water has started advancing and the latest flow attempt filled no new pipe; otherwise false.
+   * Pre-condition: The Game and its Map have been initialized.
+   * Post-condition: The game state is unchanged and the loss status is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

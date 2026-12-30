@@ -1,0 +1,43 @@
+{
+  "scenario": "02_down_next_position",
+  "title": "Down.nextPosition computes one cell downward for interior and bottom-row positions",
+  "actor": "TestClient",
+  "participants": ["Down", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "current position is not on the bottom row, e.g. (2,1)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Down",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(2,2)",
+              "checks": [
+                "returned position has x=2 and y=2",
+                "original position remains x=2 and y=1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "current position is on the bottom row, e.g. (2,3)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Down",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(2,4)",
+              "checks": [
+                "returned position has x=2 and y=4",
+                "original position remains x=2 and y=3"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "scenario": "17_process_action_exit",
+  "title": "AbstractSokobanGame.processAction accepts Exit and marks the game to stop",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "Exit", "ActionResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Exit is processed while the game is not yet won",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(exit)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "returned ActionResult.action is the input exit action",
+                "isExitSpecified becomes true",
+                "shouldStop returns true",
+                "board entities and history are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Exit is processed while the board is already in a winning state",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(exit)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "returned ActionResult.action is the input exit action",
+                "isExitSpecified becomes true",
+                "shouldStop returns true",
+                "board entities and history are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

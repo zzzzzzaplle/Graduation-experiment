@@ -56,13 +56,13 @@ public class Archer extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Return all legal moves available to this Archer from the specified source square, considering all global rules and Archer-specific movement rules only.
-   * Related Features: None
-   * Related Classes: Game, Configuration, Place, Move, ArcherMoveRule, NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, FirstNMovesProtectionRule
-   * Input: game: Game — the current game, non-null; source: Place — the Archer's square, with 0 <= x,y < board size and containing this Archer.
-   * Output: List<Move> — all legal moves for this Archer from source; empty if none exist.
-   * Pre-condition: game is a valid initialized game; source is within the board and contains this Archer.
-   * Post-condition: The returned list contains exactly the moves from source that satisfy all global rules and Archer-specific rules; the game state is not modified.
+   * 1. Summary: Computes all currently legal moves for this Archer from the specified source square.
+   * 3. Related Features: player (inherited from Piece).
+   * 4. Related Classes: Game, Place, Move, Piece, Player, Configuration, ArcherMoveRule, FirstNMovesProtectionRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule
+   * 5. Input: game: Game, the current game state; source: Place with zero-based coordinates (x, y), normally in [0, size-1].
+   * 6. Output: List<Move>, containing all legal moves from source; empty if no legal move exists or source is invalid. The list contains no duplicate moves.
+   * 7. Pre-condition: game and source are non-null; the board is initialized; source normally contains this Archer. If this is not satisfied, the operation returns an empty list.
+   * 8. Post-condition: No game state is modified. Every returned Move has the given source as its source, a different in-board destination, does not target a friendly piece, does not capture during protection, and satisfies the Archer movement and screen rules.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

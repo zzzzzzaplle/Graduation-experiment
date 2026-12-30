@@ -1,0 +1,45 @@
+{
+  "scenario": "13_map_get_player_ids",
+  "title": "Collecting distinct player ids from a GameMap",
+  "actor": "TestClient",
+  "participants": ["GameMap", "Player", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The map contains Player entities, including multiple Players sharing an id",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList<Integer> of distinct Player ids",
+              "checks": [
+                "returned list is non-null",
+                "returned list contains each distinct Player id present exactly once",
+                "returned list contains no id belonging only to non-Player entities",
+                "the map is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The map contains no Player entities",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "empty EList<Integer>",
+              "checks": [
+                "returned list is non-null and empty",
+                "the map is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

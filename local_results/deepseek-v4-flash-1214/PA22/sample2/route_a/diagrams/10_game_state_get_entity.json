@@ -1,0 +1,111 @@
+{
+  "scenario": "10_game_state_get_entity",
+  "title": "GameState retrieves the entity at a position or null when absent",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Player", "Box", "Wall", "Empty"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the position contains a Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(2, 1))",
+              "return": "entity",
+              "checks": [
+                "returned entity is an instance of Player",
+                "returned Player getId() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the position contains a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(3, 1))",
+              "return": "entity",
+              "checks": [
+                "returned entity is an instance of Box",
+                "returned Box getPlayerId() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the position contains a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(0, 0))",
+              "return": "entity",
+              "checks": [
+                "returned entity is an instance of Wall"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the position contains an Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(1, 1))",
+              "return": "entity",
+              "checks": [
+                "returned entity is an instance of Empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the destination position contains an Empty entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(1, 3))",
+              "return": "entity",
+              "checks": [
+                "returned entity is an instance of Empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the position is absent from the entities map",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getEntities().remove(position(1, 1))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.getEntity(position(1, 1))",
+              "return": "entity",
+              "checks": [
+                "returned entity is null"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

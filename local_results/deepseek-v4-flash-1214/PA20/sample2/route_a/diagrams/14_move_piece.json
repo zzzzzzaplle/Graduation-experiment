@@ -1,0 +1,50 @@
+{
+  "scenario": "14_move_piece",
+  "title": "Move execution with board, move count, score, and display updates",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Knight", "Archer", "Player", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "movePiece(move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "destination is an empty square",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "the moving piece is located at destination",
+                "the source square is empty",
+                "numMoves increased by exactly one",
+                "current player score increased by the Manhattan distance of the move",
+                "current player is unchanged",
+                "rendered display output contains the updated total moves and board"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "destination contains an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "the moving piece is located at destination",
+                "the captured opponent piece is removed from the board",
+                "the source square is empty",
+                "numMoves increased by exactly one",
+                "current player score increased by the Manhattan distance of the move",
+                "current player is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

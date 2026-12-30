@@ -117,34 +117,29 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the complete board to the output stream using map symbols.
-   * Algorithm:
-   *   1. For y from 0 to state.boardHeight - 1:
-   *        - For x from 0 to state.boardWidth - 1:
-   *            - Obtain entity = state.getEntity(new Position(x, y)).
-   *            - If entity is null, output a space ' '.
-   *            - Else if entity is Wall, output '#'.
-   *            - Else if entity is Empty, output '@' when (x, y) is in state.destinations, otherwise '.'.
-   *            - Else if entity is Player, output uppercase letter ('A' + player.id).
-   *            - Else if entity is Box, output lowercase letter ('a' + box.playerId).
-   *            - Otherwise output a space.
-   *        - Terminate the row with a newline.
-   *   2. Do not print headers, footers, separators, or extra blank lines.
+   * Summary: Renders the current game board as fixed-width terminal text.
+   * Algorithm: For each y from 0 to state.boardHeight - 1, build one row of state.boardWidth characters by iterating x from 0 to state.boardWidth - 1. Let position = new Position(x, y) and entity = state.getEntity(position):
+   *   - null -> ' ';
+   *   - Wall -> '#';
+   *   - Empty -> '@' when position is in state.destinations, otherwise '.';
+   *   - Player -> capital letter ('A' + player.id);
+   *   - Box -> lower-case letter ('a' + box.playerId).
+   *   Write each row followed by a newline to outputStream. Write no header, footer, or column separators.
    * Related Features: outputStream
    * Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box
-   * Input: state — non-null GameState with initialized boardHeight, boardWidth, entities, and destinations.
-   * Output: None (void); writes characters to outputStream.
-   * Pre-condition: state and outputStream are non-null and the state has valid board dimensions.
-   * Post-condition: outputStream contains exactly boardHeight lines, each exactly boardWidth characters, using the specified symbols; occupied destination cells show the occupying Player/Box rather than '@'; null cells render as spaces.
+   * Input: state: GameState - non-null current game state containing board dimensions, entities, and destinations.
+   * Output: None; writes exactly state.boardHeight lines, each containing exactly state.boardWidth characters, to outputStream.
+   * Pre-condition: state and outputStream are non-null; state.boardHeight and state.boardWidth are valid positive dimensions; state.destinations is non-null.
+   * Post-condition: The board is written in row-major order without changing GameState; null cells render as spaces and Empty cells at destination positions render as '@'.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void render(final GameState state)
   {
-    PrintStream out = getOutputStream();
     for (int y = 0; y < state.getBoardHeight(); y++)
     {
+      StringBuilder row = new StringBuilder(state.getBoardWidth());
       for (int x = 0; x < state.getBoardWidth(); x++)
       {
         Position position = Pa22Factory.eINSTANCE.createPosition();
@@ -154,18 +149,18 @@ public class TerminalRenderingEngine extends RenderingEngine
         Entity entity = state.getEntity(position);
         if (entity == null)
         {
-          out.print(' ');
+          row.append(' ');
         }
         else if (entity instanceof Wall)
         {
-          out.print('#');
+          row.append('#');
         }
         else if (entity instanceof Empty)
         {
           boolean isDestination = false;
           for (Position destination : state.getDestinations())
           {
-            if (destination.equals(position))
+            if (destination.getX() == x && destination.getY() == y)
             {
               isDestination = true;
               break;
@@ -173,29 +168,25 @@ public class TerminalRenderingEngine extends RenderingEngine
           }
           if (isDestination)
           {
-            out.print('@');
+            row.append('@');
           }
           else
           {
-            out.print('.');
+            row.append('.');
           }
         }
         else if (entity instanceof Player)
         {
           Player player = (Player) entity;
-          out.print((char) ('A' + player.getId()));
+          row.append((char) ('A' + player.getId()));
         }
         else if (entity instanceof Box)
         {
           Box box = (Box) entity;
-          out.print((char) ('a' + box.getPlayerId()));
-        }
-        else
-        {
-          out.print(' ');
+          row.append((char) ('a' + box.getPlayerId()));
         }
       }
-      out.print('\n');
+      outputStream.println(row.toString());
     }
   }
 

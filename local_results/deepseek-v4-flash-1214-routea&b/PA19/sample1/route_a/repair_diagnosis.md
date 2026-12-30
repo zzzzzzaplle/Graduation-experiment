@@ -1,0 +1,30 @@
+# Repair Diagnosis
+
+- GameTest#hasWonFalseWhenNoPath: CODE_BUG — DelayBar.initialValue was non-changeable in EMF metadata/eSet, so game setup via eSet(INITIAL_VALUE) failed; requirement defines an initial delay stored on the delay bar.
+- MapTest#tryPlacePipeFailsOnWall: WRONG_TEST — requirement says walls are boundary cells (not FillableCell) and placement on them fails; the test wrongly casts the wall cell to FillableCell in its helper, while tryPlacePipe already correctly returns false and leaves the wall unchanged.
+- DelayBarTest#countdownDecrementsCurrentValue: CODE_BUG — DelayBar initialValue must be settable when constructing the delay bar; eSet(INITIAL_VALUE) threw.
+- GameTest#skipPipeConsumesFrontAndCountsStep: CODE_BUG — game setup via DelayBar.eSet(INITIAL_VALUE) threw before testing skip.
+- GameTest#updateStateAdvancesWaterAfterDelayEnds: CODE_BUG — DelayBar initialValue setup threw; additionally game water update must not flow while delay is still positive and Map.fillTiles must fill reachable pipes.
+- GameTest#undoStepRevertsMostRecentPlacement: CODE_BUG — DelayBar setup threw; Game.undoStep also cleared the cell before reading its pipe (null) and failed to increment undo count.
+- GameTest#updateStateDecrementsDelayEachRound: CODE_BUG — DelayBar initialValue setup threw.
+- DelayBarTest#distanceDoesNotChangeState: CODE_BUG — DelayBar initialValue setup threw.
+- GameTest#undoStepRestoresOnlyMostRecentOfMultiplePlacements: CODE_BUG — DelayBar setup threw; Game.undoStep lost the placed pipe by clearing the cell before restoring it to the queue.
+- GameTest#placePipeSucceedsAndUpdatesState: CODE_BUG — DelayBar setup threw; Map.tryPlacePipe/tryPlacePipe1 had infinite recursion, and placing a pipe transferred containment out of the queue before consume, causing an extra front pipe removal.
+- GameTest#updateStateCountsDownDelayBeforeWaterFlows: CODE_BUG — DelayBar setup threw; Game.updateState began filling the source while delay was still positive, contradicting requirement that water does not flow while delay remains positive.
+- GameTest#placePipeFailsOnOccupiedCell: CODE_BUG — DelayBar setup threw; Map pipe placement/tryPlacePipe1 recursion prevented valid placement checks.
+- MapTest#tryPlacePipeSucceedsOnEmptyFillableCell: CODE_BUG — Map.tryPlacePipe and tryPlacePipe1 delegated to each other causing infinite recursion instead of placing the pipe on an empty fillable cell.
+- GameTest#undoStepFailsWhenHistoryEmpty: CODE_BUG — DelayBar initialValue setup threw.
+- DelayBarTest#distanceZeroWhileDelayPositive: CODE_BUG — DelayBar initialValue setup threw.
+- GameTest#hasLostFalseBeforeWaterAdvances: CODE_BUG — DelayBar initialValue setup threw.
+- GameTest#hasWonTrueWhenPathExists: CODE_BUG — DelayBar initialValue setup threw.
+- MapTest#tryPlacePipeFailsOnOccupiedCellAndKeepsExistingPipe: CODE_BUG — Map.tryPlacePipe recursion caused stack overflow instead of rejecting placement on an occupied fillable cell.
+- MapTest#hasLostFalseWhenWaterFlowFillsNewPipes: CODE_BUG — Map.fillTiles never incremented newly filled count and stopped expansion at non-termination cells, so prevFilledTiles stayed 0 and hasLost incorrectly returned true.
+- DelayBarTest#distanceGrowsAsValuePassesZero: CODE_BUG — DelayBar initialValue setup threw.
+- MapTest#tryPlacePipeFailsOnTerminationCell: CODE_BUG — Map.tryPlacePipe recursion caused stack overflow instead of rejecting placement on termination cells.
+- GameTest#placePipeFailsOutsidePlayableArea: CODE_BUG — DelayBar initialValue setup threw.
+- GameTest#hasLostTrueWhenWaterFlowFillsNothingNew: CODE_BUG — DelayBar setup threw; Map.fillTiles must record newly filled tile count so loss is detected when an advancing update fills nothing.
+- GameTest#placePipeFailsOnWallLeavingStateUnchanged: CODE_BUG — DelayBar initialValue setup threw.
+- DelayBarTest#distanceAdvancesOnePerCountdownAfterDelay: CODE_BUG — DelayBar initialValue setup threw.
+- MapTest#fillTilesFillsReachablePipes: CODE_BUG — Map.fillTiles failed to traverse through pipes (only expanded from termination cells) and left prevFilledTiles at zero.
+- DelayBarTest#countdownMayGoNegative: CODE_BUG — DelayBar initialValue setup threw.
+- GameTest#placePipeFailsOnSourceCell: CODE_BUG — DelayBar initialValue setup threw.

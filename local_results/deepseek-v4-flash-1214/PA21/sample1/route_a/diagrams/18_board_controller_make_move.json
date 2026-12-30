@@ -1,0 +1,79 @@
+{
+  "scenario": "18_board_controller_make_move",
+  "title": "Inertial sliding outcomes for Alive, Invalid, and Dead moves",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "Direction", "MoveResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "player slides to the board boundary and collects a Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Alive",
+              "checks": [
+                "result newPosition is the final boundary cell",
+                "collectedGems contains the Gem position",
+                "Gem entity was removed from its cell",
+                "player is located at the final position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "first step is immediately blocked by a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(LEFT)",
+              "return": "Invalid",
+              "checks": [
+                "result newPosition equals the original player position",
+                "player remains at the original position",
+                "board cells and entities remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player hits a Mine during the slide",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(DOWN)",
+              "return": "Dead",
+              "checks": [
+                "result newPosition equals the original player position",
+                "result minePosition equals the Mine cell position",
+                "player remains at the original position",
+                "Gem passed before the Mine is neither collected nor removed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "player slides and stops on an empty StopCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(UP)",
+              "return": "Alive",
+              "checks": [
+                "result newPosition equals the StopCell position",
+                "player is located at the StopCell position",
+                "collectedGems is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

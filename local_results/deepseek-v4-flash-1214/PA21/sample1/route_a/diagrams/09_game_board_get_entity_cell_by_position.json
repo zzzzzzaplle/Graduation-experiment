@@ -1,0 +1,43 @@
+{
+  "scenario": "09_game_board_get_entity_cell_by_position",
+  "title": "GameBoard entity cell lookup by Position",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "EntityCell", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target Position holds an EntityCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position)",
+              "return": "EntityCell at the supplied Position",
+              "checks": [
+                "returned EntityCell is the cell at the supplied Position",
+                "returned cell entity is a Gem"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target Position holds a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position)",
+              "return": "null",
+              "checks": [
+                "returned value is null",
+                "no exception is thrown"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

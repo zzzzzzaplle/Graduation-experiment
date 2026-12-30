@@ -1,0 +1,59 @@
+{
+  "scenario": "21_game_controller_process_undo",
+  "title": "Undo processing pops the latest Alive move or reports none available",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "MoveStack", "Direction"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "an Alive move is available on the MoveStack",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive",
+              "checks": [
+                "moveStack contains one Alive result",
+                "numMoves is incremented by one",
+                "player moved and collected items were removed"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processUndo()",
+              "return": "true",
+              "checks": [
+                "moveStack is now empty",
+                "moveStack popCount is incremented by one",
+                "numMoves is unchanged by the undo",
+                "player position is restored to the original position",
+                "collected Gems and ExtraLives are restored",
+                "finite ExtraLife lives gain is reversed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no Alive move is available on the MoveStack",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processUndo()",
+              "return": "false",
+              "checks": [
+                "moveStack popCount remains unchanged",
+                "player position and board remain unchanged",
+                "numMoves and numLives remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

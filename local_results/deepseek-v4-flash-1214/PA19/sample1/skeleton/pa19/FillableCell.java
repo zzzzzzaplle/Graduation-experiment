@@ -120,13 +120,13 @@ public class FillableCell extends Cell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders this fillable cell as a single character for display.
-   * Related Features: pipe.
-   * Related Classes: Pipe
-   * Input: None
-   * Output: char — '.' if empty, otherwise the pipe's rendering character.
-   * Pre-condition: None
-   * Post-condition: FillableCell state unchanged.
+   * 1. Summary: Renders the fillable cell as a single character.
+   * 3. Related Features: pipe.
+   * 4. Related Classes: Pipe
+   * 5. Input: None.
+   * 6. Output: A char: '.' for an empty cell, or the pipe-rendering character for a placed pipe.
+   * 7. Pre-condition: The FillableCell is initialized; pipe is either null or a valid Pipe.
+   * 8. Post-condition: The cell is unchanged and its rendering character is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

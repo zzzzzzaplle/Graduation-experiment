@@ -1,0 +1,44 @@
+{
+  "scenario": "19_start_game_loop",
+  "title": "JesonMor.start loops over turns, updates board, numMoves and scores, refreshes output and returns the winner",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the game reaches a post-move win condition after one or more executed turns",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "start()",
+              "return": "the winning player",
+              "checks": [
+                "returned winner is one of the configured players",
+                "game.numMoves equals the number of executed moves and is at least configuration.numMovesProtection",
+                "the sum of both players' scores equals the total Manhattan distance of all executed moves"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the game ends by deadlock after at least one executed turn and no post-move winner has triggered",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "start()",
+              "return": "the player with the higher score or the current player on a tie",
+              "checks": [
+                "game.numMoves is greater than zero",
+                "returned winner is the player with the higher score, or the deadlocked current player when scores are tied"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

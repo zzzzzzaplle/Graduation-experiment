@@ -44,47 +44,54 @@ public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rul
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a Knight move is not blocked by a piece on the orthogonally adjacent square along the two-square axis (Horse-leg rule).
+   * Summary: Validates only the Knight's blocking/leg rule. For an L-shaped Knight move, the Knight is blocked when the orthogonally adjacent square along the two-square axis contains any piece. The L-shape itself is validated by KnightMoveRule, not by this rule.
    * Algorithm:
-   *   1. dx = move.destination.x - move.source.x; dy = move.destination.y - move.source.y.
-   *   2. If |dx| == 2: legX = move.source.x + sign(dx); legY = move.source.y.
-   *   3. Else if |dy| == 2: legX = move.source.x; legY = move.source.y + sign(dy).
-   *   4. Else return true (not an L-shape; this rule is not applicable, so it does not block the move).
-   *   5. Return game.getPiece(legX, legY) == null (leg square must be empty).
-   * Related Features: None directly.
-   * Related Classes: Game, Move
-   * Input: game - current Game; move - the Move to validate.
-   * Output: boolean - true if the move is not blocked (leg square empty, or move is not L-shaped so this rule does not apply); false if blocked.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns false iff the move is L-shaped and the orthogonal adjacent square along the two-square axis is occupied; otherwise returns true.
+   *   dx = destination.x - source.x
+   *   dy = destination.y - source.y
+   *   if abs(dx) == 2 and abs(dy) == 1:
+   *     leg = Place(source.x + sign(dx), source.y)
+   *   else if abs(dx) == 1 and abs(dy) == 2:
+   *     leg = Place(source.x, source.y + sign(dy))
+   *   else:
+   *     return true
+   *   return game.getPiece(leg) == null
+   * Related Features: None
+   * Related Classes: Game, Move, Place, Piece
+   * Input: game: current Game providing board access; move: candidate Move with source and destination Places.
+   * Output: boolean: true if the move is not L-shaped (the blocking rule is not applicable) or the relevant leg square is empty; false if the move is L-shaped and the leg square contains any piece.
+   * Pre-condition: game is initialized; move, source and destination are non-null; source and destination are within the board.
+   * Post-condition: No state is modified. For L-shaped moves, the result is false exactly when the orthogonally adjacent leg square along the two-square axis contains a piece; for non-L-shaped moves, the result is true.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    final int dx = move.getDestination().getX() - move.getSource().getX();
-    final int dy = move.getDestination().getY() - move.getSource().getY();
+    final Place source = move.getSource();
+    final Place destination = move.getDestination();
 
-    int legX;
-    int legY;
+    final int dx = destination.getX() - source.getX();
+    final int dy = destination.getY() - source.getY();
 
-    if (Math.abs(dx) == 2)
+    final Place leg;
+    if (Math.abs(dx) == 2 && Math.abs(dy) == 1)
     {
-      legX = move.getSource().getX() + (dx > 0 ? 1 : -1);
-      legY = move.getSource().getY();
+      leg = Pa20Factory.eINSTANCE.createPlace();
+      leg.setX(source.getX() + Integer.signum(dx));
+      leg.setY(source.getY());
     }
-    else if (Math.abs(dy) == 2)
+    else if (Math.abs(dx) == 1 && Math.abs(dy) == 2)
     {
-      legX = move.getSource().getX();
-      legY = move.getSource().getY() + (dy > 0 ? 1 : -1);
+      leg = Pa20Factory.eINSTANCE.createPlace();
+      leg.setX(source.getX());
+      leg.setY(source.getY() + Integer.signum(dy));
     }
     else
     {
       return true;
     }
 
-    return game.getPiece(legX, legY) == null;
+    return game.getPiece(leg) == null;
   }
 
   /**

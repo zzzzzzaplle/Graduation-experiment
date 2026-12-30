@@ -1,0 +1,47 @@
+{
+  "scenario": "14_move_piece",
+  "title": "JesonMor.movePiece moves the source piece to destination and clears the source square",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Move", "Piece"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the destination square is empty (non-capturing move)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "movePiece(move)",
+              "return": "void",
+              "checks": [
+                "getPiece(move.getSource()) is null after the move",
+                "getPiece(move.getDestination()) is the piece that was on source before the move",
+                "all other board squares are unchanged",
+                "numMoves and player scores are unchanged by movePiece"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the destination square holds an opponent piece (capturing move)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "movePiece(move)",
+              "return": "void",
+              "checks": [
+                "getPiece(move.getSource()) is null after the move",
+                "getPiece(move.getDestination()) is the piece that was on source before the move",
+                "the captured piece is no longer on the board",
+                "numMoves and player scores are unchanged by movePiece"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

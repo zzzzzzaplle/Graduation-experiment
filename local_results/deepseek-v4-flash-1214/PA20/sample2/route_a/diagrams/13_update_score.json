@@ -1,0 +1,44 @@
+{
+  "scenario": "13_update_score",
+  "title": "Player score increment by Manhattan move distance",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "updateScore(player, piece, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the move changes position by a positive Manhattan distance",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "player score equals the previous score plus the absolute x difference plus the absolute y difference",
+                "board contents are unchanged",
+                "numMoves and current player are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move source and destination are identical with zero Manhattan distance",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "player score is unchanged",
+                "board contents are unchanged",
+                "numMoves and current player are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

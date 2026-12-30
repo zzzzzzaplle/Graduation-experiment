@@ -1,0 +1,73 @@
+{
+  "scenario": "09_pipe_queue_peek",
+  "title": "peek returns the front pipe without removing it or null when the queue is empty",
+  "actor": "TestClient",
+  "participants": ["PipeQueue", "Game", "Pa19Factory", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "queue contains pipes",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getPipeQueue()",
+              "return": "PipeQueue containing [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 5",
+                "pipeQueue.getPipeQueue().get(0).getShape() is HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "peek()",
+              "return": "the HORIZONTAL pipe at the front",
+              "checks": [
+                "peek() returns the same object as pipeQueue.getPipeQueue().get(0)",
+                "peek() shape is HORIZONTAL",
+                "pipeQueue size remains 5",
+                "queue order remains unchanged with HORIZONTAL first and VERTICAL second"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "queue is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createPipeQueue()",
+              "return": "empty PipeQueue",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "peek()",
+              "return": "null",
+              "checks": [
+                "peek() returns null",
+                "pipeQueue remains empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

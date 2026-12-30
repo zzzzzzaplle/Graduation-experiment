@@ -44,13 +44,13 @@ public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a given move obeys the Knight's L-shape movement rule.
+   * Summary: Validates the Knight's L-shaped movement geometry.
    * Related Features: None
    * Related Classes: Move, Place
-   * Input: game - current Game (non-null); move - the Move to validate (non-null).
-   * Output: boolean - true if the move is an L-shape, false otherwise.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns true iff the move is an L-shape (2+1 or 1+2).
+   * Input: move: Move with non-null source and destination.
+   * Output: boolean: true if the move has Knight L-shape geometry; otherwise false.
+   * Pre-condition: move, source, and destination are non-null.
+   * Post-condition: Returns true exactly for the eight possible L-shaped displacements; no game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

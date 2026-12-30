@@ -105,28 +105,33 @@ public class TerminalInputEngine extends InputEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reads one terminal command line and converts it into the corresponding Action object.
-   * Algorithm:
-   *   1. If terminalScanner has no next line (EOF), return InvalidInput with initiator -1 and message StringResources.INVALID_INPUT_MESSAGE.
-   *   2. Read the next input line from terminalScanner. Do not trim or otherwise normalize it; command matching is case-insensitive only.
-   *   3. If the line equals "exit" ignoring case, return Exit with initiator -1.
-   *   4. If the line has length exactly 1, map case-insensitively:
-   *        w/W -> Up(initiator 0), a/A -> Left(0), s/S -> Down(0), d/D -> Right(0), r/R -> Undo(0);
-   *        k/K -> Up(initiator 1), h/H -> Left(1), j/J -> Down(1), l/L -> Right(1), u/U -> Undo(1).
-   *   5. For every other input (empty line, whitespace-padded command, multi-character non-"exit", or unknown command), return InvalidInput with initiator -1 and message StringResources.INVALID_INPUT_MESSAGE.
-   * Related Features: terminalScanner
-   * Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
-   * Input: None directly; reads one line from terminalScanner.
-   * Output: A non-null Action: one of Up, Down, Left, Right, Undo, Exit, or InvalidInput, with initiator values as specified above.
-   * Pre-condition: terminalScanner is initialized and associated with the terminal input stream.
-   * Post-condition: If a line was available, exactly that line is consumed; exactly one Action is returned; the game state is not modified.
+   * 1. Summary: Reads the next terminal command and converts it case-insensitively into the corresponding Action.
+   * 2. Algorithm:
+   *    - Read and trim the next input token from terminalScanner. If no token is available, return InvalidInput with initiator -1 and StringResources.INVALID_INPUT_MESSAGE.
+   *    - Compare the token ignoring case.
+   *    - Map w to Up(0), a to Left(0), s to Down(0), d to Right(0), r to Undo(0).
+   *    - Map k to Up(1), h to Left(1), j to Down(1), l to Right(1), u to Undo(1).
+   *    - Map exit to Exit (initiator -1).
+   *    - For every other token, return InvalidInput with initiator -1 and StringResources.INVALID_INPUT_MESSAGE.
+   * 3. Related Features: terminalScanner
+   * 4. Related Classes: Action, Up, Down, Left, Right, Undo, Exit, InvalidInput
+   * 5. Input: None directly; consumes one whitespace-delimited command token from terminalScanner.
+   * 6. Output: Action - one of Up, Down, Left, Right, Undo, Exit, or InvalidInput. Move/Undo initiators are 0 or 1; InvalidInput and Exit use initiator -1.
+   * 7. Pre-condition: terminalScanner is initialized and non-null.
+   * 8. Post-condition: One token is consumed when available; the returned Action represents the command, or InvalidInput when the token is unknown/empty/unavailable. The engine holds no additional game state.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Action fetchAction()
   {
-    if (!getTerminalScanner().hasNextLine())
+    String token = null;
+    if (getTerminalScanner() != null && getTerminalScanner().hasNext())
+    {
+      token = getTerminalScanner().next().trim();
+    }
+
+    if (token == null || token.isEmpty())
     {
       InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
       invalidInput.setInitiator(-1);
@@ -134,79 +139,79 @@ public class TerminalInputEngine extends InputEngine
       return invalidInput;
     }
 
-    String line = getTerminalScanner().nextLine();
-
-    if (line.equalsIgnoreCase(StringResources.EXIT_COMMAND_TEXT))
+    if ("w".equalsIgnoreCase(token))
     {
-      Exit exit = Pa22Factory.eINSTANCE.createExit();
-      exit.setInitiator(-1);
-      return exit;
+      Up action = Pa22Factory.eINSTANCE.createUp();
+      action.setInitiator(0);
+      return action;
     }
-
-    if (line.length() == 1)
+    else if ("a".equalsIgnoreCase(token))
     {
-      char command = line.charAt(0);
-      switch (command)
-      {
-        case 'w':
-        case 'W':
-          Up up = Pa22Factory.eINSTANCE.createUp();
-          up.setInitiator(0);
-          return up;
-        case 'a':
-        case 'A':
-          Left left = Pa22Factory.eINSTANCE.createLeft();
-          left.setInitiator(0);
-          return left;
-        case 's':
-        case 'S':
-          Down down = Pa22Factory.eINSTANCE.createDown();
-          down.setInitiator(0);
-          return down;
-        case 'd':
-        case 'D':
-          Right right = Pa22Factory.eINSTANCE.createRight();
-          right.setInitiator(0);
-          return right;
-        case 'r':
-        case 'R':
-          Undo undo = Pa22Factory.eINSTANCE.createUndo();
-          undo.setInitiator(0);
-          return undo;
-        case 'k':
-        case 'K':
-          Up up1 = Pa22Factory.eINSTANCE.createUp();
-          up1.setInitiator(1);
-          return up1;
-        case 'h':
-        case 'H':
-          Left left1 = Pa22Factory.eINSTANCE.createLeft();
-          left1.setInitiator(1);
-          return left1;
-        case 'j':
-        case 'J':
-          Down down1 = Pa22Factory.eINSTANCE.createDown();
-          down1.setInitiator(1);
-          return down1;
-        case 'l':
-        case 'L':
-          Right right1 = Pa22Factory.eINSTANCE.createRight();
-          right1.setInitiator(1);
-          return right1;
-        case 'u':
-        case 'U':
-          Undo undo1 = Pa22Factory.eINSTANCE.createUndo();
-          undo1.setInitiator(1);
-          return undo1;
-        default:
-          break;
-      }
+      Left action = Pa22Factory.eINSTANCE.createLeft();
+      action.setInitiator(0);
+      return action;
     }
-
-    InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
-    invalidInput.setInitiator(-1);
-    invalidInput.setMessage(StringResources.INVALID_INPUT_MESSAGE);
-    return invalidInput;
+    else if ("s".equalsIgnoreCase(token))
+    {
+      Down action = Pa22Factory.eINSTANCE.createDown();
+      action.setInitiator(0);
+      return action;
+    }
+    else if ("d".equalsIgnoreCase(token))
+    {
+      Right action = Pa22Factory.eINSTANCE.createRight();
+      action.setInitiator(0);
+      return action;
+    }
+    else if ("r".equalsIgnoreCase(token))
+    {
+      Undo action = Pa22Factory.eINSTANCE.createUndo();
+      action.setInitiator(0);
+      return action;
+    }
+    else if ("k".equalsIgnoreCase(token))
+    {
+      Up action = Pa22Factory.eINSTANCE.createUp();
+      action.setInitiator(1);
+      return action;
+    }
+    else if ("h".equalsIgnoreCase(token))
+    {
+      Left action = Pa22Factory.eINSTANCE.createLeft();
+      action.setInitiator(1);
+      return action;
+    }
+    else if ("j".equalsIgnoreCase(token))
+    {
+      Down action = Pa22Factory.eINSTANCE.createDown();
+      action.setInitiator(1);
+      return action;
+    }
+    else if ("l".equalsIgnoreCase(token))
+    {
+      Right action = Pa22Factory.eINSTANCE.createRight();
+      action.setInitiator(1);
+      return action;
+    }
+    else if ("u".equalsIgnoreCase(token))
+    {
+      Undo action = Pa22Factory.eINSTANCE.createUndo();
+      action.setInitiator(1);
+      return action;
+    }
+    else if (StringResources.EXIT_COMMAND_TEXT.equalsIgnoreCase(token))
+    {
+      Exit action = Pa22Factory.eINSTANCE.createExit();
+      action.setInitiator(-1);
+      return action;
+    }
+    else
+    {
+      InvalidInput invalidInput = Pa22Factory.eINSTANCE.createInvalidInput();
+      invalidInput.setInitiator(-1);
+      invalidInput.setMessage(StringResources.INVALID_INPUT_MESSAGE);
+      return invalidInput;
+    }
   }
 
   /**

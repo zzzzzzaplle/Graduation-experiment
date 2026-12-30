@@ -1,0 +1,63 @@
+{
+  "scenario": "05_archer_available_moves",
+  "title": "Archer legal move generation with clear paths and capture screen",
+  "actor": "TestClient",
+  "participants": ["Archer", "JesonMor", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Archer",
+      "call": "getAvailableMoves(game, source)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source contains this Archer, paths are clear, and one screen lies between source and an enemy piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "all legal Archer moves from source",
+              "checks": [
+                "every returned move has source equal to the specified source square",
+                "every returned move is orthogonally aligned with source",
+                "the capture of the enemy piece over the single screen is included",
+                "an occupied destination with no screen between source and destination is excluded",
+                "every non-capturing move has a completely clear path",
+                "the returned list contains no duplicate moves",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "protection is active and a candidate destination beyond a screen would be a capture",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "legal Archer moves excluding all captures",
+              "checks": [
+                "no returned move targets an occupied square",
+                "non-capturing moves along clear paths remain available",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source is outside the board or does not contain this Archer",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty list",
+              "checks": [
+                "result is empty",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

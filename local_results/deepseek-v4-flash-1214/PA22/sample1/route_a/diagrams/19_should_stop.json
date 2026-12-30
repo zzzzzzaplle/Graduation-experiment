@@ -1,0 +1,65 @@
+{
+  "scenario": "19_should_stop",
+  "title": "AbstractSokobanGame.shouldStop returns true after Exit or on win and false otherwise",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "Exit"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "an Exit action has been processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(exit)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "isExitSpecified is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "shouldStop()",
+              "return": "true",
+              "checks": [
+                "returns true after exit"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the current state is winning because every destination holds a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "shouldStop()",
+              "return": "true",
+              "checks": [
+                "returns true when state.isWin returns true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no Exit has been processed and the state is not winning",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "shouldStop()",
+              "return": "false",
+              "checks": [
+                "returns false when neither exit nor win condition holds"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "scenario": "06_game_state_checkpoint_and_undo",
+  "title": "GameState checkpoints pushed transitions and undoes them atomically",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Player", "Box", "Empty", "GameStateTransition"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "undoQuota is a finite positive value and a checkpoint exists",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(1)"},
+            {"type": "step", "target": "GameState", "call": "state.move(position(3, 1), position(4, 1))"},
+            {"type": "step", "target": "GameState", "call": "state.move(position(2, 1), position(3, 1))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.checkpoint()",
+              "checks": [
+                "state.getHistory().size() == 1",
+                "state.getCurrentTransition().getMoves() is null or empty",
+                "state.getEntity(position(4, 1)) is a Box",
+                "state.getEntity(position(3, 1)) is a Player",
+                "state.getUndoQuota() == 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.undo()",
+              "checks": [
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(3, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(4, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is unlimited (-1) and a checkpoint exists",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(-1)"},
+            {"type": "step", "target": "GameState", "call": "state.move(position(3, 1), position(4, 1))"},
+            {"type": "step", "target": "GameState", "call": "state.move(position(2, 1), position(3, 1))"},
+            {"type": "step", "target": "GameState", "call": "state.checkpoint()"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.undo()",
+              "checks": [
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(3, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(4, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == -1",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no checkpoint exists but a plain move is pending",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(2)"},
+            {"type": "step", "target": "GameState", "call": "state.move(position(2, 1), position(1, 1))"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.undo()",
+              "checks": [
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(1, 1)) is an Empty entity",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 2",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no move and no checkpoint exist",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.setUndoQuota(3)"},
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.undo()",
+              "checks": [
+                "state.getEntity(position(2, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(3, 1)) is a Box with getPlayerId() == 0",
+                "state.getHistory().isEmpty()",
+                "state.getUndoQuota() == 3",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
 
 import org.eclipse.emf.ecore.util.EObjectContainmentEList;
 import org.eclipse.emf.ecore.util.InternalEList;
+import java.util.NoSuchElementException;
 
 /**
  * <!-- begin-user-doc -->
@@ -144,15 +145,14 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Pushes a new Alive move onto the top of the stack.
-   * Algorithm:
-   *   moves.add(move)
-   * Related Features: moves
-   * Related Classes: MoveResult, Alive
-   * Input: move: a non-null MoveResult that is an Alive instance; only Alive moves are pushed by the game.
+   * Summary: Adds an Alive MoveResult to the top of the stack.
+   * Algorithm: Append move to the end of moves.
+   * Related Features: moves.
+   * Related Classes: MoveResult, Alive.
+   * Input: move: MoveResult, non-null; must be an Alive result (not Invalid or Dead).
    * Output: None.
-   * Pre-condition: move is non-null and is an Alive result.
-   * Post-condition: move becomes the new top of the stack; existing moves and the cumulative popCount are unchanged.
+   * Pre-condition: move is non-null and is an Alive instance; moves is initialized.
+   * Post-condition: moves size increases by one; move becomes the top element; popCount is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -166,47 +166,49 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Removes and returns the latest stored Alive move and records one undo in popCount.
-   * Algorithm:
-   *   top = moves.remove(moves.size() - 1)
-   *   popCount = popCount + 1
-   *   return top
-   * Related Features: moves, popCount
-   * Related Classes: MoveResult, Alive
+   * Summary: Removes and returns the most recently pushed MoveResult and records an undo.
+   * Algorithm: If moves is empty, throw NoSuchElementException; remove and save the last element; increment popCount; return the removed element.
+   * Related Features: moves, popCount.
+   * Related Classes: MoveResult.
    * Input: None.
-   * Output: The removed top MoveResult, which is guaranteed to be an Alive instance because only Alive moves are stored.
-   * Pre-condition: The stack is not empty; all stored moves are Alive results.
-   * Post-condition: The top move is removed, the remaining order is preserved, and popCount is increased by exactly one.
+   * Output: MoveResult, the removed top element.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: moves size decreases by one; popCount increases by one; the removed MoveResult is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public MoveResult pop()
   {
-    MoveResult top = getMoves().remove(getMoves().size() - 1);
+    if (getMoves().isEmpty())
+      throw new NoSuchElementException();
+
+    MoveResult removed = getMoves().remove(getMoves().size() - 1);
     setPopCount(getPopCount() + 1);
-    return top;
+    return removed;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the latest stored Alive move without removing it.
-   * Algorithm:
-   *   return moves.get(moves.size() - 1)
-   * Related Features: moves
-   * Related Classes: MoveResult, Alive
+   * Summary: Returns the most recently pushed MoveResult without removing it.
+   * Algorithm: If moves is empty, throw NoSuchElementException; otherwise return moves.get(moves.size() - 1).
+   * Related Features: moves.
+   * Related Classes: MoveResult.
    * Input: None.
-   * Output: The top MoveResult, which is guaranteed to be an Alive instance because only Alive moves are stored.
-   * Pre-condition: The stack is not empty; all stored moves are Alive results.
-   * Post-condition: The stack and popCount are unchanged.
+   * Output: MoveResult, the top element of the stack.
+   * Pre-condition: The stack is non-empty.
+   * Post-condition: The stack contents and popCount are unchanged; the top MoveResult is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public MoveResult peek()
   {
+    if (getMoves().isEmpty())
+      throw new NoSuchElementException();
+
     return getMoves().get(getMoves().size() - 1);
   }
 
@@ -214,15 +216,14 @@ public class MoveStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reports whether the move stack contains no moves.
-   * Algorithm:
-   *   return moves.isEmpty()
-   * Related Features: moves
-   * Related Classes: None
+   * Summary: Tests whether the move stack contains no undoable moves.
+   * Algorithm: Return moves.isEmpty().
+   * Related Features: moves.
+   * Related Classes: MoveResult.
    * Input: None.
-   * Output: true if there are no stored moves; otherwise false.
+   * Output: boolean, true iff moves contains no elements.
    * Pre-condition: moves is initialized.
-   * Post-condition: No state changes.
+   * Post-condition: The stack is unchanged.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

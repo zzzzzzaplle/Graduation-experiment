@@ -1,0 +1,58 @@
+{
+  "scenario": "18_jeson_mor_start",
+  "title": "JesonMor start runs the game loop until a winner is determined",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "start()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "current player has no legal move at start and both scores are tied",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the current player",
+              "checks": [
+                "returned winner is the current player",
+                "numMoves remains 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "current player has no legal move at start and the opponent has a higher score",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the opponent player",
+              "checks": [
+                "returned winner is the player with the higher score",
+                "numMoves remains 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "current player executes a winning move after protection ends",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the winning player",
+              "checks": [
+                "returned winner is the player who executed the winning move",
+                "numMoves is at least 1",
+                "the executing player's score increased by the move Manhattan distance"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

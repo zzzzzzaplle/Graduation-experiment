@@ -42,13 +42,13 @@ public class Left extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position one cell to the left of the given position.
-   * Related Features: None
-   * Related Classes: Position
-   * Input: currentPosition: non-null Position with integer x and y coordinates.
-   * Output: Position: new Position with x decreased by 1 and the same y.
-   * Pre-condition: currentPosition is non-null.
-   * Post-condition: Returned position has coordinates (currentPosition.x-1, currentPosition.y); no boundary check is performed.
+   * 1. Summary: Computes the grid position one cell to the left of the given position.
+   * 3. Related Features: None
+   * 4. Related Classes: Position
+   * 5. Input: currentPosition: Position, non-null, with integer x and y coordinates (zero-based; x increases rightward).
+   * 6. Output: Position: a new Position with x decreased by 1 and the same y. The result may lie outside the board; the caller must validate bounds.
+   * 7. Pre-condition: currentPosition is non-null.
+   * 8. Post-condition: The returned Position has (x-1, y); currentPosition is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

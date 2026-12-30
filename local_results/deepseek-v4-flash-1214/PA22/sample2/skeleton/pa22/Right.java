@@ -42,13 +42,13 @@ public class Right extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position immediately to the right of the given position.
+   * Summary: Computes the position immediately to the right of a given position.
    * Related Features: None
    * Related Classes: Position
-   * Input: currentPosition — non-null Position with integer coordinates (x, y).
-   * Output: Position — new Position with x + 1 and the same y; coordinates are not bounded by this operation.
+   * Input: currentPosition: Position - non-null position; x and y are integer grid coordinates.
+   * Output: Position - new Position at (currentPosition.x + 1, currentPosition.y). No boundary check is performed.
    * Pre-condition: currentPosition is non-null.
-   * Post-condition: currentPosition is unchanged and the returned Position represents one cell rightward.
+   * Post-condition: currentPosition is unchanged; the returned Position has the rightward offset applied.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -144,14 +144,14 @@ public class EntityCell extends Cell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Replaces the Entity held by this EntityCell and maintains the bidirectional association with Entity.owner.
-   * Algorithm: Save the current entity. If it is the same as newEntity, return it. Detach the old entity's owner if it points to this cell, detach newEntity from any previous cell if necessary, set this.entity to newEntity, and set newEntity.owner to this when newEntity is non-null. Return the previous entity.
-   * Related Features: entity.
-   * Related Classes: Entity.
-   * Input: newEntity: Entity or null; null clears the cell.
-   * Output: The previous Entity held by this cell, or null if the cell was empty.
-   * Pre-condition: newEntity is null or an Entity. For a StopCell, the overriding operation restricts newEntity to null or Player.
-   * Post-condition: this.entity == newEntity; if newEntity != null then newEntity.owner == this; if the previous entity is non-null and differs from newEntity, it no longer has this cell as owner; the cell holds at most one entity.
+   * Summary: Replaces the Entity held by this EntityCell and maintains the Entity-to-owner association.
+   * Algorithm: Let oldEntity = this.entity. If oldEntity is not null and oldEntity.owner == this, call oldEntity.setowner(null). Set this.entity = newEntity. If newEntity is not null, call newEntity.setowner(this). Return oldEntity.
+   * Related Features: entity
+   * Related Classes: Entity, EntityCell
+   * Input: newEntity: Entity or null. A non-null Entity should be unowned or already owned by this cell.
+   * Output: The previously held Entity, or null if the cell was empty.
+   * Pre-condition: newEntity is null, is unowned, or is already owned by this EntityCell; the cell and Entity objects are valid.
+   * Post-condition: this.entity == newEntity; if oldEntity is not null and oldEntity != newEntity, then oldEntity.owner != this (the old Entity is detached from this cell); if newEntity is not null, then newEntity.owner == this; if oldEntity == newEntity, it remains owned by this cell; the returned value is the old Entity.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -159,22 +159,14 @@ public class EntityCell extends Cell
   public Entity setentity(final Entity newEntity)
   {
     Entity oldEntity = getEntity();
-    if (oldEntity == newEntity)
-    {
-      return oldEntity;
-    }
     if (oldEntity != null && oldEntity.getOwner() == this)
     {
-      oldEntity.setOwner(null);
-    }
-    if (newEntity != null && newEntity.getOwner() != null)
-    {
-      newEntity.getOwner().setEntity(null);
+      oldEntity.setowner(null);
     }
     setEntity(newEntity);
-    if (newEntity != null && newEntity.getOwner() != this)
+    if (newEntity != null)
     {
-      newEntity.setOwner(this);
+      newEntity.setowner(this);
     }
     return oldEntity;
   }

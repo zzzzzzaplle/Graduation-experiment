@@ -1,0 +1,7 @@
+# Repair Diagnosis
+
+- edu.pa22.TerminalRenderingEngineTest#renderPreservesExistingStreamContent: CODE_BUG — requirement.txt §5 requires rendering destination cells (underlying Empty) with '@'; render compared Position objects via EList.contains which failed for equal-but-distinct Position instances, so destinations rendered as '.'.
+- edu.pa22.GameStateTest#checkpointWithEmptyTransitionChangesNothing: CODE_BUG — requirement.txt §4 requires an empty current transition checkpoint to do nothing; getMoves() is null on a fresh transition, causing an NPE instead of a no-op.
+- edu.pa22.TerminalSokobanGameTest#runPrintsUndoQuotaStatusAfterSuccessfulUndo: WRONG_TEST — the test constructs a state with one box and zero destinations, which violates requirement.txt §2 (equal box and destination counts); under requirement.txt §3 ("won when every destination position is currently occupied by a Box") an empty destination set is vacuously won, so the game correctly stops without fetching actions.
+- edu.pa22.GameStateTest#undoRevertsPendingMovesAndLatestCheckpointAtomically: CODE_BUG — requirement.txt §4 requires undo to revert transition/checkpoint entities atomically; chained box/player moves in one transition were applied sequentially, overwriting the player with the box and losing the player entity.
+- edu.pa22.TerminalRenderingEngineTest#renderWritesExactBoardSymbolsAndDimensions: CODE_BUG — requirement.txt §5 requires '@' for destination cells holding Empty; Position equality lookup via EList.contains failed, rendering '.' instead.

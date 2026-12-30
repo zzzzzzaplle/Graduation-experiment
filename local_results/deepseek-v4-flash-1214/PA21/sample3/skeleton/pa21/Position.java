@@ -157,13 +157,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a new Position shifted by the supplied row and column deltas without bounds checking.
-   * Related Features: row, col
-   * Related Classes: None
-   * Input: dRow: integer row delta; dCol: integer column delta. Negative, zero, and positive values are allowed.
-   * Output: A new Position with row' = row + dRow and col' = col + dCol.
-   * Pre-condition: The Position is initialized.
-   * Post-condition: This Position is unchanged; the returned Position may lie outside any board boundary.
+   * Summary: Creates a new Position displaced by the given row and column deltas.
+   * Related Features: row, col.
+   * Related Classes: Position.
+   * Input: dRow: int row delta; dCol: int column delta.
+   * Output: Position with coordinates (row + dRow, col + dCol).
+   * Pre-condition: The arithmetic does not overflow int.
+   * Post-condition: This Position is unchanged; a new Position is returned without board-bound validation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -181,13 +181,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a new Position shifted by a PositionOffset without bounds checking.
-   * Related Features: offsetBy1
-   * Related Classes: PositionOffset
-   * Input: offset: non-null PositionOffset containing dRow and dCol.
-   * Output: A new shifted Position.
-   * Pre-condition: offset is non-null and the Position is initialized.
-   * Post-condition: This Position is unchanged; the result may lie outside board bounds.
+   * Summary: Creates a new Position displaced by a PositionOffset.
+   * Related Features: offsetBy1.
+   * Related Classes: PositionOffset, Position.
+   * Input: offset: PositionOffset containing dRow and dCol.
+   * Output: Position displaced by the offset.
+   * Pre-condition: offset is non-null and arithmetic does not overflow int.
+   * Post-condition: This Position is unchanged; a new displaced Position is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -205,13 +205,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a shifted Position only when the result lies within the supplied board dimensions.
-   * Related Features: row, col
-   * Related Classes: None
-   * Input: dRow: integer row delta; dCol: integer column delta; numRows: positive board row count; numCols: positive board column count.
-   * Output: A new in-bounds Position, or null when the shifted coordinate is outside [0, numRows - 1] x [0, numCols - 1].
-   * Pre-condition: numRows > 0 and numCols > 0; the Position is initialized.
-   * Post-condition: This Position is unchanged; a non-null result is guaranteed to be within bounds and null represents a boundary crossing.
+   * Summary: Creates a displaced Position only when the result lies within given board dimensions.
+   * Related Features: row, col.
+   * Related Classes: Position.
+   * Input: dRow: int; dCol: int; numRows: int > 0; numCols: int > 0.
+   * Output: Position when the offset result is in bounds, otherwise null.
+   * Pre-condition: numRows > 0 and numCols > 0; arithmetic does not overflow int.
+   * Post-condition: This Position is unchanged; a non-null result is guaranteed to have valid board coordinates.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -229,13 +229,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a Position shifted by a PositionOffset only when the result is inside the supplied board dimensions.
-   * Related Features: offsetByOrNull1
-   * Related Classes: PositionOffset
-   * Input: offset: non-null PositionOffset; numRows: positive board row count; numCols: positive board column count.
-   * Output: A new in-bounds Position, or null when the shifted coordinate is outside the board.
-   * Pre-condition: offset is non-null, numRows > 0, numCols > 0, and the Position is initialized.
-   * Post-condition: This Position is unchanged; a non-null result is guaranteed to be within bounds, and null indicates that the shifted coordinate would leave the board.
+   * Summary: Creates a Position displaced by a PositionOffset only when the result is within board bounds.
+   * Related Features: offsetByOrNull1.
+   * Related Classes: PositionOffset, Position.
+   * Input: offset: PositionOffset; numRows: int > 0; numCols: int > 0.
+   * Output: Position when in bounds, otherwise null.
+   * Pre-condition: offset is non-null; numRows > 0 and numCols > 0.
+   * Post-condition: This Position is unchanged; null is returned exactly when the offset result is outside the board.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

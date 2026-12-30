@@ -1,0 +1,137 @@
+{
+  "scenario": "13_delay_bar_countdown_distance",
+  "title": "DelayBar counts down each round and exposes water distance only after passing zero",
+  "actor": "TestClient",
+  "participants": ["DelayBar", "Game", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "delay is still positive while counting down",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 2, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with delay 2",
+              "checks": [
+                "game.getDelayBar().getInitialValue() is 2",
+                "game.getDelayBar().getCurrentValue() is 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getDelayBar()",
+              "return": "DelayBar with initialValue 2 and currentValue 2",
+              "checks": [
+                "delayBar.getInitialValue() is 2",
+                "delayBar.getCurrentValue() is 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "0",
+              "checks": [
+                "distance() returns 0 while currentValue is positive",
+                "currentValue remains 2",
+                "initialValue remains 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "countdown()",
+              "checks": [
+                "currentValue becomes 1",
+                "initialValue remains 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "0",
+              "checks": [
+                "distance() returns 0 while currentValue is positive",
+                "currentValue remains 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "delay has passed zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 1, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game initialized with delay 1",
+              "checks": [
+                "game.getDelayBar().getInitialValue() is 1",
+                "game.getDelayBar().getCurrentValue() is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getDelayBar()",
+              "return": "DelayBar with initialValue 1 and currentValue 1",
+              "checks": [
+                "delayBar.getCurrentValue() is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "countdown()",
+              "checks": [
+                "currentValue is 0 after first countdown",
+                "initialValue remains 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "countdown()",
+              "checks": [
+                "currentValue is -1 after second countdown"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "1",
+              "checks": [
+                "distance() returns 1 when currentValue is -1",
+                "currentValue remains -1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "countdown()",
+              "checks": [
+                "currentValue becomes -2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "2",
+              "checks": [
+                "distance() returns 2 when currentValue is -2",
+                "distance increases by one for each round after the delay has passed zero"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

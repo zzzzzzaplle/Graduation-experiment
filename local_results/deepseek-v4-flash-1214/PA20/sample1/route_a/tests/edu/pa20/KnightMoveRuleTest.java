@@ -3,40 +3,33 @@ package edu.pa20;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class KnightMoveRuleTest
+public class KnightMoveRuleTest
 {
-  private JesonMor game;
-  private KnightMoveRule rule;
-
-  @BeforeEach
-  void setUp()
+  private KnightMoveRule newRule()
   {
-    Configuration cfg = TestSupport.config(7, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    game = TestSupport.game(cfg, TestSupport.emptyBoard(7), p1);
-    rule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    return Pa20Factory.eINSTANCE.createKnightMoveRule();
   }
 
   @Test
-  void lShapeMovesReturnTrue()
+  public void test_07_knight_move_rule_01()
   {
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 3)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 4, 1)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 3, 4)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 1, 0)));
-    assertTrue(rule.validate(game, TestSupport.move(2, 2, 0, 1)));
+    KnightMoveRule rule = newRule();
+    assertTrue(rule.validate(null, TestSupport.move(0, 0, 2, 1)));
   }
 
   @Test
-  void nonLShapeMovesReturnFalse()
+  public void test_07_knight_move_rule_02()
   {
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 2)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 2, 3)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 4, 4)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 3, 3)));
-    assertFalse(rule.validate(game, TestSupport.move(2, 2, 3, 2)));
+    KnightMoveRule rule = newRule();
+    assertFalse(rule.validate(null, TestSupport.move(0, 0, 2, 0)));
+  }
+
+  @Test
+  public void test_07_knight_move_rule_03()
+  {
+    KnightMoveRule rule = newRule();
+    assertFalse(rule.validate(null, TestSupport.move(0, 0, 1, 1)));
   }
 }

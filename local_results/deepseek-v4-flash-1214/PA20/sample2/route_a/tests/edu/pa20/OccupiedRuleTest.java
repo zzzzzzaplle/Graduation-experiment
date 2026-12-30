@@ -1,32 +1,55 @@
 package edu.pa20;
 
+import static edu.pa20.TestModelSupportTest.assertBoardUnchanged;
+import static edu.pa20.TestModelSupportTest.game;
+import static edu.pa20.TestModelSupportTest.move;
+import static edu.pa20.TestModelSupportTest.put;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class OccupiedRuleTest
-{
-  @Test
-  void occupiedSourceIsAllowed()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    TestSupport.put(game, TestSupport.knight(p1), 1, 1);
-    OccupiedRule rule = Pa20Factory.eINSTANCE.createOccupiedRule();
+public class OccupiedRuleTest {
 
-    assertTrue(rule.validate(game, TestSupport.move(1, 1, 2, 3)));
+  private RandomPlayer p1;
+  private RandomPlayer p2;
+  private JesonMor game;
+  private OccupiedRule rule;
+
+  @BeforeEach
+  void setUp() {
+    p1 = TestModelSupportTest.randomPlayer("P1", Color.BLACK);
+    p2 = TestModelSupportTest.randomPlayer("P2", Color.WHITE);
+    game = game(5, 0, 0, p1, p1, p2);
+    put(game, TestModelSupportTest.knight(p1), 1, 1);
+    rule = Pa20Factory.eINSTANCE.createOccupiedRule();
   }
 
   @Test
-  void emptySourceIsRejected()
-  {
-    Player p1 = TestSupport.player("P1");
-    Player p2 = TestSupport.player("P2");
-    JesonMor game = TestSupport.game(5, 0, p1, p2);
-    OccupiedRule rule = Pa20Factory.eINSTANCE.createOccupiedRule();
-
-    assertFalse(rule.validate(game, TestSupport.move(0, 0, 1, 2)));
+  void test_07_occupied_rule_01() {
+    Piece[][] before = TestModelSupportTest.copyBoard(game.getBoard(), 5);
+    assertFalse(rule.validate(game, move(0, 0, 2, 2)));
+    assertBoardUnchanged(before, game.getBoard());
+    assertEquals(0, game.getNumMoves());
+    assertSame(p1, game.getCurrentPlayer());
   }
+
+  @Test
+  void test_07_occupied_rule_02() {
+    Piece[][] before = TestModelSupportTest.copyBoard(game.getBoard(), 5);
+    assertTrue(rule.validate(game, move(1, 1, 2, 2)));
+    assertBoardUnchanged(before, game.getBoard());
+    assertEquals(0, game.getNumMoves());
+    assertSame(p1, game.getCurrentPlayer());
+  }
+
+  @Test
+  void test_07_occupied_rule_03() {
+    assertFalse(rule.validate(null, move(1, 1, 2, 2)));
+    assertFalse(rule.validate(game, null));
+  }
+
 }

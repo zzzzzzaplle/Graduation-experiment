@@ -400,13 +400,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Performs a low-level single-entity move from one position to another and records the transition.
-   * Related Features: entities, currentTransition
-   * Related Classes: Position, Entity, Empty, GameStateTransition
-   * Input: from: Position, non-null; to: Position, non-null; from != to; both within board bounds. The from cell must contain a movable Entity (Player or Box), and the to cell must contain Empty.
-   * Output: None (void).
-   * Pre-condition: The GameState is initialized; from and to are valid, distinct in-bounds positions; from is occupied by a movable entity; to is Empty.
-   * Post-condition: The entity previously at from is at to; from now contains Empty; currentTransition records the move from -> to; no checkpoint is created; destinations are unchanged.
+   * 1. Summary: Applies one primitive entity move and records it in the current transition without creating a checkpoint.
+   * 3. Related Features: entities, currentTransition
+   * 4. Related Classes: Position, Entity, Empty, GameStateTransition
+   * 5. Input: from - source Position containing a Player or Box; to - distinct destination Position containing Empty.
+   * 6. Output: void
+   * 7. Pre-condition: Both positions are valid board coordinates, from is not equal to to, from contains a movable Entity (Player or Box), and to contains Empty.
+   * 8. Post-condition: The original entity is at to, from contains Empty, the move is recorded in currentTransition, and no checkpoint or quota change has occurred.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -424,13 +424,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Commits the accumulated move transition as a checkpoint in the undo history.
-   * Related Features: currentTransition, history
-   * Related Classes: GameStateTransition
-   * Input: None.
-   * Output: None (void).
-   * Pre-condition: currentTransition and history are initialized.
-   * Post-condition: When currentTransition was non-empty, the previous accumulated transition is the top element of history and currentTransition is empty. When empty, neither history nor currentTransition changes. Entity positions, destinations, and undoQuota are unchanged.
+   * 1. Summary: Commits the currently accumulated move transition to the checkpoint history and starts a new empty transition.
+   * 3. Related Features: currentTransition, history
+   * 4. Related Classes: GameStateTransition
+   * 5. Input: None
+   * 6. Output: void
+   * 7. Pre-condition: The GameState is initialized and currentTransition is non-null.
+   * 8. Post-condition: If currentTransition was non-empty, history has the committed transition as its newest entry and currentTransition is empty. If it was empty, history is unchanged. undoQuota and entity positions are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -448,13 +448,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Atomically reverts all uncheckpointed moves and, when present, the most recent checkpointed transition, restoring the state to before the latest checkpoint or, if no checkpoint exists, before the accumulated uncheckpointed moves.
-   * Related Features: currentTransition, history, entities, undoQuota
-   * Related Classes: Position, Entity, Empty, GameStateTransition
-   * Input: None.
-   * Output: None (void).
-   * Pre-condition: The GameState is initialized and undo is permitted: undoQuota == -1 or undoQuota > 0.
-   * Post-condition: All uncheckpointed moves in currentTransition are reversed and currentTransition is empty. If history was non-empty, its most recent checkpoint is removed and reversed, and a finite positive undoQuota is decremented by one while unlimited quota (-1) is unchanged; if history was empty, undoQuota is unchanged. If neither currentTransition nor history had any transition, the state is unchanged. All affected entities are restored consistently, earlier checkpoints remain intact, and destinations are unchanged.
+   * 1. Summary: Atomically reverts the latest undoable transition, including any uncheckpointed moves and, when available, the newest checkpoint.
+   * 3. Related Features: entities, history, currentTransition, undoQuota
+   * 4. Related Classes: GameStateTransition, Position, Entity, Empty
+   * 5. Input: None
+   * 6. Output: void
+   * 7. Pre-condition: The GameState is initialized. When invoked through an Undo action, undoQuota is not 0 (it is -1 or positive).
+   * 8. Post-condition: If a checkpoint was popped, the board is restored to the state corresponding to the previous checkpoint and a finite positive quota is reduced by one. If only uncheckpointed moves were reversed, the board is restored to the most recent checkpoint (or initial state) without changing quota. If nothing was undoable, state is unchanged. currentTransition is empty after any successful reversal, and history contains only remaining earlier checkpoints.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -472,13 +472,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether every destination position is occupied by a Box.
-   * Related Features: destinations, getEntity
-   * Related Classes: Position, Box, Entity
-   * Input: None.
-   * Output: boolean; true iff every destination position currently contains a Box.
-   * Pre-condition: The GameState, destinations, and entities are initialized.
-   * Post-condition: No state is modified; the win condition is evaluated without regard to box ownership.
+   * 1. Summary: Determines whether every destination is currently occupied by a Box.
+   * 3. Related Features: destinations, entities
+   * 4. Related Classes: Position, Box, Entity
+   * 5. Input: None
+   * 6. Output: boolean - true if every destination position contains a Box; false otherwise.
+   * 7. Pre-condition: The GameState, destinations list, and entity map are initialized.
+   * 8. Post-condition: No state is modified; the current win status is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -497,13 +497,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Finds the board position of the Player with the specified ID.
-   * Related Features: entities, boardWidth, boardHeight
-   * Related Classes: Position, Player, Entity
-   * Input: id: int; valid player IDs are in [0, 25], but any integer is accepted.
-   * Output: Position of the matching Player, or null if no such player exists.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: The matching position or null is returned; no state is modified.
+   * 1. Summary: Finds the current board position of the Player with a specified ID.
+   * 3. Related Features: entities
+   * 4. Related Classes: Player, Position, Entity
+   * 5. Input: id - integer player identifier, normally in the range 0..25.
+   * 6. Output: Position of the matching Player, or null if no Player with that ID exists.
+   * 7. Pre-condition: The GameState and entity map are initialized.
+   * 8. Post-condition: No state is modified; the matching Position or null is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -521,13 +521,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the positions of all Player entities currently on the board.
-   * Related Features: entities, boardWidth, boardHeight
-   * Related Classes: Position, Player, Entity
-   * Input: None.
-   * Output: List<Position> containing one Position for each Player entity, ordered by row-major board scan; empty if no players exist.
-   * Pre-condition: The GameState and its entity collection are initialized.
-   * Post-condition: A new list is returned; the board and all game state are unchanged.
+   * 1. Summary: Returns the positions of all Player entities on the board.
+   * 3. Related Features: entities
+   * 4. Related Classes: Player, Position, Entity
+   * 5. Input: None
+   * 6. Output: List<Position> containing one Position for each Player currently present. The list may be empty in an invalid/uninitialized map; order is not semantically significant.
+   * 7. Pre-condition: The GameState and its entity map are initialized.
+   * 8. Post-condition: The entity map and all other state are unchanged; a non-null list of player positions is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -546,13 +546,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Retrieves the Entity at a specified board position.
-   * Related Features: entities, boardWidth, boardHeight
-   * Related Classes: Position, Entity
-   * Input: position: Position, non-null.
-   * Output: The Entity stored at position, or null if the position is absent/out of bounds.
-   * Pre-condition: The GameState is initialized; position is non-null.
-   * Post-condition: The stored entity or null is returned; no state is modified.
+   * 1. Summary: Retrieves the Entity occupying a specified board position.
+   * 3. Related Features: entities
+   * 4. Related Classes: Position, Entity
+   * 5. Input: position - a non-null Position with integer coordinates.
+   * 6. Output: Entity - the entity at position, or null if the position is absent or outside the stored map.
+   * 7. Pre-condition: The GameState and entity map are initialized and position is non-null.
+   * 8. Post-condition: No state is modified; the mapped Entity or null is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

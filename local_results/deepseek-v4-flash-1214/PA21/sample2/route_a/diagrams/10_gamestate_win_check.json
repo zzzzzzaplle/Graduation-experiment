@@ -1,0 +1,43 @@
+{
+  "scenario": "10_gamestate_win_check",
+  "title": "GameState hasWon gem completion check",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "board has no Gems remaining",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()",
+              "return": "true",
+              "checks": [
+                "returns true when GameBoard.getNumGems() is zero",
+                "state remains unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "board still contains at least one Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "hasWon()",
+              "return": "false",
+              "checks": [
+                "returns false when GameBoard.getNumGems() is greater than zero",
+                "state remains unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

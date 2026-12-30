@@ -1,0 +1,48 @@
+{
+  "scenario": "01_place_pipe_success_and_failure",
+  "title": "Place the front pipe on valid and invalid target cells",
+  "actor": "Player",
+  "participants": ["Game"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "placePipe(1, 'A')"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the target cell [1][1] is an empty fillable cell inside the playable area and the queue is non-empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map cell [1][1] contains the previous front pipe of the queue",
+                "the previous front pipe is removed from the queue and the queue size is at least maxGenLength",
+                "cellStack stack size increased by one and its last element is the cell at [1][1]",
+                "numOfSteps increased by one"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target row or column is outside the playable area, the target cell is a wall or termination cell, the target cell is already occupied, or the queue is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "map cell contents are unchanged",
+                "queue order and size are unchanged",
+                "cellStack stack is unchanged",
+                "numOfSteps is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

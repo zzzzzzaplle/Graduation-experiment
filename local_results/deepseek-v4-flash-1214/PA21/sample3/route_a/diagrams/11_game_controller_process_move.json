@@ -1,0 +1,106 @@
+{
+  "scenario": "11_game_controller_process_move",
+  "title": "GameController move processing updates counters, lives and undo stack per MoveResult type",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "GameBoard", "MoveStack", "Direction", "MoveResult"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setNumRows(3)",
+      "checks": ["getNumRows() is 3"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setNumCols(3)",
+      "checks": ["getNumCols() is 3"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setBoard(3 by 3 board with Player at row 1 col 1, Gem at row 0 col 1, Mine at row 2 col 1 and Walls at row 0 col 0, row 0 col 2, row 1 col 0, row 1 col 2, row 2 col 0, row 2 col 2)",
+      "checks": ["a Gem exists at row 0 col 1", "a Mine exists at row 2 col 1", "the Player exists at row 1 col 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setGameBoard(configured GameBoard)",
+      "checks": ["getGameBoard() is the configured board"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setMoveStack(empty MoveStack)",
+      "checks": ["getMoveStack().isEmpty() is true"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setNumLives(3)",
+      "checks": ["getNumLives() is 3"]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "setInitialNumOfGems(1)",
+      "checks": ["getInitialNumOfGems() is 1"]
+    },
+    {
+      "type": "step",
+      "target": "GameController",
+      "call": "setGameState(configured GameState)",
+      "checks": ["getGameState() is the configured state"]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "moving UP slides into the Gem at row 0 col 1 and stops at the board boundary before any Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(Direction.UP)"
+            },
+            {
+              "type": "expect",
+              "return": "an Alive MoveResult with newPosition row 0 col 1",
+              "checks": ["getNumMoves() is 1", "getNumDeaths() is 0", "getNumLives() is 3", "getMoveStack().getMoves().size() is 1", "getMoveStack().getMoves().get(0) is the returned Alive MoveResult", "getMoveStack().getPopCount() is 0", "getNumGems() is 0", "player is at row 0 col 1"]
+            }
+          ]
+        },
+        {
+          "condition": "moving DOWN slides into the Mine at row 2 col 1",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(Direction.DOWN)"
+            },
+            {
+              "type": "expect",
+              "return": "a Dead MoveResult with minePosition row 2 col 1 and newPosition row 1 col 1",
+              "checks": ["getNumMoves() is 1", "getNumDeaths() is 1", "getNumLives() is 2", "getMoveStack().isEmpty() is true", "getNumGems() is 1", "player remains at row 1 col 1"]
+            }
+          ]
+        },
+        {
+          "condition": "moving LEFT is immediately blocked by the Wall at row 1 col 0",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(Direction.LEFT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Invalid MoveResult with newPosition row 1 col 1",
+              "checks": ["getNumMoves() is 0", "getNumDeaths() is 0", "getNumLives() is 3", "getMoveStack().isEmpty() is true", "getNumGems() is 1", "player remains at row 1 col 1"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

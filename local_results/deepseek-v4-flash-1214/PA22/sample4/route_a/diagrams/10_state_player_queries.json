@@ -1,0 +1,65 @@
+{
+  "scenario": "10_state_player_queries",
+  "title": "Finding a player by id and listing all player positions",
+  "actor": "TestClient",
+  "participants": ["GameState", "Player", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "A Player with the requested id is present on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(id)",
+              "return": "Position of the matching Player",
+              "checks": [
+                "returned Position has coordinates matching the matching Player's location",
+                "entity map is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "non-null list of all Player positions",
+              "checks": [
+                "returned list is non-null",
+                "returned list contains one Position per Player entity on the board",
+                "returned list contains the matching Player's Position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "No Player with the requested id is present on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(id)",
+              "return": "null",
+              "checks": [
+                "returned value is null",
+                "entity map is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "non-null list of all present Player positions",
+              "checks": [
+                "returned list is non-null",
+                "returned list size equals the number of Player entities on the board",
+                "returned list contains no position for the absent id"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

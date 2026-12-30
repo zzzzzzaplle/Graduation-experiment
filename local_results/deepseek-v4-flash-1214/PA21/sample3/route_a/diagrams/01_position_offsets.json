@@ -1,0 +1,104 @@
+{
+  "scenario": "01_position_offsets",
+  "title": "Position offset arithmetic and bounds-checked offsets",
+  "actor": "TestClient",
+  "participants": ["Position", "PositionOffset"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "setRow(2)",
+      "checks": ["position row is 2"]
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "setCol(3)",
+      "checks": ["position col is 3"]
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "offsetBy1(1, -2)",
+      "return": "new Position at row 3, col 1",
+      "checks": ["original Position remains row 2, col 3", "returned Position is a different instance from the original"]
+    },
+    {
+      "type": "step",
+      "target": "Position",
+      "call": "offsetBy2(offset with dRow -1 and dCol 2)",
+      "return": "new Position at row 1, col 5",
+      "checks": ["original Position remains row 2, col 3"]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "offsetByOrNull1 result is within board bounds 4 rows by 5 columns",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(1, 1, 4, 5)"
+            },
+            {
+              "type": "expect",
+              "return": "non-null Position at row 3, col 4",
+              "checks": ["original Position remains row 2, col 3"]
+            }
+          ]
+        },
+        {
+          "condition": "offsetByOrNull1 result is outside board bounds 4 rows by 5 columns",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(-3, 0, 4, 5)"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["original Position remains row 2, col 3"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "offsetByOrNull2 result is within board bounds 4 rows by 5 columns",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull2(offset with dRow 1 and dCol 1, 4, 5)"
+            },
+            {
+              "type": "expect",
+              "return": "non-null Position at row 3, col 4",
+              "checks": ["original Position remains row 2, col 3"]
+            }
+          ]
+        },
+        {
+          "condition": "offsetByOrNull2 result is outside board bounds 4 rows by 5 columns",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull2(offset with dRow 3 and dCol 1, 4, 5)"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["original Position remains row 2, col 3"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

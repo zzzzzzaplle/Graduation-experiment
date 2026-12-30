@@ -1,0 +1,81 @@
+{
+  "scenario": "04_game_map_put_entity",
+  "title": "GameMap places, replaces, and clears entities at a map position",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameMap", "Position", "Player", "Empty"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "createGameMap1(3, 3, null, 0)",
+      "return": "map"
+    },
+    {
+      "type": "step",
+      "target": "Pa22Factory",
+      "call": "createPosition()",
+      "return": "position"
+    },
+    {"type": "step", "target": "Position", "call": "position.setX(1)"},
+    {"type": "step", "target": "Position", "call": "position.setY(1)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "placing a Player at an unoccupied position",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createPlayer()", "return": "player"},
+            {"type": "step", "target": "Player", "call": "player.setId(4)"},
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "map.putEntity(position, player)",
+              "checks": [
+                "map.getMap().get(position) is the same Player instance",
+                "map.getPlayerIds() has size 1 and contains 4",
+                "other map entries remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "replacing a Player at an occupied position with an Empty entity",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createPlayer()", "return": "player"},
+            {"type": "step", "target": "Player", "call": "player.setId(4)"},
+            {"type": "step", "target": "GameMap", "call": "map.putEntity(position, player)"},
+            {"type": "step", "target": "Pa22Factory", "call": "createEmpty()", "return": "empty"},
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "map.putEntity(position, empty)",
+              "checks": [
+                "map.getMap().get(position) is the same Empty instance",
+                "map.getPlayerIds() is empty",
+                "other map entries remain unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "placing null at an occupied position leaves the position absent",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createPlayer()", "return": "player"},
+            {"type": "step", "target": "Player", "call": "player.setId(4)"},
+            {"type": "step", "target": "GameMap", "call": "map.putEntity(position, player)"},
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "map.putEntity(position, null)",
+              "checks": [
+                "map.getMap().get(position) is null",
+                "map.getPlayerIds() is empty",
+                "other map entries remain unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

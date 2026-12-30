@@ -1,0 +1,181 @@
+{
+  "scenario": "11_process_action_move_and_push",
+  "title": "AbstractSokobanGame processes valid moves, pushes, and rejects blocked actions",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalSokobanGame", "AbstractSokobanGame", "Left", "Right", "Up", "Down", "InvalidInput", "Exit", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#.bB.#\\n#@..@#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setUndoQuota(-1)"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalSokobanGame()", "return": "game"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "action is a Left move into an Empty cell",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createLeft()", "return": "action"},
+            {"type": "step", "target": "Left", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "result.getAction() is the same action instance",
+                "state.getEntity(position(1, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(2, 1)) is an Empty entity",
+                "state.getHistory().size() == 0",
+                "state.getCurrentTransition().getMoves() maps position(2, 1) to position(1, 1)",
+                "state.getUndoQuota() == -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is a Right move pushing the player's own Box into an Empty cell",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createRight()", "return": "action"},
+            {"type": "step", "target": "Right", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "state.getEntity(position(4, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(3, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(2, 1)) is an Empty entity",
+                "state.getHistory().size() == 1",
+                "the single history checkpoint records both the Box move and the Player move",
+                "state.getCurrentTransition().getMoves() is null or empty",
+                "state.getUndoQuota() == -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is an Up move into a Wall",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createUp()", "return": "action"},
+            {"type": "step", "target": "Up", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Failed",
+                "result.getAction() is the same action instance",
+                "returned Failed getReason() is not null",
+                "state.getEntity(position(2, 1)) is still a Player with getId() == 0",
+                "state.getHistory().size() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is a Down move into a Box owned by another player",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createDown()", "return": "action"},
+            {"type": "step", "target": "Down", "call": "action.setInitiator(0)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Failed",
+                "returned Failed getReason() is not null",
+                "state.getEntity(position(2, 1)) is still a Player with getId() == 0",
+                "state.getEntity(position(2, 2)) is still a Box with getPlayerId() == 1",
+                "state.getHistory().size() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action initiator does not identify a Player on the board",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createLeft()", "return": "action"},
+            {"type": "step", "target": "Left", "call": "action.setInitiator(7)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Failed",
+                "returned Failed getReason() equals StringResources.PLAYER_NOT_FOUND",
+                "state.getEntity(position(2, 1)) is still a Player with getId() == 0",
+                "state.getHistory().size() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is an InvalidInput action",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createInvalidInput()", "return": "action"},
+            {"type": "step", "target": "InvalidInput", "call": "action.setMessage(StringResources.INVALID_INPUT_MESSAGE)"},
+            {"type": "step", "target": "InvalidInput", "call": "action.setInitiator(-1)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Failed",
+                "returned Failed getReason() equals StringResources.INVALID_INPUT_MESSAGE",
+                "state entities are unchanged",
+                "state.getHistory().size() == 0",
+                "state.getCurrentTransition().getMoves() is null or empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "action is an Exit action",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createExit()", "return": "action"},
+            {"type": "step", "target": "Exit", "call": "action.setInitiator(-1)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.processAction(action)",
+              "return": "result",
+              "checks": [
+                "returned ActionResult is an instance of Success",
+                "result.getAction() is the same action instance",
+                "game.isIsExitSpecified() is true",
+                "game.shouldStop() is true",
+                "state entities are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

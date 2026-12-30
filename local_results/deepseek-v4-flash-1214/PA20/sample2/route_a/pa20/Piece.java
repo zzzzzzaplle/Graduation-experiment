@@ -118,15 +118,15 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract returning the single-character display label identifying the concrete piece type.
-   * Algorithm:
-   *   Concrete subclasses return a fixed character: Archer returns 'A' and Knight returns 'K'.
-   * Related Features: None
-   * Related Classes: None
-   * Input: None.
-   * Output: char — the piece-type label, 'A' for Archer or 'K' for Knight.
-   * Pre-condition: None.
-   * Post-condition: Returns the fixed uppercase label associated with the concrete piece type.
+   * 1. Summary: Abstract operation returning the single-character display label of the piece type.
+   * 2. Algorithm:
+   *    - Each concrete subclass returns its fixed label: Knight returns 'K' and Archer returns 'A'.
+   * 3. Related Features: None.
+   * 4. Related Classes: None
+   * 5. Input: None.
+   * 6. Output: char, the piece label ('K' for Knight, 'A' for Archer).
+   * 7. Pre-condition: The concrete Piece instance is fully initialized.
+   * 8. Post-condition: No state is modified and the returned character is the label used when rendering the piece.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -141,19 +141,19 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract for obtaining all legal moves of a concrete piece from a source square using all global rules and only that piece's own movement rules.
-   * Algorithm:
-   *   This operation is abstract. Each concrete subclass must:
-   *   1. Enumerate candidate destinations allowed by its piece geometry.
-   *   2. Validate each candidate against all global rules, including NilMoveRule, OccupiedRule, OutOfBoundaryRule, VacantRule, and FirstNMovesProtectionRule.
-   *   3. Validate it against only the piece-specific rules belonging to that concrete piece type.
-   *   4. Return all surviving Moves without additional player-level filtering.
-   * Related Features: None
-   * Related Classes: Game, Place, Move, Rule
-   * Input: game: Game — current game; source: Place — square containing this piece.
-   * Output: List<Move> — all legal moves of this piece from source; empty if none exist.
-   * Pre-condition: game is initialized; source is within the board and contains this piece.
-   * Post-condition: The concrete implementation returns exactly the legal moves under global rules and its own piece-specific rules; the game state is not modified.
+   * 1. Summary: Abstract contract for obtaining all legal moves of this piece from a specified source square.
+   * 2. Algorithm:
+   *    - Concrete subclasses first verify that source is within the board and contains this piece; otherwise they return an empty list.
+   *    - They enumerate candidate destinations according to the subclass's movement rules.
+   *    - Each candidate is validated against all global rules and only the movement rules specific to that piece subclass.
+   *    - No rules belonging to other piece types and no additional player-level filtering are applied.
+   *    - Valid candidates are returned as Move objects.
+   * 3. Related Features: player.
+   * 4. Related Classes: Game, Place, Move, Player, Rule
+   * 5. Input: game: Game, the current game state; source: Place with zero-based coordinates.
+   * 6. Output: List<Move>, all legal moves for this piece from source; empty if none exists or source is invalid.
+   * 7. Pre-condition: game and source are non-null; the board is initialized. If source is outside the board or does not contain this piece, the result is empty.
+   * 8. Post-condition: No game state is modified. Every returned Move starts at source and satisfies the global rules and the piece-specific rules; the operation performs no extra filtering based on other pieces' rules.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

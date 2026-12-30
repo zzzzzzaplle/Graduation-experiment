@@ -163,22 +163,23 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the list of directions in which the pipe has openings, determined by its shape.
+   * Summary: Returns the set of directions in which this pipe has openings, based on its shape.
    * Algorithm:
-   *   switch shape:
-   *     HORIZONTAL: return [LEFT, RIGHT]
-   *     VERTICAL: return [UP, DOWN]
-   *     TOP_LEFT: return [UP, LEFT]
-   *     TOP_RIGHT: return [UP, RIGHT]
-   *     BOTTOM_LEFT: return [DOWN, LEFT]
-   *     BOTTOM_RIGHT: return [DOWN, RIGHT]
-   *     CROSS: return [UP, DOWN, LEFT, RIGHT]
+   *   1. Map shape to directions:
+   *      HORIZONTAL -> {LEFT, RIGHT}
+   *      VERTICAL -> {UP, DOWN}
+   *      TOP_LEFT -> {UP, LEFT}
+   *      TOP_RIGHT -> {UP, RIGHT}
+   *      BOTTOM_LEFT -> {DOWN, LEFT}
+   *      BOTTOM_RIGHT -> {DOWN, RIGHT}
+   *      CROSS -> {UP, DOWN, LEFT, RIGHT}
+   *   2. Return the resulting list.
    * Related Features: shape
-   * Related Classes: Direction, PipeShape
-   * Input: None.
-   * Output: List<Direction> - the opening directions of the pipe; non-empty list matching the shape.
-   * Pre-condition: shape is a valid PipeShape.
-   * Post-condition: No state is modified; the connection list is returned.
+   * Related Classes: PipeShape, Direction
+   * Input: None
+   * Output: List<Direction> containing two or four distinct opening directions for the pipe's shape.
+   * Pre-condition: The Pipe has a valid non-null PipeShape.
+   * Post-condition: The Pipe state is unchanged and a list of its opening directions is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -187,7 +188,6 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
   public EList<Direction> getConnections()
   {
     EList<Direction> connections = new BasicEList<Direction>();
-
     switch (getShape())
     {
       case HORIZONTAL:
@@ -223,7 +223,6 @@ public class Pipe extends MinimalEObjectImpl.Container implements MapElement
       default:
         break;
     }
-
     return connections;
   }
 

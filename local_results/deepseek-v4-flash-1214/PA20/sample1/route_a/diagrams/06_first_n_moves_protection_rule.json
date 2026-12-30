@@ -1,0 +1,49 @@
+{
+  "scenario": "06_first_n_moves_protection_rule",
+  "title": "FirstNMovesProtectionRule blocks captures while game.numMoves is below the protection length",
+  "actor": "TestClient",
+  "participants": ["FirstNMovesProtectionRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "protection is active (game.numMoves < rule.numProtectedMoves) and the destination holds a piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "FirstNMovesProtectionRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false because capture is forbidden during protection"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive (game.numMoves >= rule.numProtectedMoves) and the destination holds an opponent piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "FirstNMovesProtectionRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true because protection has ended"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is active and the destination square is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "FirstNMovesProtectionRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true because a non-capturing move is allowed during protection"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

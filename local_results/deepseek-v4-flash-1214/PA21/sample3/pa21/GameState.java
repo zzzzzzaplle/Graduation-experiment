@@ -453,14 +453,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
    * Summary: Determines whether all Gems have been collected.
-   * Algorithm:
-   *   return getNumGems() == 0
-   * Related Features: getNumGems
-   * Related Classes: GameBoard
+   * Algorithm: Return getNumGems() == 0.
+   * Related Features: getNumGems, gameBoard.
+   * Related Classes: GameBoard.
    * Input: None.
-   * Output: true when no Gems remain on the board; otherwise false.
-   * Pre-condition: gameBoard is initialized.
-   * Post-condition: No state changes.
+   * Output: boolean, true iff no Gems remain on the board.
+   * Pre-condition: The board is initialized.
+   * Post-condition: State is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -474,41 +473,35 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the player has lost because finite lives have reached zero.
-   * Algorithm:
-   *   return (not hasUnlimitedLives()) and (numLives <= 0)
-   * Related Features: numLives, hasUnlimitedLives
-   * Related Classes: None
+   * Summary: Determines whether the player has lost because finite lives reached zero.
+   * Algorithm: Return true when hasUnlimitedLives() is false and numLives == 0; otherwise return false.
+   * Related Features: numLives, hasUnlimitedLives.
+   * Related Classes: None.
    * Input: None.
-   * Output: true when lives are finite and numLives is zero or less; false otherwise, including unlimited mode.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: No state changes.
+   * Output: boolean, true iff the player is in finite-lives mode with zero lives.
+   * Pre-condition: None.
+   * Post-condition: State is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean hasLost()
   {
-    return !hasUnlimitedLives() && getNumLives() <= 0;
+    return !hasUnlimitedLives() && getNumLives() == 0;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Calculates the current score from board size, collected Gems, moves, undoes, and deaths.
-   * Algorithm:
-   *   initialBoardSize = gameBoard.numRows * gameBoard.numCols
-   *   collectedGems = initialNumOfGems - getNumGems()
-   *   undoes = moveStack.popCount
-   *   score = initialBoardSize + (collectedGems * 10) - (numMoves * 1) - (undoes * 2) - (numDeaths * 4)
-   *   return score
-   * Related Features: initialNumOfGems, numMoves, numDeaths, gameBoard, moveStack, getNumGems
-   * Related Classes: GameBoard, MoveStack
+   * Summary: Calculates the current score using collected Gems, moves, undoes, and deaths.
+   * Algorithm: collectedGems = initialNumOfGems - getNumGems(); initialBoardSize = gameBoard.numRows * gameBoard.numCols; return initialBoardSize + (collectedGems * 10) - (numMoves * 1) - (moveStack.popCount * 2) - (numDeaths * 4).
+   * Related Features: initialNumOfGems, numMoves, numDeaths, gameBoard, moveStack, getNumGems.
+   * Related Classes: GameBoard, MoveStack.
    * Input: None.
-   * Output: Integer score; it may be negative if penalties exceed positive terms.
-   * Pre-condition: gameBoard, moveStack, and initialNumOfGems are initialized; getNumGems() does not exceed initialNumOfGems.
-   * Post-condition: No state changes; the returned value follows the specified scoring formula with InitialBoardSize equal to numRows * numCols.
+   * Output: int, the calculated score; it may be negative if penalties exceed the positive terms.
+   * Pre-condition: GameState fields, the board dimensions, and moveStack are initialized.
+   * Post-condition: No state is modified; the score formula from the requirement is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -516,28 +509,23 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    */
   public int getScore()
   {
-    int initialBoardSize = getGameBoard().getNumRows() * getGameBoard().getNumCols();
     int collectedGems = getInitialNumOfGems() - getNumGems();
-    int undoes = getMoveStack().getPopCount();
-    int score = initialBoardSize + (collectedGems * 10) - (getNumMoves() * 1) - (undoes * 2) - (getNumDeaths() * 4);
-    return score;
+    int initialBoardSize = getGameBoard().getNumRows() * getGameBoard().getNumCols();
+    return initialBoardSize + (collectedGems * 10) - (getNumMoves() * 1) - (getMoveStack().getPopCount() * 2) - (getNumDeaths() * 4);
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Increases finite lives by a nonnegative delta while leaving unlimited-lives mode unchanged.
-   * Algorithm:
-   *   if numLives < 0 then return numLives
-   *   numLives = numLives + delta
-   *   return numLives
-   * Related Features: numLives, UNLIMITED_LIVES
-   * Related Classes: None
-   * Input: delta: nonnegative integer number of lives to add; delta >= 0.
-   * Output: The resulting raw numLives value; negative when unlimited, otherwise the increased finite count.
-   * Pre-condition: delta >= 0 and the GameState is initialized.
-   * Post-condition: Unlimited mode is unchanged; in finite mode numLives is increased by delta.
+   * Summary: Increases finite lives by the specified nonnegative delta while preserving unlimited-lives mode.
+   * Algorithm: If numLives < 0, return numLives unchanged. Otherwise set numLives = numLives + delta and return the new raw numLives.
+   * Related Features: numLives.
+   * Related Classes: None.
+   * Input: delta: int, nonnegative number of lives to add.
+   * Output: int, the stored raw numLives after the operation.
+   * Pre-condition: delta >= 0.
+   * Post-condition: Unlimited-lives mode remains unchanged and negative; in finite mode numLives becomes its previous value plus delta.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -545,29 +533,23 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
   public int increaseNumLives(final int delta)
   {
     if (getNumLives() < 0)
-    {
       return getNumLives();
-    }
-    int newNumLives = getNumLives() + delta;
-    setNumLives(newNumLives);
-    return newNumLives;
+    setNumLives(getNumLives() + delta);
+    return getNumLives();
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Decreases finite lives by a nonnegative delta while preserving unlimited-lives mode and never producing a negative finite value.
-   * Algorithm:
-   *   if numLives < 0 then return numLives
-   *   numLives = max(0, numLives - delta)
-   *   return numLives
-   * Related Features: numLives, UNLIMITED_LIVES
-   * Related Classes: None
-   * Input: delta: nonnegative integer number of lives to remove; delta >= 0.
-   * Output: The resulting raw numLives value; still negative when unlimited, otherwise in the range 0 and above.
-   * Pre-condition: delta >= 0 and the GameState is initialized.
-   * Post-condition: Unlimited mode is unchanged. In finite mode numLives is reduced by delta but floored at zero; no negative finite value is created.
+   * Summary: Decreases finite lives by the specified nonnegative delta without leaving finite-lives mode.
+   * Algorithm: If numLives < 0, return numLives unchanged. Otherwise set numLives = max(0, numLives - delta) and return the new raw numLives.
+   * Related Features: numLives.
+   * Related Classes: None.
+   * Input: delta: int, nonnegative number of lives to remove.
+   * Output: int, the stored raw numLives after the operation; it remains negative in unlimited mode and is nonnegative in finite mode.
+   * Pre-condition: delta >= 0.
+   * Post-condition: Unlimited-lives mode is unchanged and negative; in finite mode numLives becomes max(0, previous numLives - delta), so no negative value is introduced.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -575,27 +557,23 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
   public int decreaseNumLives(final int delta)
   {
     if (getNumLives() < 0)
-    {
       return getNumLives();
-    }
-    int newNumLives = Math.max(0, getNumLives() - delta);
-    setNumLives(newNumLives);
-    return newNumLives;
+    setNumLives(Math.max(0, getNumLives() - delta));
+    return getNumLives();
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Decreases finite lives by one.
-   * Algorithm:
-   *   return decreaseNumLives(1)
-   * Related Features: decreaseNumLives, numLives
-   * Related Classes: None
+   * Summary: Decreases finite lives by one, clamped at zero, preserving unlimited-lives mode.
+   * Algorithm: Return decreaseNumLives(1).
+   * Related Features: decreaseNumLives, numLives.
+   * Related Classes: None.
    * Input: None.
-   * Output: The resulting raw numLives value.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: Equivalent to decreaseNumLives(1); unlimited mode is unchanged and finite lives are floored at zero.
+   * Output: int, the stored raw numLives after the operation.
+   * Pre-condition: None.
+   * Post-condition: Unlimited-lives mode is unchanged; in finite mode lives are reduced by one if positive, otherwise remain zero.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -609,65 +587,58 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Increments the cumulative move counter.
-   * Algorithm:
-   *   numMoves = numMoves + 1
-   *   return numMoves
-   * Related Features: numMoves
-   * Related Classes: None
+   * Summary: Increments the move counter by one.
+   * Algorithm: numMoves = numMoves + 1; return numMoves.
+   * Related Features: numMoves.
+   * Related Classes: None.
    * Input: None.
-   * Output: The new nonnegative numMoves value.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: numMoves is increased by exactly one; all other state is unchanged.
+   * Output: int, the updated move count.
+   * Pre-condition: None.
+   * Post-condition: numMoves is increased by exactly one and its new value is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public int incrementNumMoves()
   {
-    int newNumMoves = getNumMoves() + 1;
-    setNumMoves(newNumMoves);
-    return newNumMoves;
+    setNumMoves(getNumMoves() + 1);
+    return getNumMoves();
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Increments the cumulative death counter.
-   * Algorithm:
-   *   numDeaths = numDeaths + 1
-   *   return numDeaths
-   * Related Features: numDeaths
-   * Related Classes: None
+   * Summary: Increments the death counter by one.
+   * Algorithm: numDeaths = numDeaths + 1; return numDeaths.
+   * Related Features: numDeaths.
+   * Related Classes: None.
    * Input: None.
-   * Output: The new nonnegative numDeaths value.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: numDeaths is increased by exactly one; all other state is unchanged.
+   * Output: int, the updated death count.
+   * Pre-condition: None.
+   * Post-condition: numDeaths is increased by exactly one and its new value is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public int incrementNumDeaths()
   {
-    int newNumDeaths = getNumDeaths() + 1;
-    setNumDeaths(newNumDeaths);
-    return newNumDeaths;
+    setNumDeaths(getNumDeaths() + 1);
+    return getNumDeaths();
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Reports whether the current game is in unlimited-lives mode.
-   * Algorithm:
-   *   return numLives < 0
-   * Related Features: numLives, UNLIMITED_LIVES
-   * Related Classes: None
+   * Summary: Determines whether unlimited-lives mode is active.
+   * Algorithm: Return numLives < 0; any negative value represents unlimited mode.
+   * Related Features: numLives.
+   * Related Classes: None.
    * Input: None.
-   * Output: true if numLives is negative (unlimited-lives mode, including the UNLIMITED_LIVES sentinel); otherwise false.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: No state changes.
+   * Output: boolean, true iff numLives is negative.
+   * Pre-condition: None.
+   * Post-condition: State is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -681,16 +652,14 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the externally visible life count, mapping unlimited-lives mode to Integer.MAX_VALUE.
-   * Algorithm:
-   *   if numLives < 0 then return Integer.MAX_VALUE
-   *   return numLives
-   * Related Features: numLives, UNLIMITED_LIVES
-   * Related Classes: None
+   * Summary: Returns the effective number of lives, hiding unlimited-lives mode behind Integer.MAX_VALUE.
+   * Algorithm: If numLives < 0, return Integer.MAX_VALUE; otherwise return numLives.
+   * Related Features: numLives.
+   * Related Classes: None.
    * Input: None.
-   * Output: Integer.MAX_VALUE when lives are unlimited; otherwise the current finite nonnegative life count.
-   * Pre-condition: The GameState is initialized.
-   * Post-condition: No state changes; raw negative sentinel values are never exposed by this operation.
+   * Output: int, either Integer.MAX_VALUE for unlimited lives or the nonnegative finite life count.
+   * Pre-condition: None.
+   * Post-condition: State is unchanged; the raw negative unlimited marker is never exposed by this operation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -698,9 +667,7 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
   public int getnumLives()
   {
     if (getNumLives() < 0)
-    {
       return Integer.MAX_VALUE;
-    }
     return getNumLives();
   }
 
@@ -709,14 +676,13 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
    * Summary: Reports the number of Gems remaining on the board.
-   * Algorithm:
-   *   return gameBoard.getNumGems()
-   * Related Features: gameBoard
-   * Related Classes: GameBoard
+   * Algorithm: Return gameBoard.getNumGems().
+   * Related Features: gameBoard.
+   * Related Classes: GameBoard.
    * Input: None.
-   * Output: Nonnegative integer count of remaining Gems.
+   * Output: int, the number of remaining Gems.
    * Pre-condition: gameBoard is initialized.
-   * Post-condition: No state changes; the result equals the current board Gem count.
+   * Post-condition: The board is unchanged and the current Gem count is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -745,15 +711,14 @@ public class GameState extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a view object bound to this game's board.
-   * Algorithm:
-   *   return new GameBoardView(gameBoard)
-   * Related Features: gameBoard
-   * Related Classes: GameBoard, GameBoardView
+   * Summary: Creates a view object for the current GameBoard.
+   * Algorithm: Return new GameBoardView(gameBoard).
+   * Related Features: gameBoard.
+   * Related Classes: GameBoardView, GameBoard.
    * Input: None.
-   * Output: A GameBoardView referencing this GameState's current GameBoard.
-   * Pre-condition: gameBoard is non-null and initialized.
-   * Post-condition: The GameBoard and GameState are unchanged; the returned view refers to the same board instance.
+   * Output: GameBoardView bound to this GameState's GameBoard.
+   * Pre-condition: gameBoard is initialized.
+   * Post-condition: A non-null view referencing the same GameBoard is returned; GameState and GameBoard are unchanged.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

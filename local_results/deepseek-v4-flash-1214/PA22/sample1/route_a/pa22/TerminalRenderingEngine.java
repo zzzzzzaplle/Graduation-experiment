@@ -117,23 +117,36 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Writes the current board to the output stream as a plain grid of exactly boardHeight lines and boardWidth characters per line.
+   * Summary:
+   * Renders the current game board to outputStream as exactly boardHeight lines of boardWidth
+   * characters, with no separators, headers, or footers.
    * Algorithm:
-   *   - For y = 0 to state.boardHeight - 1:
-   *       - For x = 0 to state.boardWidth - 1:
-   *           - Let p = new Position(x, y); let e = state.getEntity(p).
-   *           - If e is null: write ' '.
-   *           - Else if e is Wall: write '#'.
-   *           - Else if e is Player: write uppercase letter 'A' + player.id.
-   *           - Else if e is Box: write lowercase letter 'a' + box.playerId.
-   *           - Else if e is Empty: write '@' if p is in state.destinations, otherwise '.'.
-   *       - Write a newline after the row.
-   * Related Features: outputStream
-   * Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
-   * Input: state: GameState, non-null, with initialized boardWidth/boardHeight and entities.
-   * Output: None (void); writes exactly boardHeight lines of boardWidth characters plus line terminators to outputStream, with no header, footer, or column separators.
-   * Pre-condition: state is non-null; boardWidth >= 0 and boardHeight >= 0; outputStream is initialized and writable; Player/Box IDs are in [0,25].
-   * Post-condition: The output stream contains the board rendering using '#', '.', '@', uppercase player letters, lowercase box letters, and ' ' for null positions. A Box on a destination renders as its lowercase box letter; an Empty destination renders as '@'. The GameState is unchanged.
+   * For y = 0..state.boardHeight-1:
+   *   For x = 0..state.boardWidth-1:
+   *     position = new Position(x, y)
+   *     entity = state.getEntity(position)
+   *     Choose character:
+   *       - entity == null -> ' '
+   *       - Wall -> '#'
+   *       - Player -> uppercase letter ('A' + player.id)
+   *       - Box -> lowercase letter ('a' + box.playerId)
+   *       - Empty -> '@' if position is in state.destinations, otherwise '.'
+   *   Write the row followed by a newline.
+   * Write no extra blank line or header/footer.
+   * Related Features:
+   * outputStream
+   * Related Classes:
+   * GameState, Position, Entity, Wall, Player, Box, Empty
+   * Input:
+   * state: GameState containing initialized boardWidth, boardHeight, entities, and destinations.
+   * Output:
+   * None; characters are written to outputStream.
+   * Pre-condition:
+   * state and outputStream are non-null; board dimensions are non-negative.
+   * Post-condition:
+   * This operation appends exactly boardHeight rendered rows to outputStream, each of exactly
+   * boardWidth characters, with no extra header, footer, separator, or blank line;
+   * state is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -142,46 +155,49 @@ public class TerminalRenderingEngine extends RenderingEngine
   {
     for (int y = 0; y < state.getBoardHeight(); y++)
     {
+      StringBuilder row = new StringBuilder(state.getBoardWidth());
       for (int x = 0; x < state.getBoardWidth(); x++)
       {
-        Position p = Pa22Factory.eINSTANCE.createPosition();
-        p.setX(x);
-        p.setY(y);
+        Position position = Pa22Factory.eINSTANCE.createPosition();
+        position.setX(x);
+        position.setY(y);
 
-        Entity e = state.getEntity(p);
-
-        if (e == null)
+        Entity entity = state.getEntity(position);
+        if (entity == null)
         {
-          getOutputStream().print(' ');
+          row.append(' ');
         }
-        else if (e instanceof Wall)
+        else if (entity instanceof Wall)
         {
-          getOutputStream().print('#');
+          row.append('#');
         }
-        else if (e instanceof Player)
+        else if (entity instanceof Player)
         {
-          getOutputStream().print((char) ('A' + ((Player) e).getId()));
+          row.append((char) ('A' + ((Player) entity).getId()));
         }
-        else if (e instanceof Box)
+        else if (entity instanceof Box)
         {
-          getOutputStream().print((char) ('a' + ((Box) e).getPlayerId()));
+          row.append((char) ('a' + ((Box) entity).getPlayerId()));
         }
-        else if (e instanceof Empty)
+        else if (entity instanceof Empty)
         {
           boolean isDestination = false;
           for (Position destination : state.getDestinations())
           {
-            if (destination != null && destination.equals(p))
+            if (destination != null && destination.getX() == x && destination.getY() == y)
             {
               isDestination = true;
               break;
             }
           }
-          getOutputStream().print(isDestination ? '@' : '.');
+          row.append(isDestination ? '@' : '.');
+        }
+        else
+        {
+          row.append(' ');
         }
       }
-
-      getOutputStream().println();
+      getOutputStream().println(row.toString());
     }
   }
 

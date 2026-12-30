@@ -50,8 +50,8 @@ public class StopCell extends EntityCell
         {
           throw new IllegalArgumentException("StopCell can only contain a Player.");
         }
-        setEntity(newPlayer);
-        return newPlayer;
+        Entity previous = super.setentity(newPlayer);
+        return (Player) previous;
   }
 
   /**
@@ -80,49 +80,29 @@ public class StopCell extends EntityCell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Sets the entity of a StopCell while enforcing that a StopCell may hold only a Player or be empty.
-   * Algorithm: Validate that newEntity is null or an instance of Player; otherwise throw IllegalArgumentException. Save the previous entity. If the previous entity is non-null and its owner points to this StopCell, clear that owner reference. If newEntity is non-null and is owned by a different EntityCell, detach it from that previous owner so the previous owner no longer references it. Set this StopCell's entity to newEntity. If newEntity is non-null, set its owner to this StopCell. Return the previous entity.
-   * Related Features: entity (inherited from EntityCell).
-   * Related Classes: Entity, EntityCell, Player.
-   * Input: newEntity: Entity or null; it must be null or a Player.
-   * Output: The previous Entity held by this StopCell, which is null or a Player.
-   * Pre-condition: newEntity is null or an instance of Player.
-   * Post-condition: The StopCell contains either null or the supplied Player. If newEntity is non-null, newEntity.owner points to this StopCell. If the previous entity is non-null, differs from newEntity, and its owner referenced this StopCell, its owner is cleared. Any previous owner of newEntity no longer references newEntity. The StopCell never contains a non-Player entity.
+   * Summary: Replaces the entity of a StopCell while enforcing that a StopCell may contain only a Player or be empty.
+   * Algorithm: If newEntity is null, delegate to setPlayer(null). If newEntity is a Player, delegate to setPlayer((Player)newEntity). If newEntity is any other Entity, reject it without changing the cell (for example by throwing IllegalArgumentException). When accepted, return the previous entity as Entity. When rejected, the operation does not return normally and the cell remains unchanged.
+   * Related Features: setPlayer, entity
+   * Related Classes: Entity, Player, EntityCell
+   * Input: newEntity: Entity or null. Non-null values other than Player are invalid and must be rejected.
+   * Output: The previously held Entity (a Player or null) when accepted; no normal output when rejected.
+   * Pre-condition: None; newEntity may be null, a Player, or another Entity, with non-Player values handled by rejection.
+   * Post-condition: If newEntity is null or a Player, the StopCell holds newEntity, bidirectional ownership is maintained through the Player/EntityCell relation, and the old entity is returned. If newEntity is a non-Player Entity, the cell is unchanged and an exception is thrown. A StopCell never stores a non-Player Entity.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Entity setentity(final Entity newEntity)
   {
-    if (newEntity != null && !(newEntity instanceof Player))
+    if (newEntity == null)
     {
-      throw new IllegalArgumentException("A StopCell can only contain a Player or be empty.");
+      return setPlayer(null);
     }
-
-    final Entity previousEntity = getEntity();
-
-    if (previousEntity != null && previousEntity.getOwner() == this)
+    if (newEntity instanceof Player)
     {
-      previousEntity.setOwner(null);
+      return setPlayer((Player)newEntity);
     }
-
-    if (newEntity != null)
-    {
-      final EntityCell previousOwner = newEntity.getOwner();
-      if (previousOwner != null && previousOwner != this)
-      {
-        previousOwner.setEntity(null);
-      }
-    }
-
-    setEntity(newEntity);
-
-    if (newEntity != null)
-    {
-      newEntity.setOwner(this);
-    }
-
-    return previousEntity;
+    throw new IllegalArgumentException("A StopCell can only contain a Player or be empty");
   }
 
 } // StopCell

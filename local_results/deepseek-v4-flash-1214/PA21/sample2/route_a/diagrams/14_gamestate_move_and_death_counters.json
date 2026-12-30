@@ -1,0 +1,34 @@
+{
+  "scenario": "14_gamestate_move_and_death_counters",
+  "title": "GameState move counter loop and death counter increment",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "loop",
+      "condition": "perform one additional move increment",
+      "flow": [
+        {
+          "type": "step",
+          "target": "GameState",
+          "call": "incrementNumMoves()",
+          "return": "incremented move count",
+          "checks": [
+            "returned value equals previous numMoves plus one",
+            "GameState.getNumMoves() equals the returned value"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "incrementNumDeaths()",
+      "return": "1",
+      "checks": [
+        "GameState.getNumDeaths() becomes 1",
+        "numMoves is unchanged by death increment"
+      ]
+    }
+  ]
+}

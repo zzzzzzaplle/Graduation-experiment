@@ -117,13 +117,13 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the complete board to the output stream using map symbols.
+   * Summary: Renders the current game board as fixed-width terminal text.
    * Related Features: outputStream
    * Related Classes: GameState, Position, Entity, Wall, Empty, Player, Box
-   * Input: state — non-null GameState with initialized boardHeight, boardWidth, entities, and destinations.
-   * Output: None (void); writes characters to outputStream.
-   * Pre-condition: state and outputStream are non-null and the state has valid board dimensions.
-   * Post-condition: outputStream contains exactly boardHeight lines, each exactly boardWidth characters, using the specified symbols; occupied destination cells show the occupying Player/Box rather than '@'; null cells render as spaces.
+   * Input: state: GameState - non-null current game state containing board dimensions, entities, and destinations.
+   * Output: None; writes exactly state.boardHeight lines, each containing exactly state.boardWidth characters, to outputStream.
+   * Pre-condition: state and outputStream are non-null; state.boardHeight and state.boardWidth are valid positive dimensions; state.destinations is non-null.
+   * Post-condition: The board is written in row-major order without changing GameState; null cells render as spaces and Empty cells at destination positions render as '@'.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

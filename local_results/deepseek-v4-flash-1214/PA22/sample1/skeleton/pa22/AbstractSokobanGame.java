@@ -168,13 +168,21 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the game loop must stop because an Exit action was processed or the game is won.
-   * Related Features: isExitSpecified, state
-   * Related Classes: GameState
-   * Input: None.
-   * Output: boolean: true if exit was specified or every destination is occupied by a Box; false otherwise.
-   * Pre-condition: state is initialized and non-null.
-   * Post-condition: No state is modified; returns the logical disjunction of isExitSpecified and state.isWin().
+   * Summary:
+   * Determines whether the game loop must terminate.
+   * Related Features:
+   * isExitSpecified, state
+   * Related Classes:
+   * GameState
+   * Input:
+   * None.
+   * Output:
+   * boolean: true if an Exit action has been processed or the current state is winning;
+   * false otherwise.
+   * Pre-condition:
+   * state is initialized and non-null.
+   * Post-condition:
+   * No state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -192,13 +200,27 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Processes one game action and returns its execution result, enforcing movement, undo, exit, and invalid-input rules.
-   * Related Features: isExitSpecified, state
-   * Related Classes: Action, ActionResult, Success, Failed, InvalidInput, Exit, Undo, Move, GameState, Position, Entity, Player, Box, Wall, Empty
-   * Input: action: Action, non-null. Concrete action may be InvalidInput (initiator -1), Exit (initiator -1), Undo (initiator 0..25), or Move/Up/Down/Left/Right (initiator 0..25).
-   * Output: ActionResult: Success or Failed. The result.action field is the input action. Failed carries a non-empty reason string.
-   * Pre-condition: state is initialized and non-null; action is non-null.
-   * Post-condition: InvalidInput produces Failed without state change; Exit sets isExitSpecified; an Undo action fails when, and only when, undoQuota is 0, and otherwise returns Success after delegating to state.undo(), which atomically restores all affected entities and decrements a finite undoQuota only when a checkpoint exists in history to undo; a valid plain Move performs exactly one state.move and no checkpoint; a valid box push performs exactly two state.move calls followed by exactly one state.checkpoint; a failed move performs neither move nor checkpoint.
+   * Summary:
+   * Processes one game action, updates the game state or exit flag as required,
+   * and returns an ActionResult describing success or failure.
+   * Related Features:
+   * isExitSpecified, state
+   * Related Classes:
+   * Action, ActionResult, Success, Failed, InvalidInput, Move, Undo, Exit, Box, Empty, Position, Entity, GameState
+   * Input:
+   * action: Action. One of InvalidInput, a concrete Move, Undo, or Exit. Must be non-null.
+   * Output:
+   * ActionResult: Success(action) or Failed(action, reason), where reason is a non-empty description.
+   * Pre-condition:
+   * state is initialized and non-null; action is non-null.
+   * Post-condition:
+   * - InvalidInput, blocked move, or disallowed undo leaves state unchanged and returns Failed.
+   * - A successful plain move performs exactly one state.move and no checkpoint.
+   * - A successful push performs the box move, the player move, and exactly one checkpoint.
+   * - A failed move performs neither state.move nor checkpoint.
+   * - A successful undo delegates to state.undo; quota handling follows GameState.undo.
+   * - Exit sets isExitSpecified to true.
+   * - The returned ActionResult.action is the input action.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

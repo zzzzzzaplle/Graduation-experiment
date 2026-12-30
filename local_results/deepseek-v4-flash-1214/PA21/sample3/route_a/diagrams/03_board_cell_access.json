@@ -1,0 +1,131 @@
+{
+  "scenario": "03_board_cell_access",
+  "title": "GameBoard cell, row, column, EntityCell and Gem count accessors",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "Position", "Cell", "EntityCell"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setNumRows(2)",
+      "checks": ["getNumRows() is 2"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setNumCols(3)",
+      "checks": ["getNumCols() is 3"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "setBoard(2 by 3 board with Gem at row 0 col 1, Wall at row 0 col 2 and one Gem at row 1 col 0)",
+      "checks": ["getBoard() has 2 rows and 3 columns per row"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCell1(0, 1)",
+      "return": "Cell at row 0, col 1",
+      "checks": ["returned Cell position has row 0 and col 1", "board contents are unchanged"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCell2(position with row 0 and col 1)",
+      "return": "the same Cell instance returned by getCell1(0, 1)",
+      "checks": ["board contents are unchanged"]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target cell at row 0 col 1 is an EntityCell holding a Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(0, 1)"
+            },
+            {
+              "type": "expect",
+              "return": "EntityCell at row 0, col 1",
+              "checks": ["returned EntityCell getEntity() is the Gem placed at row 0, col 1"]
+            }
+          ]
+        },
+        {
+          "condition": "target cell at row 0 col 2 is a Wall and therefore not an EntityCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(0, 2)"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["board contents are unchanged"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "position with row 0 and col 1 refers to an EntityCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position with row 0 and col 1)"
+            },
+            {
+              "type": "expect",
+              "return": "EntityCell at row 0, col 1",
+              "checks": ["returned EntityCell getEntity() is the Gem placed at row 0, col 1"]
+            }
+          ]
+        },
+        {
+          "condition": "position with row 0 and col 2 refers to a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell1(position with row 0 and col 2)"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["board contents are unchanged"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getRow(0)",
+      "return": "EList of 3 Cells ordered by increasing column",
+      "checks": ["returned list size is 3", "elements equal getCell1(0, 0), getCell1(0, 1) and getCell1(0, 2)", "modifying the returned list does not modify the board"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getCol(1)",
+      "return": "EList of 2 Cells ordered by increasing row",
+      "checks": ["returned list size is 2", "elements equal getCell1(0, 1) and getCell1(1, 1)", "modifying the returned list does not modify the board"]
+    },
+    {
+      "type": "step",
+      "target": "GameBoard",
+      "call": "getNumGems()",
+      "return": "2",
+      "checks": ["board contents are unchanged"]
+    }
+  ]
+}

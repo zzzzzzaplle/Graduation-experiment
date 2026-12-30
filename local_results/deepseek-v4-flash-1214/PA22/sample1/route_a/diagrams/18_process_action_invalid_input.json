@@ -1,0 +1,47 @@
+{
+  "scenario": "18_process_action_invalid_input",
+  "title": "AbstractSokobanGame.processAction fails InvalidInput without modifying state",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "InvalidInput", "ActionResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "InvalidInput action carries a non-empty message",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(invalidInputWithMessage)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "returned ActionResult.action is the input InvalidInput action",
+                "isExitSpecified remains false",
+                "board entities, history, and currentTransition are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "InvalidInput action carries an empty message",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(invalidInputWithEmptyMessage)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "returned ActionResult.action is the input InvalidInput action",
+                "isExitSpecified remains false",
+                "board entities, history, and currentTransition are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

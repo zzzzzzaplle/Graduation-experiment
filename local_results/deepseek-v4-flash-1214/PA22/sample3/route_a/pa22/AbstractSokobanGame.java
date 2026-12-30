@@ -168,14 +168,14 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determines whether the game should stop.
-   * Algorithm: Return isExitSpecified OR state.isWin().
-   * Related Features: isExitSpecified, state
-   * Related Classes: GameState
-   * Input: None.
-   * Output: boolean: true if the game should stop, false otherwise.
-   * Pre-condition: state is initialized and non-null.
-   * Post-condition: Returns true exactly when an Exit action has been processed or every destination is occupied by a Box.
+   * 1. Summary: Determines whether the game loop must stop.
+   * 2. Algorithm: Return true if isExitSpecified is true or state.isWin() is true; otherwise return false.
+   * 3. Related Features: isExitSpecified, state
+   * 4. Related Classes: GameState
+   * 5. Input: None.
+   * 6. Output: boolean: true iff an Exit action has been processed or the current game state satisfies the win condition.
+   * 7. Pre-condition: state is non-null and initialized.
+   * 8. Post-condition: No state is modified. The returned value is exactly (isExitSpecified || state.isWin()).
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -189,48 +189,45 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates and applies one game action, updating exit state and returning an ActionResult.
-   * Algorithm: If action is Exit, set isExitSpecified=true, leave GameState unchanged, and return Success(action). If InvalidInput, return Failed(action, action.message). If Undo, fail when state.undoQuota==0; otherwise call state.undo() (which atomically reverts using transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists) and return Success(action). If Move, obtain the initiator's position via state.getPlayerPositionById(action.initiator); fail if absent. Compute target=action.nextPosition(playerPosition). If target contains Empty, call state.move(playerPosition,target) once and return Success(action). If target contains a Box owned by the initiator, compute behind=action.nextPosition(target); if behind contains Empty, call state.move(target,behind), then state.move(playerPosition,target), then state.checkpoint(), and return Success(action); otherwise fail. Any other target is blocked. Failed moves perform no move and no checkpoint. Unknown action types return Failed with a reason.
-   * Related Features: isExitSpecified, state
-   * Related Classes: Action, ActionResult, Success, Failed, Exit, InvalidInput, Undo, Move, GameState, Position, Entity, Empty, Box
-   * Input: action: a non-null Action object (Exit, InvalidInput, Undo, or a Move subclass).
-   * Output: ActionResult: Success containing the action, or Failed containing the action and a non-empty reason string.
-   * Pre-condition: state is initialized and non-null; action is non-null.
-   * Post-condition: Exit sets isExitSpecified and leaves GameState unchanged; InvalidInput and failed actions leave GameState and isExitSpecified unchanged; isExitSpecified is set only by Exit; a valid plain step performs exactly one GameState.move without checkpoint; a valid push performs exactly two GameState.move calls followed by one GameState.checkpoint; a valid Undo delegates to GameState.undo, which atomically restores affected entities using transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists (no decrement when no checkpoint exists), and still returns Success when no checkpoint exists; the returned ActionResult corresponds to the outcome.
+   * 1. Summary: Processes one game action and returns its result while updating the game state and exit flag as required.
+   * 2. Algorithm:
+   *    - If action is InvalidInput: return Failed(action, action.message).
+   *    - If action is Move:
+   *        * Find the initiating player's position via state.getPlayerPositionById(action.initiator). If absent, return Failed with a descriptive reason.
+   *        * Compute target = action.nextPosition(playerPosition). If target is outside the board, return Failed.
+   *        * Let targetEntity = state.getEntity(target).
+   *        * If targetEntity is Empty: call state.move(playerPosition, target) once; do not call checkpoint; return Success(action).
+   *        * If targetEntity is Box and its playerId equals action.initiator:
+   *            - Compute behind = action.nextPosition(target). If behind is outside the board or state.getEntity(behind) is not Empty, return Failed.
+   *            - Call state.move(target, behind) to move the box, then state.move(playerPosition, target) to move the player, then state.checkpoint() exactly once; return Success(action).
+   *        * Otherwise (Wall, Player, other player's Box, null, etc.): return Failed with a descriptive reason.
+   *    - If action is Undo:
+   *        * If state.undoQuota == 0, return Failed with a descriptive reason.
+   *        * Otherwise call state.undo() and return Success(action). Quota decrement is handled by GameState.undo only when a checkpoint exists.
+   *    - If action is Exit: set isExitSpecified = true and return Success(action).
+   *    - For any unknown Action subtype: return Failed with a descriptive reason.
+   *    - Every returned Success/Failed contains the original action.
+   * 3. Related Features: isExitSpecified, state
+   * 4. Related Classes: Action, ActionResult, Success, Failed, InvalidInput, Move, Undo, Exit, GameState, Position, Entity, Empty, Box, Wall, Player
+   * 5. Input: action: Action, non-null. It must be one of InvalidInput, Move (Up/Down/Left/Right), Undo, or Exit. Move/Undo initiator is an integer player ID in [0,25] for valid players; InvalidInput initiator is -1 and its message is the reason text.
+   * 6. Output: ActionResult: either Success containing action, or Failed containing action and a non-empty human-readable reason. No direct output to streams.
+   * 7. Pre-condition: The game is initialized with a non-null GameState; action is non-null. The board dimensions and entities are valid.
+   * 8. Post-condition: On Success, the corresponding state change is applied: a plain move records one transition and no checkpoint; a push records two transitions and one checkpoint; Undo delegates to GameState, which atomically reverts using the available transition/checkpoint history and decrements a finite undoQuota only when a checkpoint exists; Exit sets isExitSpecified. On Failed, no entity movement, transition/checkpoint history change, quota change, or exit-flag change occurs. The returned ActionResult references the original action.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public ActionResult processAction(final Action action)
   {
-    if (action instanceof Exit)
-    {
-      setIsExitSpecified(true);
-      Success success = Pa22Factory.eINSTANCE.createSuccess();
-      success.setAction(action);
-      return success;
-    }
     if (action instanceof InvalidInput)
     {
+      InvalidInput invalidInput = (InvalidInput) action;
       Failed failed = Pa22Factory.eINSTANCE.createFailed();
       failed.setAction(action);
-      failed.setReason(((InvalidInput) action).getMessage());
+      failed.setReason(invalidInput.getMessage());
       return failed;
     }
-    if (action instanceof Undo)
-    {
-      if (getState().getUndoQuota() == 0)
-      {
-        Failed failed = Pa22Factory.eINSTANCE.createFailed();
-        failed.setAction(action);
-        failed.setReason("Undo quota exhausted");
-        return failed;
-      }
-      getState().undo();
-      Success success = Pa22Factory.eINSTANCE.createSuccess();
-      success.setAction(action);
-      return success;
-    }
+
     if (action instanceof Move)
     {
       Move move = (Move) action;
@@ -239,10 +236,23 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
       {
         Failed failed = Pa22Factory.eINSTANCE.createFailed();
         failed.setAction(action);
-        failed.setReason("Player position not found");
+        failed.setReason("Player with id " + action.getInitiator() + " not found");
         return failed;
       }
+
       Position target = move.nextPosition(playerPosition);
+      if (target == null
+          || target.getX() < 0
+          || target.getY() < 0
+          || target.getX() >= getState().getBoardWidth()
+          || target.getY() >= getState().getBoardHeight())
+      {
+        Failed failed = Pa22Factory.eINSTANCE.createFailed();
+        failed.setAction(action);
+        failed.setReason("Target position is outside the board");
+        return failed;
+      }
+
       Entity targetEntity = getState().getEntity(target);
       if (targetEntity instanceof Empty)
       {
@@ -251,12 +261,34 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
         success.setAction(action);
         return success;
       }
-      if (targetEntity instanceof Box && ((Box) targetEntity).getPlayerId() == action.getInitiator())
+
+      if (targetEntity instanceof Box)
       {
-        Position behind = move.nextPosition(target);
-        Entity behindEntity = getState().getEntity(behind);
-        if (behindEntity instanceof Empty)
+        Box box = (Box) targetEntity;
+        if (box.getPlayerId() == action.getInitiator())
         {
+          Position behind = move.nextPosition(target);
+          if (behind == null
+              || behind.getX() < 0
+              || behind.getY() < 0
+              || behind.getX() >= getState().getBoardWidth()
+              || behind.getY() >= getState().getBoardHeight())
+          {
+            Failed failed = Pa22Factory.eINSTANCE.createFailed();
+            failed.setAction(action);
+            failed.setReason("Position behind box is outside the board");
+            return failed;
+          }
+
+          Entity behindEntity = getState().getEntity(behind);
+          if (!(behindEntity instanceof Empty))
+          {
+            Failed failed = Pa22Factory.eINSTANCE.createFailed();
+            failed.setAction(action);
+            failed.setReason("Position behind box is not empty");
+            return failed;
+          }
+
           getState().move(target, behind);
           getState().move(playerPosition, target);
           getState().checkpoint();
@@ -264,19 +296,46 @@ public abstract class AbstractSokobanGame extends MinimalEObjectImpl.Container i
           success.setAction(action);
           return success;
         }
+
         Failed failed = Pa22Factory.eINSTANCE.createFailed();
         failed.setAction(action);
-        failed.setReason("Box cannot be pushed to the target position");
+        failed.setReason("Box belongs to another player");
         return failed;
       }
+
       Failed failed = Pa22Factory.eINSTANCE.createFailed();
       failed.setAction(action);
       failed.setReason("Target position is blocked");
       return failed;
     }
+
+    if (action instanceof Undo)
+    {
+      if (getState().getUndoQuota() == 0)
+      {
+        Failed failed = Pa22Factory.eINSTANCE.createFailed();
+        failed.setAction(action);
+        failed.setReason(StringResources.UNDO_QUOTA_RUN_OUT);
+        return failed;
+      }
+
+      getState().undo();
+      Success success = Pa22Factory.eINSTANCE.createSuccess();
+      success.setAction(action);
+      return success;
+    }
+
+    if (action instanceof Exit)
+    {
+      setIsExitSpecified(true);
+      Success success = Pa22Factory.eINSTANCE.createSuccess();
+      success.setAction(action);
+      return success;
+    }
+
     Failed failed = Pa22Factory.eINSTANCE.createFailed();
     failed.setAction(action);
-    failed.setReason("Unknown action type");
+    failed.setReason("Unsupported action type");
     return failed;
   }
 

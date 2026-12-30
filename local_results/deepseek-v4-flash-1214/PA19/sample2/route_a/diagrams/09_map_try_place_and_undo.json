@@ -1,0 +1,51 @@
+{
+  "scenario": "09_map_try_place_and_undo",
+  "title": "Place and clear a pipe on a map cell with boundary handling",
+  "actor": "TestClient",
+  "participants": ["Map"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "tryPlacePipe(1, 1, pipe)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the target is an empty fillable cell inside the playable area and pipe is non-null",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map cell [1][1] is a FillableCell whose pipe equals pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "undo(coord(1, 1))",
+              "checks": [
+                "map cell [1][1] has pipe null",
+                "no other board cell is changed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the target row or column is outside the playable area, the target is a wall or termination cell, the target cell already contains a pipe, or pipe is null",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "the grid is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

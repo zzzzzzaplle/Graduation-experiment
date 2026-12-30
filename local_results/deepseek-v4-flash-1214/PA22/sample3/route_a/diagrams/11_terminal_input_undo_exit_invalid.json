@@ -1,0 +1,75 @@
+{
+  "scenario": "11_terminal_input_undo_exit_invalid",
+  "title": "TerminalInputEngine maps undo, exit, and invalid input lines to corresponding actions",
+  "actor": "TestClient",
+  "participants": ["TerminalInputEngine", "Undo", "Exit", "InvalidInput"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the next input line is R or r for player 0",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "an Undo action",
+              "checks": [
+                "returned action is an instance of Undo",
+                "returned action initiator equals 0",
+                "terminalScanner consumed exactly one line"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the next input line is U or u for player 1",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "an Undo action",
+              "checks": [
+                "returned action is an instance of Undo",
+                "returned action initiator equals 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the next input line is exit in any letter case",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "an Exit action",
+              "checks": [
+                "returned action is an instance of Exit",
+                "terminalScanner consumed exactly one line"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the next input line is not a recognized command",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "an InvalidInput action",
+              "checks": [
+                "returned action is an instance of InvalidInput",
+                "returned action initiator equals -1",
+                "InvalidInput.getMessage() equals StringResources.INVALID_INPUT_MESSAGE"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

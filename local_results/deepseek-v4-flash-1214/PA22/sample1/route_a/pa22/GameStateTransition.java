@@ -49,6 +49,7 @@ public class GameStateTransition extends MinimalEObjectImpl.Container implements
   protected GameStateTransition()
   {
     super();
+    moves = new java.util.HashMap<Position, Position>();
   }
 
   /**

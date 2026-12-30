@@ -45,82 +45,64 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Run the complete turn-based game loop, handling deadlocks, player input, move execution, scoring, display refresh, win evaluation, and player alternation, and return the winner.
-   * Algorithm:
-   *   1. Set currentPlayer to the first player in configuration.players.
-   *   2. Repeat:
-   *      a. Let availableMoves = getAvailableMoves(currentPlayer).
-   *      b. If availableMoves is empty, determine the deadlock winner: let opponent be the other player. If currentPlayer.score > opponent.score, return currentPlayer; if opponent.score > currentPlayer.score, return opponent; if scores are equal, return currentPlayer.
-   *      c. Let move = currentPlayer.nextMove(this, availableMoves).
-   *      d. Let piece = getPiece(move.source) before moving.
-   *      e. Call movePiece(move).
-   *      f. Call updateScore(currentPlayer, piece, move).
-   *      g. Call refreshOutput().
-   *      h. Let winner = getWinner(currentPlayer, piece, move). If winner is non-null, return winner.
-   *      i. Set currentPlayer to the other player and continue.
-   * Related Features: currentPlayer, configuration, getAvailableMoves(), getPiece(), movePiece(), updateScore(), refreshOutput(), getWinner()
-   * Related Classes: Configuration, Player, Move, Piece, Place
-   * Input: None.
-   * Output: Player — the winning player.
-   * Pre-condition: The game has a valid configuration with exactly two players, a valid initial board, initialized scores, and an initialized move count.
-   * Post-condition: Returns the winner and terminates the loop. A deadlock ends immediately even during protection and is resolved by higher score, with ties awarded to the current player. Otherwise, every completed turn has updated the board, move count, score, and display, and post-move winning conditions were evaluated only when numMoves >= numMovesProtection.
+   * 1. Summary: Runs the complete turn-based game loop and returns the winner.
+   * 2. Algorithm:
+   *    - Initialize currentPlayer to the first player in configuration.players and refresh the output.
+   *    - Repeat:
+   *      1. Obtain moves = getAvailableMoves(currentPlayer).
+   *      2. If moves is empty, the game ends immediately even during protection. Compare currentPlayer.score with the opponent's score: return the higher-scoring player, or currentPlayer when scores are tied.
+   *      3. Obtain chosenMove = currentPlayer.nextMove(this, moves).
+   *      4. Record lastPlayer = currentPlayer and lastPiece = getPiece(chosenMove.source) before changing the board.
+   *      5. Call movePiece(chosenMove).
+   *      6. Call getWinner(lastPlayer, lastPiece, chosenMove). If it returns a non-null Player, return that winner.
+   *      7. Otherwise switch currentPlayer to the other configured player and continue.
+   * 3. Related Features: configuration, currentPlayer, getAvailableMoves, movePiece, getWinner, getPiece, refreshOutput (inherited from Game).
+   * 4. Related Classes: Player, Move, Piece, Place, Configuration
+   * 5. Input: None.
+   * 6. Output: Player, the winner of the game.
+   * 7. Pre-condition: The game is initialized from a valid Configuration with exactly two players, an odd-sized board, valid initial placements, and protection length; the game has not already ended.
+   * 8. Post-condition: The game has terminated and a non-null winner is returned. Deadlock is checked before every move and overrides protection; post-move win conditions are evaluated only after movePiece, and only when numMoves >= numMovesProtection. No further turns are executed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Player start()
   {
-    Player currentPlayer = getConfiguration().getPlayers().get(0);
+    EList<Player> players = getConfiguration().getPlayers();
+    Player currentPlayer = players.get(0);
     setCurrentPlayer(currentPlayer);
+    refreshOutput();
 
     while (true)
     {
-      EList<Move> availableMoves = getAvailableMoves(currentPlayer);
-      if (availableMoves.isEmpty())
+      EList<Move> moves = getAvailableMoves(currentPlayer);
+      if (moves.isEmpty())
       {
-        Player opponent = null;
-        for (Player player : getConfiguration().getPlayers())
-        {
-          if (!player.equal(currentPlayer))
-          {
-            opponent = player;
-            break;
-          }
-        }
-
+        Player opponent = players.get(0) == currentPlayer ? players.get(1) : players.get(0);
         if (currentPlayer.getScore() > opponent.getScore())
         {
           return currentPlayer;
         }
-        if (opponent.getScore() > currentPlayer.getScore())
+        if (currentPlayer.getScore() < opponent.getScore())
         {
           return opponent;
         }
         return currentPlayer;
       }
 
-      Move move = currentPlayer.nextMove(this, availableMoves);
-      Piece piece = getPiece(move.getSource());
-      movePiece(move);
-      updateScore(currentPlayer, piece, move);
-      refreshOutput();
+      Move chosenMove = currentPlayer.nextMove(this, moves);
+      Player lastPlayer = currentPlayer;
+      Piece lastPiece = getPiece(chosenMove.getSource());
 
-      Player winner = getWinner(currentPlayer, piece, move);
+      movePiece(chosenMove);
+
+      Player winner = getWinner(lastPlayer, lastPiece, chosenMove);
       if (winner != null)
       {
         return winner;
       }
 
-      Player opponent = null;
-      for (Player player : getConfiguration().getPlayers())
-      {
-        if (!player.equal(currentPlayer))
-        {
-          opponent = player;
-          break;
-        }
-      }
-      currentPlayer = opponent;
+      currentPlayer = players.get(0) == currentPlayer ? players.get(1) : players.get(0);
       setCurrentPlayer(currentPlayer);
     }
   }
@@ -129,19 +111,19 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Determine whether the player who just moved has satisfied a post-move winning condition.
-   * Algorithm:
-   *   1. If numMoves < configuration.numMovesProtection, protection is still active; return null.
-   *   2. If lastPiece is a Knight and lastMove.source equals getCentralPlace() while lastMove.destination does not equal the central place, return lastPlayer.
-   *   3. Find the opponent of lastPlayer among configuration.players.
-   *   4. Scan board for any piece belonging to the opponent. If none exists, return lastPlayer.
-   *   5. Otherwise return null.
-   * Related Features: numMoves, configuration, board, getCentralPlace()
-   * Related Classes: Configuration, Player, Piece, Knight, Move, Place
-   * Input: lastPlayer: Player — the player who made the last move; lastPiece: Piece — the piece that moved; lastMove: Move — the executed move.
-   * Output: Player — lastPlayer if a winning condition is satisfied; null if the game continues.
-   * Pre-condition: lastMove has been executed and numMoves has already been incremented; lastPlayer, lastPiece, and lastMove are non-null.
-   * Post-condition: Returns null while numMoves < configuration.numMovesProtection; otherwise returns lastPlayer exactly when a Knight has moved off the central square or the opponent has no pieces remaining on the board.
+   * 1. Summary: Evaluates the post-move win conditions after a completed move.
+   * 2. Algorithm:
+   *    - If numMoves < configuration.numMovesProtection, return null because protection is still active.
+   *    - If lastPiece is a Knight and lastMove.source equals the central square and lastMove.destination is not the central square, return lastPlayer.
+   *    - Determine the opponent as the configured player different from lastPlayer.
+   *    - Scan the board for any piece belonging to that opponent. If none remains, return lastPlayer.
+   *    - Otherwise return null to indicate that the game continues.
+   * 3. Related Features: numMoves, configuration, board, getCentralPlace() (inherited from Game).
+   * 4. Related Classes: Player, Piece, Knight, Move, Place, Configuration
+   * 5. Input: lastPlayer: Player who made the last move; lastPiece: Piece that was moved; lastMove: Move containing the source and destination used.
+   * 6. Output: Player who has won, or null when no post-move win condition is satisfied.
+   * 7. Pre-condition: The method is called after a successful move, with numMoves already incremented and the board already updated; lastPlayer, lastPiece, and lastMove are non-null.
+   * 8. Post-condition: No game state is modified. During protection the result is always null. Once protection is over, the result is lastPlayer exactly when a Knight left the central square or the opponent has no pieces remaining.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -163,24 +145,16 @@ public class JesonMor extends Game
       return lastPlayer;
     }
 
-    Player opponent = null;
-    for (Player player : getConfiguration().getPlayers())
-    {
-      if (!player.equal(lastPlayer))
-      {
-        opponent = player;
-        break;
-      }
-    }
+    EList<Player> players = getConfiguration().getPlayers();
+    Player opponent = players.get(0) == lastPlayer ? players.get(1) : players.get(0);
 
-    Piece[][] board = getBoard();
-    for (int x = 0; x < board.length; x++)
+    int size = getConfiguration().getSize();
+    for (int x = 0; x < size; x++)
     {
-      for (int y = 0; y < board[x].length; y++)
+      for (int y = 0; y < size; y++)
       {
         Piece piece = getPiece(x, y);
-        if (piece != null && piece.getPlayer() != null && opponent != null
-            && opponent.equal(piece.getPlayer()))
+        if (piece != null && opponent.equals(piece.getPlayer()))
         {
           return null;
         }
@@ -194,16 +168,17 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Add the Manhattan distance of a move to the specified player's score.
-   * Algorithm:
-   *   1. Compute distance = |move.destination.x - move.source.x| + |move.destination.y - move.source.y|.
-   *   2. Add distance to player.score.
-   * Related Features: None
-   * Related Classes: Player, Piece, Move, Place
-   * Input: player: Player — the player receiving the score; piece: Piece — the piece that moved; move: Move — the executed move.
-   * Output: None.
-   * Pre-condition: player is non-null; move is non-null with valid source and destination Places; piece is the piece that executed the move.
-   * Post-condition: player.score is increased by the Manhattan distance between source and destination; all other player data and game state remain unchanged.
+   * 1. Summary: Adds the Manhattan distance of the executed move to the specified player's score.
+   * 2. Algorithm:
+   *    - Compute distance = |move.destination.x - move.source.x| + |move.destination.y - move.source.y|.
+   *    - Add distance to player.score.
+   *    - Ignore the piece parameter for the scoring formula because all pieces score by distance.
+   * 3. Related Features: None.
+   * 4. Related Classes: Player, Piece, Move, Place
+   * 5. Input: player: Player whose score is updated; piece: Piece that moved, supplied as context; move: Move whose source and destination define the distance.
+   * 6. Output: None (void).
+   * 7. Pre-condition: player and move are non-null; source and destination Places are non-null and within the board; player.score is an integer score value.
+   * 8. Post-condition: player.score has increased by the non-negative Manhattan distance of the move; no board, move count, or turn state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -219,18 +194,20 @@ public class JesonMor extends Game
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Physically execute a move on the board and increment the total move count without updating scores or refreshing output.
-   * Algorithm:
-   *   1. Let piece = getPiece(move.source).
-   *   2. Clear board[move.source.x][move.source.y].
-   *   3. Set board[move.destination.x][move.destination.y] = piece, thereby removing any captured destination piece.
-   *   4. Increment numMoves by 1.
-   * Related Features: board, numMoves, getPiece()
-   * Related Classes: Move, Place, Piece
-   * Input: move: Move — the legal move to execute.
-   * Output: None.
-   * Pre-condition: move is non-null; source and destination are within the board; source contains a piece; destination does not contain a friendly piece; the move is legal under all applicable rules.
-   * Post-condition: The moved piece is at the destination, the source square is empty, any destination occupant has been removed, all other squares are unchanged, and numMoves is exactly one greater than before. Scores and output are unchanged by this operation.
+   * 1. Summary: Executes a legal move on the board and performs the associated move-count, score, and display updates.
+   * 2. Algorithm:
+   *    - Obtain the moving piece from the source square.
+   *    - Place that piece on the destination square, overwriting and thereby removing any opponent piece there.
+   *    - Clear the source square.
+   *    - Increment numMoves by one.
+   *    - Call updateScore(currentPlayer, movingPiece, move).
+   *    - Call refreshOutput().
+   * 3. Related Features: board, numMoves, currentPlayer, getPiece, updateScore, refreshOutput (inherited from Game).
+   * 4. Related Classes: Move, Place, Piece, Player
+   * 5. Input: move: Move with valid source and destination Places for the current player's legal move.
+   * 6. Output: None (void).
+   * 7. Pre-condition: move is non-null and legal for currentPlayer; source contains a piece belonging to currentPlayer; destination is in bounds and does not contain a friendly piece.
+   * 8. Post-condition: The moving piece is at destination, source is empty, any captured piece is removed, numMoves has increased by exactly one, currentPlayer's score has increased by the Manhattan distance of the move, and the display has been refreshed. currentPlayer is not switched by this operation.
    * <!-- end-model-doc -->
    * @model moveRequired="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -240,31 +217,34 @@ public class JesonMor extends Game
   {
     Place source = move.getSource();
     Place destination = move.getDestination();
-    Piece piece = getPiece(source);
+    Piece movingPiece = getPiece(source);
 
     Piece[][] board = getBoard();
+    board[destination.getX()][destination.getY()] = movingPiece;
     board[source.getX()][source.getY()] = null;
-    board[destination.getX()][destination.getY()] = piece;
 
     setNumMoves(getNumMoves() + 1);
+    updateScore(getCurrentPlayer(), movingPiece, move);
+    refreshOutput();
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Aggregate all legal moves belonging to the specified player by collecting the available moves of every piece owned by that player.
-   * Algorithm:
-   *   1. Create an empty result list.
-   *   2. Iterate over every square (x, y) of board.
-   *   3. Let piece = getPiece(x, y). If piece is non-null and piece.player equals player, obtain piece.getAvailableMoves(this, new Place(x, y)) and append all returned moves to the result.
-   *   4. Return the result without any additional filtering.
-   * Related Features: board, getPiece()
-   * Related Classes: Piece, Player, Place, Move
-   * Input: player: Player — the player whose moves are requested.
-   * Output: List<Move> — the union of all legal moves returned by pieces belonging to player; empty if the player has no legal moves.
-   * Pre-condition: player is non-null and is one of the players in the game configuration.
-   * Post-condition: The result contains exactly the moves returned by all pieces whose player equals player; no extra global or player-level filtering is performed; game state is unchanged.
+   * 1. Summary: Aggregates all legal moves of all pieces belonging to the specified player.
+   * 2. Algorithm:
+   *    - Create an empty result list.
+   *    - Traverse every board square (x, y) within the configured board size.
+   *    - For each occupied square whose Piece.player equals the specified player, create the corresponding Place and call that piece's getAvailableMoves(this, place).
+   *    - Append all returned moves to the result list without any additional filtering or deduplication.
+   *    - Return the aggregated list.
+   * 3. Related Features: board, configuration, getPiece (inherited from Game).
+   * 4. Related Classes: Player, Piece, Place, Move, Configuration
+   * 5. Input: player: Player whose pieces are to be examined; must be one of the configured players.
+   * 6. Output: List<Move>; all legal moves of that player's pieces, possibly empty when the player is deadlocked.
+   * 7. Pre-condition: player is non-null; the board and configuration are initialized.
+   * 8. Post-condition: No game state is modified. Every returned move originates from a piece belonging to player and has already passed the piece's global and piece-specific rules; no additional player-level filtering is applied.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -272,19 +252,19 @@ public class JesonMor extends Game
   public EList<Move> getAvailableMoves(final Player player)
   {
     EList<Move> result = new BasicEList<Move>();
-    Piece[][] board = getBoard();
+    int size = getConfiguration().getSize();
 
-    for (int x = 0; x < board.length; x++)
+    for (int x = 0; x < size; x++)
     {
-      for (int y = 0; y < board[x].length; y++)
+      for (int y = 0; y < size; y++)
       {
         Piece piece = getPiece(x, y);
-        if (piece != null && piece.getPlayer() != null && player.equal(piece.getPlayer()))
+        if (piece != null && player.equals(piece.getPlayer()))
         {
-          Place source = Pa20Factory.eINSTANCE.createPlace();
-          source.setX(x);
-          source.setY(y);
-          result.addAll(piece.getAvailableMoves(this, source));
+          Place place = Pa20Factory.eINSTANCE.createPlace();
+          place.setX(x);
+          place.setY(y);
+          result.addAll(piece.getAvailableMoves(this, place));
         }
       }
     }

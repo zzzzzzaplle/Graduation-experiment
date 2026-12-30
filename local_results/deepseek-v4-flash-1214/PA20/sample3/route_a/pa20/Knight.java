@@ -57,34 +57,51 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes all legal moves for this Knight piece from the given source square.
-   * Algorithm:
-   *   1. Initialize result list.
-   *   2. For each of the 8 L-shaped offsets (dx, dy) in {(±2,±1), (±1,±2)}:
-   *      a. Compute destination = (source.x + dx, source.y + dy).
-   *      b. Build Move(source, destination).
-   *      c. Validate against all global rules (OutOfBoundary, Occupied, Vacant, NilMove, FirstNMovesProtection),
-   *         KnightMoveRule, and KnightBlockRule.
-   *      d. If all rules pass, add Move to result.
-   *   3. Return result.
-   * Related Features: Piece.player, Knight.getLabel()
-   * Related Classes: Game, Place, Move, KnightMoveRule, KnightBlockRule, OutOfBoundaryRule, OccupiedRule, VacantRule, NilMoveRule, FirstNMovesProtectionRule
-   * Input: game - current Game (non-null); source - the Place from which the Knight moves (non-null, within bounds, contains this Knight).
-   * Output: List<Move> - all legal moves for this Knight; may be empty.
-   * Pre-condition: source is within board bounds and board[source.x][source.y] is this Knight; game is non-null.
-   * Post-condition: Every returned Move satisfies all global rules, KnightMoveRule, and KnightBlockRule; list is non-null.
+   * Summary: Returns all legal moves for this Knight from the specified source square, considering all global move rules and Knight-specific rules.
+   * Algorithm: If source is null, outside the board, or does not contain this Knight, return an empty list. Otherwise initialize an empty result list. For each of the eight Knight offsets (±2, ±1) and (±1, ±2), create a candidate Move(source, destination) even if the destination may be outside the board. First validate the candidate with NilMoveRule and OutOfBoundaryRule. If the destination is within the board, reject the candidate if it contains a piece belonging to this Knight's player. Then validate the candidate with OccupiedRule, FirstNMovesProtectionRule, KnightMoveRule, and KnightBlockRule. If all applicable validations succeed, append the candidate to the result. Return the result list.
+   * Related Features: player
+   * Related Classes: Game, Place, Move, Piece, Player, KnightMoveRule, KnightBlockRule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule
+   * Input: game: Game, non-null and initialized; source: Place within the board containing this Knight.
+   * Output: List<Move> containing every legal Knight move from source; empty if none exist. Order is unspecified and no duplicate moves are produced.
+   * Pre-condition: game is non-null; source is non-null; source is within the board; the board at source contains this Knight.
+   * Post-condition: The returned list contains exactly those moves from source that satisfy all global rules and Knight-specific rules; the board and game state are not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public EList<Move> getAvailableMoves(final Game game, final Place source)
   {
-    final EList<Move> result = new BasicEList<Move>();
-    final FirstNMovesProtectionRule firstNMovesProtectionRule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
-    firstNMovesProtectionRule.setNumProtectedMoves(game.getConfiguration().getNumMovesProtection());
+    EList<Move> result = new BasicEList<Move>();
+    if (source == null)
+    {
+      return result;
+    }
+
+    final int boardSize = game.getConfiguration().getSize();
+    if (source.getX() < 0 || source.getY() < 0
+        || source.getX() >= boardSize || source.getY() >= boardSize)
+    {
+      return result;
+    }
+
+    if (game.getPiece(source) != this)
+    {
+      return result;
+    }
+
+    final NilMoveRule nilMoveRule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    final OutOfBoundaryRule outOfBoundaryRule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    final OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
+    final FirstNMovesProtectionRule firstNMovesProtectionRule =
+        Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
+    firstNMovesProtectionRule.setNumProtectedMoves(
+        game.getConfiguration().getNumMovesProtection());
+    final KnightMoveRule knightMoveRule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    final KnightBlockRule knightBlockRule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+
     final int[][] offsets = {
-      {  2,  1 }, {  2, -1 }, { -2,  1 }, { -2, -1 },
-      {  1,  2 }, {  1, -2 }, { -1,  2 }, { -1, -2 }
+        { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 },
+        { 1, 2 }, { 1, -2 }, { -1, 2 }, { -1, -2 }
     };
 
     for (final int[] offset : offsets)
@@ -93,20 +110,38 @@ public class Knight extends Piece
       destination.setX(source.getX() + offset[0]);
       destination.setY(source.getY() + offset[1]);
 
-      final Move move = Pa20Factory.eINSTANCE.createMove();
-      move.setSource(source);
-      move.setDestination(destination);
+      final Move candidate = Pa20Factory.eINSTANCE.createMove();
+      candidate.setSource(source);
+      candidate.setDestination(destination);
 
-      if (Pa20Factory.eINSTANCE.createOutOfBoundaryRule().validate(game, move)
-          && Pa20Factory.eINSTANCE.createOccupiedRule().validate(game, move)
-          && Pa20Factory.eINSTANCE.createVacantRule().validate(game, move)
-          && Pa20Factory.eINSTANCE.createNilMoveRule().validate(game, move)
-          && firstNMovesProtectionRule.validate(game, move)
-          && Pa20Factory.eINSTANCE.createKnightMoveRule().validate(game, move)
-          && Pa20Factory.eINSTANCE.createKnightBlockRule().validate(game, move))
+      if (!nilMoveRule.validate(game, candidate)
+          || !outOfBoundaryRule.validate(game, candidate))
       {
-        result.add(move);
+        continue;
       }
+
+      final boolean destinationWithinBoard =
+          destination.getX() >= 0 && destination.getY() >= 0
+          && destination.getX() < boardSize && destination.getY() < boardSize;
+      if (destinationWithinBoard)
+      {
+        final Piece destinationPiece = game.getPiece(destination);
+        if (destinationPiece != null
+            && destinationPiece.getPlayer() == this.getPlayer())
+        {
+          continue;
+        }
+      }
+
+      if (!occupiedRule.validate(game, candidate)
+          || !firstNMovesProtectionRule.validate(game, candidate)
+          || !knightMoveRule.validate(game, candidate)
+          || !knightBlockRule.validate(game, candidate))
+      {
+        continue;
+      }
+
+      result.add(candidate);
     }
 
     return result;

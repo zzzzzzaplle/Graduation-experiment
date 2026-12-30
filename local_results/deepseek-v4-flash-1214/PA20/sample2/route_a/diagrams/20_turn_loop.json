@@ -1,0 +1,50 @@
+{
+  "scenario": "20_turn_loop",
+  "title": "Repeated turn loop using public game operations",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "RandomPlayer", "Player", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "loop",
+      "condition": "while no winner exists each iteration selects and executes one legal turn for the current player",
+      "flow": [
+        {
+          "type": "step",
+          "target": "JesonMor",
+          "call": "getAvailableMoves(player)",
+          "return": "non-empty list of legal moves for player",
+          "checks": [
+            "every returned move source contains a piece belonging to player"
+          ]
+        },
+        {
+          "type": "step",
+          "target": "RandomPlayer",
+          "call": "nextMove(game, availableMoves)",
+          "return": "one move selected from availableMoves",
+          "checks": [
+            "selected move belongs to availableMoves"
+          ]
+        },
+        {
+          "type": "step",
+          "target": "JesonMor",
+          "call": "movePiece(move)",
+          "checks": [
+            "numMoves increased by exactly one",
+            "player score increased by the Manhattan distance of the move"
+          ]
+        },
+        {
+          "type": "step",
+          "target": "JesonMor",
+          "call": "getWinner(player, piece, move)",
+          "return": "null when protection is active and no post-protection win condition holds",
+          "checks": [
+            "result is null while protection is active"
+          ]
+        }
+      ]
+    }
+  ]
+}

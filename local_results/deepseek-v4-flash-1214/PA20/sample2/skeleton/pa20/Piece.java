@@ -118,13 +118,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract returning the single-character display label identifying the concrete piece type.
-   * Related Features: None
-   * Related Classes: None
-   * Input: None.
-   * Output: char — the piece-type label, 'A' for Archer or 'K' for Knight.
-   * Pre-condition: None.
-   * Post-condition: Returns the fixed uppercase label associated with the concrete piece type.
+   * 1. Summary: Abstract operation returning the single-character display label of the piece type.
+   * 3. Related Features: None.
+   * 4. Related Classes: None
+   * 5. Input: None.
+   * 6. Output: char, the piece label ('K' for Knight, 'A' for Archer).
+   * 7. Pre-condition: The concrete Piece instance is fully initialized.
+   * 8. Post-condition: No state is modified and the returned character is the label used when rendering the piece.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -143,13 +143,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract contract for obtaining all legal moves of a concrete piece from a source square using all global rules and only that piece's own movement rules.
-   * Related Features: None
-   * Related Classes: Game, Place, Move, Rule
-   * Input: game: Game — current game; source: Place — square containing this piece.
-   * Output: List<Move> — all legal moves of this piece from source; empty if none exist.
-   * Pre-condition: game is initialized; source is within the board and contains this piece.
-   * Post-condition: The concrete implementation returns exactly the legal moves under global rules and its own piece-specific rules; the game state is not modified.
+   * 1. Summary: Abstract contract for obtaining all legal moves of this piece from a specified source square.
+   * 3. Related Features: player.
+   * 4. Related Classes: Game, Place, Move, Player, Rule
+   * 5. Input: game: Game, the current game state; source: Place with zero-based coordinates.
+   * 6. Output: List<Move>, all legal moves for this piece from source; empty if none exists or source is invalid.
+   * 7. Pre-condition: game and source are non-null; the board is initialized. If source is outside the board or does not contain this piece, the result is empty.
+   * 8. Post-condition: No game state is modified. Every returned Move starts at source and satisfies the global rules and the piece-specific rules; the operation performs no extra filtering based on other pieces' rules.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

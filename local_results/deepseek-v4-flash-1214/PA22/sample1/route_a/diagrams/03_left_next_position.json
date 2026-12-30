@@ -1,0 +1,43 @@
+{
+  "scenario": "03_left_next_position",
+  "title": "Left.nextPosition computes one cell to the left for interior and first-column positions",
+  "actor": "TestClient",
+  "participants": ["Left", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "current position is not in the first column, e.g. (2,2)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(1,2)",
+              "checks": [
+                "returned position has x=1 and y=2",
+                "original position remains x=2 and y=2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "current position is in the first column, e.g. (0,2)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(-1,2)",
+              "checks": [
+                "returned position has x=-1 and y=2",
+                "original position remains x=0 and y=2"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

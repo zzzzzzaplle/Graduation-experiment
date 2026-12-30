@@ -57,21 +57,28 @@ public class Knight extends Piece
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns all legal moves for this Knight given the current game state and source square, respecting L-shape movement, blocking, and global rules.
+   * Summary: Enumerates all legal moves available to this Knight from the given source square, applying all global rules and only the Knight-specific rules.
    * Algorithm:
-   *   1. Initialize result list.
-   *   2. For each of the 8 L-shape offsets (dx,dy) in {(2,1),(2,-1),(-2,1),(-2,-1),(1,2),(1,-2),(-1,2),(-1,-2)}:
-   *        a. dest = (source.x+dx, source.y+dy).
-   *        b. If dest out of bounds, skip.
-   *        c. Construct Move(source, dest).
-   *        d. Validate against all global rules (NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule) and piece rules (KnightMoveRule, KnightBlockRule). Keep only moves passing all.
-   *   3. Return result list.
-   * Related Features: Piece.player.
-   * Related Classes: Game, Place, Move, Rule, NilMoveRule, OutOfBoundaryRule, OccupiedRule, FirstNMovesProtectionRule, KnightMoveRule, KnightBlockRule
-   * Input: game - current Game; source - Place of this Knight.
-   * Output: List<Move> - all legal Knight moves; empty list if none.
-   * Pre-condition: source within bounds and contains this Knight.
-   * Post-condition: Every returned Move satisfies L-shape, blocking, and all global rules.
+   *   result = empty List<Move>
+   *   offsets = {(-2,-1), (-2,1), (-1,-2), (-1,2), (1,-2), (1,2), (2,-1), (2,1)}
+   *   for each offset (dx, dy):
+   *     destination = Place(source.x + dx, source.y + dy)
+   *     candidate = Move(source, destination)
+   *     if NilMoveRule.validate(game, candidate)
+   *        and OutOfBoundaryRule.validate(game, candidate)
+   *        and OccupiedRule.validate(game, candidate)
+   *        and VacantRule.validate(game, candidate)
+   *        and FirstNMovesProtectionRule.validate(game, candidate)
+   *        and KnightMoveRule.validate(game, candidate)
+   *        and KnightBlockRule.validate(game, candidate):
+   *       result.add(candidate)
+   *   return result
+   * Related Features: None
+   * Related Classes: Game, Place, Move, NilMoveRule, OutOfBoundaryRule, OccupiedRule, VacantRule, FirstNMovesProtectionRule, KnightMoveRule, KnightBlockRule
+   * Input: game: current Game containing the board and rules state; source: Place containing the zero-based coordinates of this Knight; must be on the board and contain this Knight.
+   * Output: List<Move> containing every legal Knight move from source; may be empty, never null.
+   * Pre-condition: game is initialized; source is non-null, within the board and contains this Knight.
+   * Post-condition: No game state is modified. Every returned move is an in-board, unblocked L-shaped move satisfying all global rules and Knight rules, and no such legal move is omitted.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -79,59 +86,38 @@ public class Knight extends Piece
   public EList<Move> getAvailableMoves(final Game game, final Place source)
   {
     EList<Move> result = new BasicEList<Move>();
-
-    final int[] dx = { 2, 2, -2, -2, 1, 1, -1, -1 };
-    final int[] dy = { 1, -1, 1, -1, 2, -2, 2, -2 };
-
-    final Pa20Factory factory = Pa20Factory.eINSTANCE;
-    final Rule[] globalRules = new Rule[]
-    {
-      factory.createNilMoveRule(),
-      factory.createOutOfBoundaryRule(),
-      factory.createOccupiedRule(),
-      factory.createFirstNMovesProtectionRule()
-    };
-    final Rule[] pieceRules = new Rule[]
-    {
-      factory.createKnightMoveRule(),
-      factory.createKnightBlockRule()
+    final int[][] offsets = {
+      { -2, -1 }, { -2, 1 }, { -1, -2 }, { -1, 2 },
+      { 1, -2 }, { 1, 2 }, { 2, -1 }, { 2, 1 }
     };
 
-    final int boardSize = game.getBoard().length;
+    final NilMoveRule nilMoveRule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    final OutOfBoundaryRule outOfBoundaryRule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    final OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
+    final VacantRule vacantRule = Pa20Factory.eINSTANCE.createVacantRule();
+    final FirstNMovesProtectionRule firstNMovesProtectionRule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
+    final KnightMoveRule knightMoveRule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+    final KnightBlockRule knightBlockRule = Pa20Factory.eINSTANCE.createKnightBlockRule();
 
-    for (int i = 0; i < dx.length; i++)
+    for (int[] offset : offsets)
     {
-      final int destX = source.getX() + dx[i];
-      final int destY = source.getY() + dy[i];
+      Place destination = Pa20Factory.eINSTANCE.createPlace();
+      destination.setX(source.getX() + offset[0]);
+      destination.setY(source.getY() + offset[1]);
 
-      if (destX < 0 || destY < 0 || destX >= boardSize || destY >= boardSize)
+      Move candidate = Pa20Factory.eINSTANCE.createMove();
+      candidate.setSource(source);
+      candidate.setDestination(destination);
+
+      if (nilMoveRule.validate(game, candidate)
+          && outOfBoundaryRule.validate(game, candidate)
+          && occupiedRule.validate(game, candidate)
+          && vacantRule.validate(game, candidate)
+          && firstNMovesProtectionRule.validate(game, candidate)
+          && knightMoveRule.validate(game, candidate)
+          && knightBlockRule.validate(game, candidate))
       {
-        continue;
-      }
-
-      final Place destination = factory.createPlace();
-      destination.setX(destX);
-      destination.setY(destY);
-
-      final Move move = factory.createMove();
-      move.setSource(source);
-      move.setDestination(destination);
-
-      boolean valid = true;
-
-      for (int j = 0; j < globalRules.length && valid; j++)
-      {
-        valid = ((Rule) globalRules[j]).validate(game, move);
-      }
-
-      for (int j = 0; j < pieceRules.length && valid; j++)
-      {
-        valid = ((Rule) pieceRules[j]).validate(game, move);
-      }
-
-      if (valid)
-      {
-        result.add(move);
+        result.add(candidate);
       }
     }
 

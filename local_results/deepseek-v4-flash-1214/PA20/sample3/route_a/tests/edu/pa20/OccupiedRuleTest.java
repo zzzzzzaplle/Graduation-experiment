@@ -1,48 +1,30 @@
 package edu.pa20;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class OccupiedRuleTest {
+class OccupiedRuleTest {
 
     @Test
-    void emptyDestinationIsValid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(5, 0, p1, p2);
-        Knight knight = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        TestFixtures.put(game.getBoard(), knight, 0, 0);
-        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
+    void test05_occupied_rule_01_source_occupied() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        JesonMor game = TestSupport.newGame(5, 0, p1, p2);
+        TestSupport.put(game, 1, 1, TestSupport.knight(p1));
+        OccupiedRule rule = Pa20Factory.eINSTANCE.createOccupiedRule();
 
-        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+        assertTrue(rule.validate(game, TestSupport.move(1, 1, 2, 2)), "returned boolean is true");
     }
 
     @Test
-    void opponentDestinationIsValid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(5, 0, p1, p2);
-        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        Archer opponent = TestFixtures.owned(TestFixtures.F.createArcher(), p2);
-        TestFixtures.put(game.getBoard(), mine, 0, 0);
-        TestFixtures.put(game.getBoard(), opponent, 1, 2);
-        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
+    void test05_occupied_rule_02_source_empty() {
+        Player p1 = TestSupport.newPlayer("p1", Color.BLACK, 0);
+        Player p2 = TestSupport.newPlayer("p2", Color.WHITE, 0);
+        JesonMor game = TestSupport.newGame(5, 0, p1, p2);
+        OccupiedRule rule = Pa20Factory.eINSTANCE.createOccupiedRule();
 
-        assertTrue(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
-    }
-
-    @Test
-    void friendlyDestinationIsInvalid() {
-        Player p1 = TestFixtures.player("P1", Color.RED);
-        Player p2 = TestFixtures.player("P2", Color.BLUE);
-        JesonMor game = TestFixtures.game(5, 0, p1, p2);
-        Knight mine = TestFixtures.owned(TestFixtures.F.createKnight(), p1);
-        Archer friendly = TestFixtures.owned(TestFixtures.F.createArcher(), p1);
-        TestFixtures.put(game.getBoard(), mine, 0, 0);
-        TestFixtures.put(game.getBoard(), friendly, 1, 2);
-        OccupiedRule rule = TestFixtures.F.createOccupiedRule();
-
-        assertFalse(rule.validate(game, TestFixtures.move(0, 0, 1, 2)));
+        assertFalse(rule.validate(game, TestSupport.move(0, 0, 1, 1)), "returned boolean is false");
     }
 }

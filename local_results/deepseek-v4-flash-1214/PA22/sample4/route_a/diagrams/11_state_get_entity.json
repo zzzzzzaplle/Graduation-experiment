@@ -1,0 +1,43 @@
+{
+  "scenario": "11_state_get_entity",
+  "title": "Retrieving an entity at a board position",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Entity"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The requested position exists in the entity map",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(position)",
+              "return": "Entity stored at the position",
+              "checks": [
+                "returned Entity is the same instance stored at the requested position",
+                "state and entity map are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The requested position is absent from the entity map or outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(position)",
+              "return": "null",
+              "checks": [
+                "returned value is null",
+                "state and entity map are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

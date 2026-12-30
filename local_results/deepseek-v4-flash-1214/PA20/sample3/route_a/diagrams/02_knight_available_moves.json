@@ -1,0 +1,53 @@
+{
+  "scenario": "02_knight_available_moves",
+  "title": "Knight legal move generation under global rules and blocking",
+  "actor": "TestClient",
+  "participants": ["Knight", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Knight",
+      "call": "getAvailableMoves(game, source)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "board at source contains this knight and unblocked L-shaped destinations exist",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "non-empty EList<Move>",
+              "checks": [
+                "every returned move has source equal to the given source",
+                "every returned destination is an L-shaped displacement from source",
+                "no returned move is blocked by a piece on its leg square",
+                "no returned destination holds a friendly piece"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source does not contain this knight or source is outside the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty EList<Move>",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        },
+        {
+          "condition": "all four orthogonal leg squares around the knight are occupied so no L move is legal",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "empty EList<Move>",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

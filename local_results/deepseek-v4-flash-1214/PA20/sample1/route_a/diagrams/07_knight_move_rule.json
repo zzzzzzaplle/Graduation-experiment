@@ -1,0 +1,49 @@
+{
+  "scenario": "07_knight_move_rule",
+  "title": "KnightMoveRule validates only the L-shaped geometry",
+  "actor": "TestClient",
+  "participants": ["KnightMoveRule", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "coordinate difference is two along one axis and one along the other axis",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightMoveRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for an L-shaped displacement"]
+            }
+          ]
+        },
+        {
+          "condition": "coordinate difference is two along one axis and zero along the other axis",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a straight two-square displacement"]
+            }
+          ]
+        },
+        {
+          "condition": "coordinate difference is one along each axis",
+          "flow": [
+            {
+              "type": "step",
+              "target": "KnightMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a diagonal one-by-one displacement"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -44,13 +44,13 @@ public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rul
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validate that a Knight is not blocked by a piece on the orthogonally adjacent square along its two-square movement axis.
-   * Related Features: None
-   * Related Classes: Game, Move, Place, Piece
-   * Input: game: Game — current game; move: Move — candidate Knight move.
-   * Output: boolean — true if the move is not L-shaped or the relevant blocking square is empty; false if the move is L-shaped and the blocking square is occupied.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a Knight.
-   * Post-condition: Returns true when the move is not L-shaped or the orthogonally adjacent square on the two-square axis contains no piece; returns false only when the move is L-shaped and that square contains a piece.
+   * 1. Summary: Validates that the Knight's two-square movement axis is not blocked by a piece on the adjacent orthogonal square.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place, Piece, Configuration
+   * 5. Input: game: Game providing board size and occupancy; move: Move containing non-null source and destination Places.
+   * 6. Output: boolean; true when the move is L-shaped and its blocking-leg square is empty, false for null input, out-of-board coordinates, non-L-shaped moves, or an occupied leg square.
+   * 7. Pre-condition: None; the operation defensively returns false for null game/move/Place values and out-of-board coordinates.
+   * 8. Post-condition: No game state is modified. The occupancy of the destination square is not examined by this rule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

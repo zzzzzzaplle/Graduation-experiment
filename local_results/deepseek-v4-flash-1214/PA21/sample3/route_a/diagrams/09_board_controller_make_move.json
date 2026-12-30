@@ -1,0 +1,97 @@
+{
+  "scenario": "09_board_controller_make_move",
+  "title": "Board sliding outcomes: Invalid, Alive with item collection and Dead with rolled back board",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "Direction", "MoveResult", "Alive", "Dead", "Invalid"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "player at row 0 col 0 is immediately blocked by a Wall at row 0 col 1 when moving RIGHT",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 2 board with Player at row 0 col 0 and Wall at row 0 col 1)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Invalid MoveResult with newPosition equal to the original player position row 0 col 0",
+              "checks": ["player remains at row 0 col 0", "board cells are unchanged"]
+            }
+          ]
+        },
+        {
+          "condition": "player at row 0 col 0 slides RIGHT into a Gem at row 0 col 1 and stops at the boundary",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 2 board with Player at row 0 col 0 and Gem at row 0 col 1)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Alive MoveResult with origPosition row 0 col 0, newPosition row 0 col 1 and collectedGems containing the position row 0 col 1",
+              "checks": ["player now occupies row 0 col 1", "the Gem is removed from row 0 col 1", "collectedExtraLives is empty"]
+            }
+          ]
+        },
+        {
+          "condition": "player slides RIGHT through an ExtraLife at row 0 col 1 and stops on a StopCell at row 0 col 2",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 3 board with Player at row 0 col 0, ExtraLife at row 0 col 1 and StopCell at row 0 col 2)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Alive MoveResult with origPosition row 0 col 0, newPosition row 0 col 2 and collectedExtraLives containing the position row 0 col 1",
+              "checks": ["player now occupies the StopCell at row 0 col 2", "the ExtraLife is removed from row 0 col 1", "collectedGems is empty"]
+            }
+          ]
+        },
+        {
+          "condition": "player slides RIGHT through a Gem at row 0 col 1 and hits a Mine at row 0 col 2",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 3 board with Player at row 0 col 0, Gem at row 0 col 1 and Mine at row 0 col 2)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "a Dead MoveResult with origPosition row 0 col 0, newPosition row 0 col 0 and minePosition row 0 col 2",
+              "checks": ["player remains at row 0 col 0", "the Gem remains at row 0 col 1", "the Mine remains at row 0 col 2", "board cells are otherwise unchanged"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

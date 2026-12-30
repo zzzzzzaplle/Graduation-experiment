@@ -1,0 +1,67 @@
+{
+  "scenario": "05_game_state_move",
+  "title": "GameState.move relocates a Player or Box into an Empty cell and records the transition",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "Position", "Player", "Box", "Empty", "GameStateTransition"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setUndoQuota(1)"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "GameState", "call": "state.setHistory(new Stack<GameStateTransition>())"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "from contains a Player and to contains an Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.move(position(2, 1), position(1, 1))",
+              "checks": [
+                "state.getEntity(position(1, 1)) is a Player with getId() == 0",
+                "state.getEntity(position(2, 1)) is an Empty entity",
+                "state.getCurrentTransition().getMoves() maps position(2, 1) to position(1, 1)",
+                "state.getHistory() is empty",
+                "state.getUndoQuota() == 1",
+                "state.getEntity(position(3, 1)) is still a Box with getPlayerId() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "from contains a Box and to contains an Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "state.move(position(3, 1), position(4, 1))",
+              "checks": [
+                "state.getEntity(position(4, 1)) is a Box with getPlayerId() == 0",
+                "state.getEntity(position(3, 1)) is an Empty entity",
+                "state.getCurrentTransition().getMoves() maps position(3, 1) to position(4, 1)",
+                "state.getHistory() is empty",
+                "state.getUndoQuota() == 1",
+                "state.getEntity(position(2, 1)) is still a Player with getId() == 0"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

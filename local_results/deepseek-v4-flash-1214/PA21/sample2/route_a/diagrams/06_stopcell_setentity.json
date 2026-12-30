@@ -1,0 +1,62 @@
+{
+  "scenario": "06_stopcell_setentity",
+  "title": "StopCell setentity enforces Player-only contents",
+  "actor": "TestClient",
+  "participants": ["StopCell", "Player", "Gem"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "stop cell is empty and receives a Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(player)",
+              "return": "null",
+              "checks": [
+                "returns null as the previous entity",
+                "stopCell.getEntity() is player",
+                "player.getOwner() is stopCell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "stop cell holds a Player and receives null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(null)",
+              "return": "player",
+              "checks": [
+                "returns the previously held player",
+                "stopCell.getEntity() is null",
+                "player.getOwner() is not stopCell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "stop cell receives a non-Player entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(gem)"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "throws IllegalArgumentException",
+                "stopCell.getEntity() remains null"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

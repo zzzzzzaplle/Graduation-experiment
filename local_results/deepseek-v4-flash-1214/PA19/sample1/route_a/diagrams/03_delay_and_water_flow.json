@@ -1,0 +1,107 @@
+{
+  "scenario": "03_delay_and_water_flow",
+  "title": "Count down the delay bar, advance game state and fill reachable tiles by distance",
+  "actor": "TestClient",
+  "participants": ["Game", "DelayBar", "Map"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "DelayBar",
+      "call": "countdown()"
+    },
+    {
+      "type": "expect",
+      "checks": [
+        "delayBar.getCurrentValue() == delayBar.getInitialValue() - 1",
+        "delayBar.getInitialValue() is unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "DelayBar",
+      "call": "distance()"
+    },
+    {
+      "type": "expect",
+      "return": "a non-negative int equal to the current water-fill distance",
+      "checks": [
+        "returned distance >= 0",
+        "delayBar state is unchanged by distance()"
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "perform one update round while the delay bar is still positive",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Game",
+          "call": "updateState()"
+        },
+        {
+          "type": "expect",
+          "checks": [
+            "game.getDelayBar().getCurrentValue() decreased by one",
+            "while the delay remains positive the source cell is not filled",
+            "while the delay remains positive no pipe is marked filled"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "updateState()"
+    },
+    {
+      "type": "expect",
+      "checks": [
+        "game.getDelayBar().getCurrentValue() decreased by one",
+        "after the delay has ended the map sourceCell.isFilled() == true",
+        "the queue, placement history and numOfSteps are unchanged"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the current fill distance is zero after the delay has ended",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(0)"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "map.getSourceCell().isFilled() == true",
+                "no pipe beyond the source is marked filled",
+                "map.getPrevFilledDistance() reflects the update for loss detection"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the current fill distance is positive",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(distance)"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "every pipe reachable from the source by mutually compatible connections within distance is marked filled",
+                "each newly filled pipe coordinate is recorded once in map.getFilledTiles()",
+                "pipes beyond the supplied distance remain unfilled",
+                "map.getPrevFilledTiles() and map.getPrevFilledDistance() reflect the latest water update"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

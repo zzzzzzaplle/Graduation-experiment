@@ -21,8 +21,10 @@ import org.eclipse.emf.ecore.util.EObjectContainmentEList;
 import org.eclipse.emf.ecore.util.InternalEList;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Queue;
+import java.util.Set;
 
 /**
  * <!-- begin-user-doc -->
@@ -457,52 +459,75 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Attempts to place a pipe at the given row/column index if the target is a valid, empty, fillable cell; returns success.
+   * 1. Summary: Attempts to place a pipe into an empty fillable cell at the given internal grid position.
    * 2. Algorithm:
-   *    coord = Coordinate(row, col)
-   *    return tryPlacePipe1(coord, pipe)
+   *    if pipe is null then return false;
+   *    if row < 1 or row > rows - 2 or col < 1 or col > cols - 2 then return false;
+   *    target = cell[row][col];
+   *    if target is not a FillableCell or target.pipe is not null then return false;
+   *    target.pipe = pipe;
+   *    return true.
    * 3. Related Features: cell, rows, cols.
-   * 4. Related Classes: Coordinate, Pipe, FillableCell
-   * 5. Input: row — int, internal row index; col — int, internal column index; pipe — Pipe to place.
-   * 6. Output: boolean — true if the pipe was placed, false otherwise.
-   * 7. Pre-condition: None (bounds and cell type are validated inside).
-   * 8. Post-condition: If successful, the target FillableCell holds the pipe; otherwise the map is unchanged.
+   * 4. Related Classes: Cell, FillableCell, Pipe
+   * 5. Input:
+   *    row: int; internal row index; may be outside [1..rows-2], in which case placement fails.
+   *    col: int; internal column index; may be outside [1..cols-2], in which case placement fails.
+   *    pipe: Pipe; the pipe to place; may be null, in which case placement fails.
+   * 6. Output: boolean; true if placement succeeded, false otherwise.
+   * 7. Pre-condition: The Map is initialized.
+   * 8. Post-condition: On success, the target FillableCell contains pipe and true is returned. On failure, the grid is unchanged and false is returned. This operation does not modify history, queue, or step count.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean tryPlacePipe(final int row, final int col, final Pipe pipe)
   {
-    Coordinate coord = Pa19Factory.eINSTANCE.createCoordinate();
-    coord.setRow(row);
-    coord.setCol(col);
-    return tryPlacePipe1(coord, pipe);
+    if (pipe == null)
+    {
+      return false;
+    }
+    if (row < 1 || row > getRows() - 2 || col < 1 || col > getCols() - 2)
+    {
+      return false;
+    }
+    final Cell target = getCell()[row][col];
+    if (!(target instanceof FillableCell))
+    {
+      return false;
+    }
+    final FillableCell fillableCell = (FillableCell) target;
+    if (fillableCell.getPipe() != null)
+    {
+      return false;
+    }
+    fillableCell.setPipe(pipe);
+    return true;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Clears the pipe from the fillable cell at the given coordinate, reverting a placement.
+   * 1. Summary: Clears the pipe from the specified board coordinate.
    * 2. Algorithm:
-   *    cell = this.cell[coord.row][coord.col]
-   *    if cell is FillableCell then cell.pipe = null
+   *    Locate cell[coord.row][coord.col];
+   *    if it is a FillableCell, set its pipe to null.
    * 3. Related Features: cell.
-   * 4. Related Classes: Coordinate, FillableCell, Pipe
-   * 5. Input: coord — Coordinate of the cell whose pipe should be removed.
+   * 4. Related Classes: Coordinate, Cell, FillableCell
+   * 5. Input: coord: Coordinate; coordinate of a previously placed pipe.
    * 6. Output: None.
-   * 7. Pre-condition: coord refers to a valid fillable cell within the map.
-   * 8. Post-condition: The pipe at coord is cleared (cell becomes empty); no other state changes.
+   * 7. Pre-condition: coord is non-null and refers to a playable FillableCell that currently contains a pipe.
+   * 8. Post-condition: The referenced FillableCell has pipe == null; no other board cell is changed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void undo(final Coordinate coord)
   {
-    Cell current = getCell()[coord.getRow()][coord.getCol()];
-    if (current instanceof FillableCell)
+    final Cell target = getCell()[coord.getRow()][coord.getCol()];
+    if (target instanceof FillableCell)
     {
-      ((FillableCell) current).setPipe(null);
+      ((FillableCell) target).setPipe(null);
     }
   }
 
@@ -524,179 +549,250 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Expands the reachable water-filled region from the source in breadth-first order up to the given distance, marking mutually connected pipes as filled.
+   * 1. Summary: Performs water expansion from the source up to the specified fill distance, marking reachable pipes and the sink as filled.
    * 2. Algorithm:
-   *    fillBeginTile()   // ensure source is filled
-   *    queue = BFS frontier from source stepping in pointingTo direction
-   *    while queue not empty and depth < distance:
-   *        for each cell at current depth:
-   *            for each direction d in cell.pipe.getConnections():
-   *                neighbor = cell.coord + getOffset(d)
-   *                if neighbor is FillableCell with pipe, not yet filled, and pipe has connection getOpposite(d):
-   *                    neighbor.pipe.filled = true
-   *                    enqueue neighbor at depth+1
-   *    prevFilledTiles = filledTiles.size()
-   * 3. Related Features: filledTiles, prevFilledTiles, prevFilledDistance, sourceCell, cell.
-   * 4. Related Classes: FillableCell, Pipe, Direction, Coordinate, TerminationCell, Pa19Helper
-   * 5. Input: distance — int, the maximum BFS depth to expand to; non-negative.
+   *    If water flow has not started (prevFilledDistance is null), call fillBeginTile() to mark sourceCell.filled = true.
+   *    Record prevFilledTiles = filledTiles.size(), representing the number of already-filled pipe coordinates before this expansion.
+   *    Perform BFS from sourceCell with depth 0. The first outgoing direction is sourceCell.pointingTo.
+   *    Traverse only through mutually connected openings: an outgoing direction d requires the neighboring pipe to contain opposite(d).
+   *    For each reachable FillableCell pipe at depth <= distance, mark pipe.filled = true and, if its coordinate is not already in filledTiles, add it to filledTiles.
+   *    Continue expanding from reachable pipes while depth < distance; use a visited set to avoid cycles.
+   *    If sinkCell is reached with a mutually compatible opening, set sinkCell.filled = true and do not expand beyond it.
+   *    Set prevFilledDistance = distance.
+   * 3. Related Features: cell, rows, cols, sourceCell, sinkCell, filledTiles, prevFilledDistance, prevFilledTiles, fillBeginTile.
+   * 4. Related Classes: Coordinate, Direction, FillableCell, Pipe, TerminationCell, Cell, Pa19Helper
+   * 5. Input: distance: int; non-negative maximum water-fill distance measured from the source, where adjacent reachable pipes are at distance 1.
    * 6. Output: None.
-   * 7. Pre-condition: distance >= 0; sourceCell is defined.
-   * 8. Post-condition: All pipes reachable within `distance` steps via mutually connected openings are marked filled; filledTiles and prevFilledTiles reflect the new filled set.
+   * 7. Pre-condition: The Map is initialized, sourceCell and sinkCell are present, and distance is non-negative.
+   * 8. Post-condition: The source is filled; every pipe reachable through mutually connected openings within distance is marked filled and recorded in filledTiles; the sink is marked filled if reachable; pipes beyond distance remain unchanged; prevFilledDistance equals distance; prevFilledTiles equals the number of filled pipe coordinates before this expansion.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void fillTiles(final int distance)
   {
-    fillBeginTile();
-
-    Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
-    Queue<FillableCell> queue = new ArrayDeque<FillableCell>();
-    List<FillableCell> currentLevel = new ArrayList<FillableCell>();
-
-    if (getSourceCell() != null)
+    if (getPrevFilledDistance() == null)
     {
-      Coordinate startCoord = getSourceCell().getCoord().add(
-          helper.getOffset(getSourceCell().getPointingTo()));
-      if (isPlayableCoordinate(startCoord))
+      fillBeginTile();
+    }
+    prevFilledTiles = getFilledTiles().size();
+
+    final Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    final Cell[][] grid = getCell();
+    final TerminationCell source = getSourceCell();
+    final TerminationCell sink = getSinkCell();
+
+    final Set<Coordinate> visited = new HashSet<Coordinate>();
+    final List<Coordinate> frontier = new ArrayList<Coordinate>();
+
+    // Depth 0: expand from the source termination cell along its pointing direction.
+    if (distance > 0 && source != null && source.getPointingTo() != null)
+    {
+      final Direction sourceDir = source.getPointingTo();
+      final Coordinate neighbor = source.getCoord().add(helper.getOffset(sourceDir));
+      if (neighbor.getRow() >= 0 && neighbor.getRow() < grid.length
+          && neighbor.getCol() >= 0 && neighbor.getCol() < grid[neighbor.getRow()].length)
       {
-        Cell startCell = getCell()[startCoord.getRow()][startCoord.getCol()];
-        if (startCell instanceof FillableCell)
+        if (sink != null && neighbor.equals(sink.getCoord()))
         {
-          FillableCell fillable = (FillableCell) startCell;
-          if (fillable.getPipe() != null)
+          if (sink.getPointingTo() == helper.getOpposite(sourceDir))
           {
-            fillable.getPipe().setFilled(true);
-            queue.offer(fillable);
-            currentLevel.add(fillable);
+            sink.setFilled(true);
+          }
+        }
+        else
+        {
+          final Cell neighborCell = grid[neighbor.getRow()][neighbor.getCol()];
+          if (neighborCell instanceof FillableCell)
+          {
+            final Pipe pipe = ((FillableCell) neighborCell).getPipe();
+            if (pipe != null && pipe.getConnections().contains(helper.getOpposite(sourceDir)))
+            {
+              pipe.setFilled(true);
+              if (!getFilledTiles().contains(neighbor))
+              {
+                getFilledTiles().add(neighbor);
+              }
+              visited.add(neighbor);
+              frontier.add(neighbor);
+            }
           }
         }
       }
     }
 
-    int depth = 0;
-    while (!queue.isEmpty() && depth < distance)
+    // Breadth-first expansion through mutually connected pipes, up to the given distance.
+    int depth = 1;
+    while (!frontier.isEmpty() && depth < distance)
     {
-      List<FillableCell> nextLevel = new ArrayList<FillableCell>();
-      for (FillableCell current : currentLevel)
+      final List<Coordinate> nextFrontier = new ArrayList<Coordinate>();
+      for (final Coordinate current : frontier)
       {
-        Pipe currentPipe = current.getPipe();
+        final Cell currentCell = grid[current.getRow()][current.getCol()];
+        if (!(currentCell instanceof FillableCell))
+        {
+          continue;
+        }
+        final Pipe currentPipe = ((FillableCell) currentCell).getPipe();
         if (currentPipe == null)
         {
           continue;
         }
-        for (Direction direction : currentPipe.getConnections())
+        for (final Direction dir : currentPipe.getConnections())
         {
-          Coordinate neighborCoord = current.getCoord().add(helper.getOffset(direction));
-          if (!isPlayableCoordinate(neighborCoord))
+          final Coordinate neighbor = current.add(helper.getOffset(dir));
+          if (neighbor.getRow() < 0 || neighbor.getRow() >= grid.length
+              || neighbor.getCol() < 0 || neighbor.getCol() >= grid[neighbor.getRow()].length)
           {
             continue;
           }
-          Cell neighborCell = getCell()[neighborCoord.getRow()][neighborCoord.getCol()];
+          if (sink != null && neighbor.equals(sink.getCoord()))
+          {
+            if (sink.getPointingTo() == helper.getOpposite(dir))
+            {
+              sink.setFilled(true);
+            }
+            continue;
+          }
+          if (visited.contains(neighbor))
+          {
+            continue;
+          }
+          final Cell neighborCell = grid[neighbor.getRow()][neighbor.getCol()];
           if (!(neighborCell instanceof FillableCell))
           {
             continue;
           }
-          FillableCell neighbor = (FillableCell) neighborCell;
-          Pipe neighborPipe = neighbor.getPipe();
-          if (neighborPipe != null
-              && !neighborPipe.isFilled()
-              && neighborPipe.getConnections().contains(helper.getOpposite(direction)))
+          final Pipe neighborPipe = ((FillableCell) neighborCell).getPipe();
+          if (neighborPipe == null || !neighborPipe.getConnections().contains(helper.getOpposite(dir)))
           {
-            neighborPipe.setFilled(true);
-            queue.offer(neighbor);
-            nextLevel.add(neighbor);
+            continue;
           }
+          neighborPipe.setFilled(true);
+          if (!getFilledTiles().contains(neighbor))
+          {
+            getFilledTiles().add(neighbor);
+          }
+          visited.add(neighbor);
+          nextFrontier.add(neighbor);
         }
       }
-      currentLevel = nextLevel;
+      frontier.clear();
+      frontier.addAll(nextFrontier);
       depth++;
     }
 
-    setPrevFilledTiles(getFilledTiles().size());
+    prevFilledDistance = distance;
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Determines whether a connected path exists from the source, stepping out in its pointing direction, through mutually connected pipes, to the sink.
+   * 1. Summary: Determines whether a connected path exists from the source to the sink, ignoring whether pipes are already filled.
    * 2. Algorithm:
-   *    start = sourceCell.coord + getOffset(sourceCell.pointingTo)
-   *    if start is out of playable bounds or not a FillableCell then return false
-   *    BFS/DFS from start:
-   *        for each current cell, for each direction d in current.pipe.getConnections():
-   *            neighbor = current.coord + getOffset(d)
-   *            if neighbor is sinkCell and getOpposite(d) == sinkCell.pointingTo then return true
-   *            if neighbor is FillableCell with pipe and pipe has connection getOpposite(d) then enqueue neighbor
-   *    return false
-   * 3. Related Features: sourceCell, sinkCell, cell.
-   * 4. Related Classes: TerminationCell, FillableCell, Pipe, Direction, Coordinate, Pa19Helper
+   *    Create an empty BFS queue and visited set.
+   *    For the source, use sourceCell.pointingTo as the first outgoing direction.
+   *    For any outgoing direction d from the source or from a visited pipe:
+   *      let next be the neighboring coordinate in direction d;
+   *      if next is the sinkCell, require sinkCell.pointingTo to be opposite(d); if so, return true;
+   *      otherwise, if next contains a FillableCell with a non-null pipe whose connections include opposite(d),
+   *      enqueue that pipe cell if its coordinate has not been visited.
+   *    From each visited pipe, try every direction returned by pipe.getConnections().
+   *    Ignore filled states and skip empty cells, walls, and already visited coordinates.
+   *    Return false if BFS exhausts all reachable pipes without reaching a compatible sink.
+   * 3. Related Features: cell, rows, cols, sourceCell, sinkCell.
+   * 4. Related Classes: Coordinate, Direction, FillableCell, Pipe, TerminationCell, Cell, Pa19Helper
    * 5. Input: None.
-   * 6. Output: boolean — true if a connected source-to-sink path exists (independent of filled state), otherwise false.
-   * 7. Pre-condition: sourceCell and sinkCell are defined on the map.
-   * 8. Post-condition: No state is modified.
+   * 6. Output: boolean; true if a connected source-to-sink path exists, otherwise false.
+   * 7. Pre-condition: The Map is initialized and sourceCell and sinkCell are present with valid pointing directions.
+   * 8. Post-condition: The Map state, including pipe filled states, is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean checkPath()
   {
-    Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
-    Coordinate startCoord = getSourceCell().getCoord().add(
-        helper.getOffset(getSourceCell().getPointingTo()));
-    if (!isPlayableCoordinate(startCoord))
+    final Pa19Helper helper = Pa19Factory.eINSTANCE.createPa19Helper();
+    final Cell[][] grid = getCell();
+    final TerminationCell source = getSourceCell();
+    final TerminationCell sink = getSinkCell();
+
+    if (source == null || sink == null || source.getPointingTo() == null || sink.getPointingTo() == null)
     {
       return false;
     }
 
-    Cell startCell = getCell()[startCoord.getRow()][startCoord.getCol()];
-    if (!(startCell instanceof FillableCell))
-    {
-      return false;
-    }
+    final Set<Coordinate> visited = new HashSet<Coordinate>();
+    final Deque<Coordinate> queue = new ArrayDeque<Coordinate>();
 
-    Queue<FillableCell> queue = new ArrayDeque<FillableCell>();
-    List<Coordinate> visited = new ArrayList<Coordinate>();
-    queue.offer((FillableCell) startCell);
-    visited.add(startCell.getCoord());
+    // First outgoing direction comes from the source termination cell.
+    final Direction sourceDir = source.getPointingTo();
+    final Coordinate first = source.getCoord().add(helper.getOffset(sourceDir));
+    if (first.equals(sink.getCoord()))
+    {
+      return sink.getPointingTo() == helper.getOpposite(sourceDir);
+    }
+    if (first.getRow() >= 0 && first.getRow() < grid.length
+        && first.getCol() >= 0 && first.getCol() < grid[first.getRow()].length)
+    {
+      final Cell firstCell = grid[first.getRow()][first.getCol()];
+      if (firstCell instanceof FillableCell)
+      {
+        final Pipe firstPipe = ((FillableCell) firstCell).getPipe();
+        if (firstPipe != null && firstPipe.getConnections().contains(helper.getOpposite(sourceDir)))
+        {
+          visited.add(first);
+          queue.add(first);
+        }
+      }
+    }
 
     while (!queue.isEmpty())
     {
-      FillableCell current = queue.poll();
-      Pipe currentPipe = current.getPipe();
+      final Coordinate current = queue.poll();
+      final Cell currentCell = grid[current.getRow()][current.getCol()];
+      if (!(currentCell instanceof FillableCell))
+      {
+        continue;
+      }
+      final Pipe currentPipe = ((FillableCell) currentCell).getPipe();
       if (currentPipe == null)
       {
         continue;
       }
-
-      for (Direction direction : currentPipe.getConnections())
+      for (final Direction dir : currentPipe.getConnections())
       {
-        Coordinate neighborCoord = current.getCoord().add(helper.getOffset(direction));
-        if (!isPlayableCoordinate(neighborCoord))
+        final Coordinate next = current.add(helper.getOffset(dir));
+        if (next.equals(sink.getCoord()))
+        {
+          if (sink.getPointingTo() == helper.getOpposite(dir))
+          {
+            return true;
+          }
+          continue;
+        }
+        if (next.getRow() < 0 || next.getRow() >= grid.length
+            || next.getCol() < 0 || next.getCol() >= grid[next.getRow()].length)
         {
           continue;
         }
-
-        Cell neighborCell = getCell()[neighborCoord.getRow()][neighborCoord.getCol()];
-        if (neighborCell == getSinkCell()
-            && helper.getOpposite(direction) == getSinkCell().getPointingTo())
+        if (visited.contains(next))
         {
-          return true;
+          continue;
         }
-
-        if (neighborCell instanceof FillableCell)
+        final Cell nextCell = grid[next.getRow()][next.getCol()];
+        if (!(nextCell instanceof FillableCell))
         {
-          FillableCell neighbor = (FillableCell) neighborCell;
-          Pipe neighborPipe = neighbor.getPipe();
-          if (neighborPipe != null
-              && neighborPipe.getConnections().contains(helper.getOpposite(direction))
-              && !visited.contains(neighbor.getCoord()))
-          {
-            visited.add(neighbor.getCoord());
-            queue.offer(neighbor);
-          }
+          continue;
         }
+        final Pipe nextPipe = ((FillableCell) nextCell).getPipe();
+        if (nextPipe == null || !nextPipe.getConnections().contains(helper.getOpposite(dir)))
+        {
+          continue;
+        }
+        visited.add(next);
+        queue.add(next);
       }
     }
 
@@ -707,28 +803,26 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Reports whether the loss condition holds: the delay has ended, water has started advancing, and the most recent flow update filled no new pipes.
+   * 1. Summary: Reports whether the most recent active water-flow update failed to fill any new pipe.
    * 2. Algorithm:
-   *    if prevFilledDistance == null then return false
-   *    return filledTiles.size() == prevFilledTiles and prevFilledDistance > 0
+   *    return prevFilledDistance is not null
+   *        and prevFilledDistance > 0
+   *        and filledTiles.size() == prevFilledTiles.
    * 3. Related Features: prevFilledDistance, prevFilledTiles, filledTiles.
    * 4. Related Classes: None
    * 5. Input: None.
-   * 6. Output: boolean — true if the loss condition holds, otherwise false.
-   * 7. Pre-condition: None.
-   * 8. Post-condition: No state is modified.
+   * 6. Output: boolean; true if water flow has started advancing and the latest fill update added no new pipe, otherwise false.
+   * 7. Pre-condition: The Map has been initialized; prevFilledTiles and filledTiles are consistent with the latest fillTiles call.
+   * 8. Post-condition: The Map state is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean hasLost()
   {
-    if (getPrevFilledDistance() == null)
-    {
-      return false;
-    }
-    return getFilledTiles().size() == getPrevFilledTiles()
-        && getPrevFilledDistance() > 0;
+    return getPrevFilledDistance() != null
+        && getPrevFilledDistance() > 0
+        && getFilledTiles().size() == getPrevFilledTiles();
   }
 
   /**
@@ -898,15 +992,6 @@ public class Map extends MinimalEObjectImpl.Container implements EObject
     result.append(cell);
     result.append(')');
     return result.toString();
-  }
-
-  /** @LLM */ private boolean isPlayableCoordinate(final Coordinate coord)
-  {
-    return coord != null
-        && coord.getRow() >= 0
-        && coord.getRow() < getRows()
-        && coord.getCol() >= 0
-        && coord.getCol() < getCols();
   }
 
 } // Map

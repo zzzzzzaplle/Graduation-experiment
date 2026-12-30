@@ -45,21 +45,28 @@ public class ConsolePlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Prompts the user via standard input for a move in "source->destination" format, validates it against availableMoves, and returns the chosen Move, reprompting on any error.
+   * Summary: Repeatedly prompts the user for a move in "source->destination" format until a syntactically valid, in-bounds move belonging to availableMoves is entered.
    * Algorithm:
-   *   1. Loop:
-   *        a. Read a line from standard input.
-   *        b. Parse "src->dst": split on "->", require exactly two tokens; parse each as coordinate (letter column 'a'.. -> 0.., 1-based row number '1'.. -> y-1).
-   *        c. If parsing fails (malformed, out of bounds), print error message and continue loop.
-   *        d. Construct Move(sourcePlace, destinationPlace).
-   *        e. Search availableMoves for an equal Move (Move.equal). If not found, print error message and continue loop.
-   *        f. Return the matching Move.
-   * Related Features: Player.name, Player.color (for error message context, optional).
-   * Related Classes: Game, Move, Place
-   * Input: game - current Game (unused for parsing beyond context); availableMoves - list of legal moves the player may choose from.
-   * Output: Move - a Move equal to one element of availableMoves.
-   * Pre-condition: availableMoves is non-empty (caller ensures deadlock is handled before prompting).
-   * Post-condition: The returned Move equals an element of availableMoves; no invalid input is returned.
+   *   loop:
+   *     prompt for input and read one line from standard input
+   *     trim surrounding whitespace
+   *     if the line does not contain exactly one "->" delimiter or either endpoint is malformed:
+   *       print an error message and continue
+   *     parse each endpoint as a lowercase column letter followed by a positive decimal row number
+   *     x = columnLetter - 'a'; y = rowNumber - 1
+   *     if x or y is outside [0, configuration.size - 1]:
+   *       print an out-of-bounds error and continue
+   *     candidate = Move(Place(sourceX, sourceY), Place(destinationX, destinationY))
+   *     find an element m of availableMoves for which m.equal(candidate) is true
+   *     if no such m exists:
+   *       print an illegal-move error and continue
+   *     return m
+   * Related Features: None
+   * Related Classes: Game, Configuration, Move, Place
+   * Input: game: current Game, used to obtain the board size; availableMoves: non-empty List<Move> of currently legal moves. Input text format is source->destination, for example "a1->b2", with lowercase column letters and 1-based row numbers.
+   * Output: Move equal to one of the elements of availableMoves, using zero-based Place coordinates.
+   * Pre-condition: game is initialized; availableMoves is non-null and non-empty; standard input eventually supplies a valid move.
+   * Post-condition: No game state is modified. The returned move is present in availableMoves. Invalid inputs produce an error message and do not terminate the prompting loop.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -67,93 +74,83 @@ public class ConsolePlayer extends Player
    */
   public Move nextMove(final Game game, final EList<Move> availableMoves)
   {
-    Scanner scanner = new Scanner(System.in);
+    final int size = game.getConfiguration().getSize();
+    final Scanner scanner = new Scanner(System.in);
 
     while (true)
     {
-      String input = scanner.nextLine();
+      System.out.print("Enter move (source->destination): ");
+      System.out.flush();
+      final String line = scanner.nextLine().trim();
 
-      if (input == null)
+      final int delimiterIndex = line.indexOf("->");
+      if (delimiterIndex < 0 || delimiterIndex != line.lastIndexOf("->"))
       {
-        System.out.println("Invalid move format. Please use source->destination.");
+        System.out.println("Invalid move format. Please use source->destination (for example, a1->b2).");
         continue;
       }
 
-      String[] tokens = input.split("->", -1);
+      final String sourceText = line.substring(0, delimiterIndex);
+      final String destinationText = line.substring(delimiterIndex + 2);
 
-      if (tokens.length != 2)
+      if (!sourceText.matches("[a-z][0-9]+") || !destinationText.matches("[a-z][0-9]+"))
       {
-        System.out.println("Invalid move format. Please use source->destination.");
+        System.out.println("Invalid move format. Please use source->destination (for example, a1->b2).");
         continue;
       }
 
-      String sourceToken = tokens[0].trim();
-      String destinationToken = tokens[1].trim();
-
-      if (sourceToken.length() < 2 || destinationToken.length() < 2)
-      {
-        System.out.println("Invalid move coordinates. Please use source->destination.");
-        continue;
-      }
-
-      char sourceColumn = sourceToken.charAt(0);
-      char destinationColumn = destinationToken.charAt(0);
-
-      int sourceX = sourceColumn - 'a';
-      int destinationX = destinationColumn - 'a';
-
-      int sourceY;
-      int destinationY;
-
+      final int sourceRow;
+      final int destinationRow;
       try
       {
-        sourceY = Integer.parseInt(sourceToken.substring(1)) - 1;
-        destinationY = Integer.parseInt(destinationToken.substring(1)) - 1;
+        sourceRow = Integer.parseInt(sourceText.substring(1));
+        destinationRow = Integer.parseInt(destinationText.substring(1));
       }
-      catch (NumberFormatException e)
+      catch (final NumberFormatException e)
       {
-        System.out.println("Invalid move coordinates. Please use source->destination.");
+        System.out.println("Invalid move format. Please use source->destination (for example, a1->b2).");
         continue;
       }
 
-      if (sourceX < 0 || sourceY < 0 || destinationX < 0 || destinationY < 0)
+      if (sourceRow <= 0 || destinationRow <= 0)
       {
-        System.out.println("Invalid move coordinates. Please use source->destination.");
+        System.out.println("Invalid move format. Row numbers must be positive.");
         continue;
       }
 
-      Place sourcePlace = Pa20Factory.eINSTANCE.createPlace();
-      sourcePlace.setX(sourceX);
-      sourcePlace.setY(sourceY);
+      final int sourceX = sourceText.charAt(0) - 'a';
+      final int sourceY = sourceRow - 1;
+      final int destinationX = destinationText.charAt(0) - 'a';
+      final int destinationY = destinationRow - 1;
 
-      Place destinationPlace = Pa20Factory.eINSTANCE.createPlace();
-      destinationPlace.setX(destinationX);
-      destinationPlace.setY(destinationY);
-
-      Move candidate = Pa20Factory.eINSTANCE.createMove();
-      candidate.setSource(sourcePlace);
-      candidate.setDestination(destinationPlace);
-
-      boolean found = false;
-      Move matchingMove = null;
-
-      for (Move availableMove : availableMoves)
+      if (sourceX < 0 || sourceX >= size || sourceY < 0 || sourceY >= size
+          || destinationX < 0 || destinationX >= size || destinationY < 0 || destinationY >= size)
       {
-        if (availableMove != null && availableMove.equal(candidate))
+        System.out.println("Move is out of bounds.");
+        continue;
+      }
+
+      final Place source = Pa20Factory.eINSTANCE.createPlace();
+      source.setX(sourceX);
+      source.setY(sourceY);
+
+      final Place destination = Pa20Factory.eINSTANCE.createPlace();
+      destination.setX(destinationX);
+      destination.setY(destinationY);
+
+      final Move candidate = Pa20Factory.eINSTANCE.createMove();
+      candidate.setSource(source);
+      candidate.setDestination(destination);
+
+      for (final Move m : availableMoves)
+      {
+        if (m.equal(candidate))
         {
-          found = true;
-          matchingMove = availableMove;
-          break;
+          return m;
         }
       }
 
-      if (!found)
-      {
-        System.out.println("Invalid move. Please choose an available move.");
-        continue;
-      }
-
-      return matchingMove;
+      System.out.println("Illegal move. Please choose one of the available moves.");
     }
   }
 

@@ -1,0 +1,109 @@
+{
+  "scenario": "01_place_pipe_success_and_failure",
+  "title": "Placing the front pipe succeeds only on an empty fillable playable cell",
+  "actor": "Player",
+  "participants": ["Game", "Map", "PipeQueue", "CellStack", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Pa19Helper",
+      "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+      "return": "Game initialized with deterministic queue [HZ, VT, TL, TR, BL]",
+      "checks": [
+        "game.getNumOfSteps() is 0",
+        "game.getPipeQueue().peek() has shape HORIZONTAL",
+        "cell [1][1] and cell [1][2] are empty FillableCells"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target cell [1][1] is an empty fillable cell inside the playable area",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "true",
+              "checks": [
+                "placePipe(1, 'A') returns true",
+                "cell [1][1] contains the former front pipe with shape HORIZONTAL",
+                "pipeQueue.peek() is the next original pipe with shape VERTICAL",
+                "pipeQueue.getPipeQueue().size() is 5",
+                "numOfSteps is 1",
+                "cellStack.getStack().size() is 1 and its last element is cell [1][1]",
+                "cellStack.getUndoCount() is 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target row 0 is outside the playable area",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(0, 'A')",
+              "return": "false",
+              "checks": [
+                "placePipe(0, 'A') returns false",
+                "numOfSteps remains 0",
+                "pipeQueue.peek() is still the original front pipe with shape HORIZONTAL",
+                "pipeQueue.getPipeQueue().size() remains 5",
+                "cell [1][1] remains empty",
+                "cellStack.getStack().isEmpty() is true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell [2][2] is a termination cell rather than a fillable cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(2, 'B')",
+              "return": "false",
+              "checks": [
+                "placePipe(2, 'B') returns false",
+                "numOfSteps remains 0",
+                "pipeQueue.peek() is still the original front pipe with shape HORIZONTAL",
+                "cell [2][2] remains a TerminationCell with pointing direction RIGHT",
+                "cellStack.getStack().isEmpty() is true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell [1][1] is already occupied by a placed pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "true",
+              "checks": [
+                "first placement succeeds and cell [1][1] contains the HORIZONTAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "false",
+              "checks": [
+                "second placePipe(1, 'A') returns false",
+                "cell [1][1] still contains the first HORIZONTAL pipe",
+                "numOfSteps remains 1",
+                "pipeQueue.peek() is still the VERTICAL pipe",
+                "pipeQueue.getPipeQueue().size() remains 5",
+                "cellStack.getStack().size() remains 1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

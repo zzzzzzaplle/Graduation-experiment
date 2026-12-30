@@ -44,18 +44,17 @@ public class OutOfBoundaryRule extends MinimalEObjectImpl.Container implements R
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that both source and destination of a move lie within the board boundaries.
+   * Summary: Requires both the source and destination coordinates of the move to lie within the board.
    * Algorithm:
-   *   1. size = game.configuration.size.
-   *   2. Check source: 0 <= source.x < size && 0 <= source.y < size.
-   *   3. Check destination: 0 <= dest.x < size && 0 <= dest.y < size.
-   *   4. Return true iff both checks pass.
-   * Related Features: None directly.
-   * Related Classes: Game, Move, Configuration, Place
-   * Input: game - current Game; move - the Move to validate.
-   * Output: boolean - true if both source and destination are within board bounds, false otherwise.
-   * Pre-condition: game and move are non-null.
-   * Post-condition: Returns true iff both endpoints are in-bounds.
+   *   size = game.configuration.size
+   *   return 0 <= source.x < size and 0 <= source.y < size
+   *          and 0 <= destination.x < size and 0 <= destination.y < size
+   * Related Features: None
+   * Related Classes: Game, Configuration, Move, Place
+   * Input: game: initialized Game whose Configuration supplies the odd board size; move: candidate Move whose Places may contain arbitrary integer coordinates.
+   * Output: boolean: true if both source and destination are inside the size-by-size board; otherwise false.
+   * Pre-condition: game and game.configuration are initialized; move, source and destination are non-null; configuration.size is positive.
+   * Post-condition: No state is modified. The result is true exactly when all four coordinates are in the range [0, size - 1].
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -65,11 +64,11 @@ public class OutOfBoundaryRule extends MinimalEObjectImpl.Container implements R
     final int size = game.getConfiguration().getSize();
     final Place source = move.getSource();
     final Place destination = move.getDestination();
-    final boolean sourceInBounds = source.getX() >= 0 && source.getX() < size
-        && source.getY() >= 0 && source.getY() < size;
-    final boolean destinationInBounds = destination.getX() >= 0 && destination.getX() < size
-        && destination.getY() >= 0 && destination.getY() < size;
-    return sourceInBounds && destinationInBounds;
+
+    return 0 <= source.getX() && source.getX() < size
+        && 0 <= source.getY() && source.getY() < size
+        && 0 <= destination.getX() && destination.getX() < size
+        && 0 <= destination.getY() && destination.getY() < size;
   }
 
   /**

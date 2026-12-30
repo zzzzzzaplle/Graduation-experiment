@@ -5,119 +5,72 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class ArcherMoveRuleTest
+public class ArcherMoveRuleTest
 {
-  private Fixture fixture(int size)
+  private Player p1;
+  private Player p2;
+  private JesonMor game;
+
+  private void base(int protection)
   {
-    Configuration cfg = TestSupport.config(size, 0);
-    Player p1 = cfg.getPlayers().get(0);
-    Player p2 = cfg.getPlayers().get(1);
-    Piece[][] board = TestSupport.emptyBoard(size);
-    JesonMor game = TestSupport.game(cfg, board, p1);
+    p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    game = TestSupport.newGame(7, p1, p2, protection);
+    TestSupport.put(game, 0, 0, TestSupport.archer(p1));
+  }
+
+  @Test
+  public void test_09_archer_move_rule_01()
+  {
+    base(0);
     ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
-    return new Fixture(game, board, rule, p1, p2);
-  }
-
-  private static final class Fixture
-  {
-    final JesonMor game;
-    final Piece[][] board;
-    final ArcherMoveRule rule;
-    final Player p1;
-    final Player p2;
-
-    Fixture(JesonMor game, Piece[][] board, ArcherMoveRule rule, Player p1, Player p2)
-    {
-      this.game = game;
-      this.board = board;
-      this.rule = rule;
-      this.p1 = p1;
-      this.p2 = p2;
-    }
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 3, 0)));
   }
 
   @Test
-  void clearOrthogonalNonCaptureReturnsTrue()
+  public void test_09_archer_move_rule_02()
   {
-    Fixture f = fixture(5);
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 4, 0)));
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 0, 4)));
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 1, 0)));
+    base(0);
+    TestSupport.put(game, 5, 0, TestSupport.knight(p2));
+    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 5, 0)));
   }
 
   @Test
-  void nonOrthogonalMoveReturnsFalse()
+  public void test_09_archer_move_rule_03()
   {
-    Fixture f = fixture(5);
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 2, 2)));
-    assertFalse(f.rule.validate(f.game, TestSupport.move(1, 1, 2, 2)));
+    base(0);
+    TestSupport.put(game, 2, 0, TestSupport.knight(p2));
+    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 4, 0)));
   }
 
   @Test
-  void blockedNonCaptureReturnsFalse()
+  public void test_09_archer_move_rule_04()
   {
-    Fixture f = fixture(5);
-    Archer blocker = Pa20Factory.eINSTANCE.createArcher();
-    blocker.setPlayer(f.p2);
-    f.board[2][0] = blocker;
-
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 4, 0)));
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 3, 0)));
+    base(0);
+    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 2, 2)));
   }
 
   @Test
-  void captureWithOneScreenReturnsTrue()
+  public void test_09_archer_move_rule_05()
   {
-    Fixture f = fixture(5);
-    Knight screen = Pa20Factory.eINSTANCE.createKnight();
-    screen.setPlayer(f.p1);
-    Archer target = Pa20Factory.eINSTANCE.createArcher();
-    target.setPlayer(f.p2);
-    f.board[2][0] = screen;
-    f.board[4][0] = target;
-
-    assertTrue(f.rule.validate(f.game, TestSupport.move(0, 0, 4, 0)));
+    base(0);
+    TestSupport.put(game, 2, 0, TestSupport.knight(p2));
+    TestSupport.put(game, 5, 0, TestSupport.knight(p2));
+    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 5, 0)));
   }
 
   @Test
-  void captureWithoutScreenReturnsFalse()
+  public void test_09_archer_move_rule_06()
   {
-    Fixture f = fixture(5);
-    Archer target = Pa20Factory.eINSTANCE.createArcher();
-    target.setPlayer(f.p2);
-    f.board[4][0] = target;
-
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 4, 0)));
-  }
-
-  @Test
-  void captureWithTwoScreensReturnsFalse()
-  {
-    Fixture f = fixture(7);
-    Knight screen1 = Pa20Factory.eINSTANCE.createKnight();
-    screen1.setPlayer(f.p1);
-    Knight screen2 = Pa20Factory.eINSTANCE.createKnight();
-    screen2.setPlayer(f.p2);
-    Archer target = Pa20Factory.eINSTANCE.createArcher();
-    target.setPlayer(f.p2);
-    f.board[2][0] = screen1;
-    f.board[4][0] = screen2;
-    f.board[6][0] = target;
-
-    assertFalse(f.rule.validate(f.game, TestSupport.move(0, 0, 6, 0)));
-  }
-
-  @Test
-  void verticalCaptureWithOneScreenReturnsTrue()
-  {
-    Fixture f = fixture(5);
-    Knight screen = Pa20Factory.eINSTANCE.createKnight();
-    screen.setPlayer(f.p2);
-    Archer target = Pa20Factory.eINSTANCE.createArcher();
-    target.setPlayer(f.p2);
-    f.board[3][2] = screen;
-    f.board[3][4] = target;
-
-    assertTrue(f.rule.validate(f.game, TestSupport.move(3, 1, 3, 4)));
+    base(0);
+    TestSupport.put(game, 2, 0, TestSupport.knight(p2));
+    TestSupport.put(game, 3, 0, TestSupport.knight(p1));
+    TestSupport.put(game, 5, 0, TestSupport.knight(p2));
+    ArcherMoveRule rule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 5, 0)));
   }
 }

@@ -1,0 +1,113 @@
+{
+  "scenario": "01_move_direction_next_position",
+  "title": "Direction moves compute adjacent positions and boundary positions outside the board",
+  "actor": "TestClient",
+  "participants": ["Up", "Down", "Left", "Right", "Position"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Up",
+      "call": "nextPosition(currentPosition)",
+      "return": "a new Position",
+      "checks": [
+        "returned position has x equal to currentPosition.getX() and y equal to currentPosition.getY() - 1",
+        "currentPosition coordinates are unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Down",
+      "call": "nextPosition(currentPosition)",
+      "return": "a new Position",
+      "checks": [
+        "returned position has x equal to currentPosition.getX() and y equal to currentPosition.getY() + 1",
+        "currentPosition coordinates are unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Left",
+      "call": "nextPosition(currentPosition)",
+      "return": "a new Position",
+      "checks": [
+        "returned position has x equal to currentPosition.getX() - 1 and y equal to currentPosition.getY()",
+        "currentPosition coordinates are unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "Right",
+      "call": "nextPosition(currentPosition)",
+      "return": "a new Position",
+      "checks": [
+        "returned position has x equal to currentPosition.getX() + 1 and y equal to currentPosition.getY()",
+        "currentPosition coordinates are unchanged"
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "currentPosition is on the top edge y=0 and Up is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(topEdgePosition)",
+              "return": "a new Position outside the board",
+              "checks": [
+                "returned position has y equal to -1 and the same x as topEdgePosition",
+                "topEdgePosition y is still 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentPosition is on the bottom edge y=height-1 and Down is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Down",
+              "call": "nextPosition(bottomEdgePosition)",
+              "return": "a new Position outside the board",
+              "checks": [
+                "returned position has y equal to bottomEdgePosition.getY() + 1 and the same x",
+                "bottomEdgePosition coordinates are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentPosition is on the left edge x=0 and Left is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(leftEdgePosition)",
+              "return": "a new Position outside the board",
+              "checks": [
+                "returned position has x equal to -1 and the same y as leftEdgePosition",
+                "leftEdgePosition x is still 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentPosition is on the right edge x=width-1 and Right is applied",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Right",
+              "call": "nextPosition(rightEdgePosition)",
+              "return": "a new Position outside the board",
+              "checks": [
+                "returned position has x equal to rightEdgePosition.getX() + 1 and the same y",
+                "rightEdgePosition coordinates are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -176,13 +176,13 @@ public class TerminalSokobanGame extends AbstractSokobanGame
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Runs the terminal Sokoban game loop until exit or win.
-   * Related Features: inputEngine, renderingEngine; inherited state, isExitSpecified, processAction(), shouldStop()
-   * Related Classes: InputEngine, RenderingEngine, Action, ActionResult, Failed, Undo, GameState
-   * Input: None.
-   * Output: None directly; writes board renderings and status/error/feedback messages to the rendering engine.
-   * Pre-condition: inputEngine, renderingEngine, and state are initialized and non-null.
-   * Post-condition: The loop terminates when an Exit action has been processed or the game is won; the initial board and the updated board after every processed action, including the terminating action, are rendered; failure reasons, finite undo-quota status after a successful Undo, win feedback, and exit feedback are printed as applicable; no actions are processed after stopping.
+   * 1. Summary: Runs the terminal game loop: renders the initial board, repeatedly fetches and processes actions, prints feedback, and re-renders until exit or win.
+   * 3. Related Features: inputEngine, renderingEngine, state, processAction, shouldStop
+   * 4. Related Classes: InputEngine, RenderingEngine, GameState, Action, ActionResult, Failed, Exit, Undo
+   * 5. Input: None as parameters; obtains actions from inputEngine and reads state through the inherited game state.
+   * 6. Output: void; side effects write board renderings and status/error messages to the rendering engine's output stream.
+   * 7. Pre-condition: inputEngine, renderingEngine, and state are non-null and initialized; the game state is valid.
+   * 8. Post-condition: The loop has stopped because an Exit action was processed or the game became won. The initial board and the board after each processed action have been rendered; failure, exit, win, and undo-quota feedback messages have been printed as applicable; no further actions are fetched after termination.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

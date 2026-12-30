@@ -45,16 +45,14 @@ public class RandomPlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Selects a move randomly from the available legal moves.
-   * Algorithm:
-   *   1. Let index = random integer in [0, availableMoves.size() - 1].
-   *   2. Return availableMoves.get(index).
-   * Related Features: Player.name, Player.color
+   * Summary: Selects a move uniformly at random from the available legal moves.
+   * Algorithm: Generate a uniformly distributed random integer index in [0, availableMoves.size() - 1] and return availableMoves.get(index). The game parameter is not otherwise used.
+   * Related Features: None
    * Related Classes: Game, Move
-   * Input: game - current Game (non-null); availableMoves - list of legal moves (non-null, non-empty).
-   * Output: Move - a randomly chosen element of availableMoves.
-   * Pre-condition: availableMoves is non-null and non-empty.
-   * Post-condition: The returned Move is an element of availableMoves.
+   * Input: game: Game (not used for selection); availableMoves: non-empty List<Move> of legal moves.
+   * Output: Move selected from availableMoves.
+   * Pre-condition: availableMoves is non-null and non-empty; game is non-null.
+   * Post-condition: The returned Move is an element of availableMoves selected with uniform probability; no game state is modified.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -62,7 +60,8 @@ public class RandomPlayer extends Player
    */
   public Move nextMove(final Game game, final EList<Move> availableMoves)
   {
-    final int index = new Random().nextInt(availableMoves.size());
+    Random random = new Random();
+    int index = random.nextInt(availableMoves.size());
     return availableMoves.get(index);
   }
 

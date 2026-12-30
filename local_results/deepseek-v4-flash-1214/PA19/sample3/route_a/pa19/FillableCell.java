@@ -120,16 +120,16 @@ public class FillableCell extends Cell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the fillable cell as a single character. If empty (no pipe), renders '.'; otherwise renders the pipe's character via Pipe::toSingleChar.
+   * Summary: Renders this fillable cell as either an empty-cell character or the character of its placed pipe.
    * Algorithm:
-   *   if pipe == null then return '.'
-   *   return pipe.toSingleChar()
+   *   1. If pipe is null, return '.'.
+   *   2. Otherwise delegate to pipe.toSingleChar(), which uses the pipe shape and filled state with PipePatterns.
    * Related Features: pipe
    * Related Classes: Pipe
    * Input: None
-   * Output: char - '.' if the cell is empty, otherwise the character returned by Pipe::toSingleChar.
-   * Pre-condition: None.
-   * Post-condition: No state is modified; the rendering character is returned.
+   * Output: A char: '.' for an empty cell, or the PipePatterns character corresponding to the placed pipe.
+   * Pre-condition: The FillableCell and its coordinate have been initialized; pipe may be null.
+   * Post-condition: The cell state is unchanged and its single-character rendering is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

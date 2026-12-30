@@ -117,13 +117,13 @@ public class TerminalRenderingEngine extends RenderingEngine
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Renders the current game board to the output stream as a rectangular character grid.
-   * Related Features: outputStream
-   * Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
-   * Input: state: non-null GameState with initialized board dimensions and entities.
-   * Output: None directly; appends exactly boardHeight lines of boardWidth characters to outputStream.
-   * Pre-condition: state is non-null and initialized; outputStream is non-null.
-   * Post-condition: This render call has appended exactly boardHeight lines, each with exactly boardWidth characters, to outputStream using the required symbols; null cells render as spaces; no headers, footers, column separators, or other extra text are written by this operation, and any existing stream content is preserved.
+   * 1. Summary: Renders the complete board by appending a fixed-size character grid to the output stream.
+   * 3. Related Features: outputStream
+   * 4. Related Classes: GameState, Position, Entity, Wall, Player, Box, Empty
+   * 5. Input: state: GameState, non-null, with valid boardWidth, boardHeight, entities, and destinations.
+   * 6. Output: void; side effect appends exactly boardHeight lines, each containing exactly boardWidth characters, to outputStream.
+   * 7. Pre-condition: state is non-null and initialized; outputStream is non-null; boardWidth and boardHeight are non-negative.
+   * 8. Post-condition: After this call, exactly boardHeight new rendered board lines have been appended to outputStream, each containing exactly boardWidth characters excluding the line terminator, with no header/footer, column separators, or extra blank lines written by this call. Entity symbols take precedence over destination symbols when a Player or Box occupies a destination; Empty on a destination renders as '@'; null positions render as spaces. Existing output previously written to outputStream is preserved.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

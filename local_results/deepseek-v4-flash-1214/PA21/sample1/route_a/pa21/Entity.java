@@ -112,14 +112,19 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Assign the EntityCell that owns this Entity and return the previous owner.
-   * Algorithm: oldOwner = this.owner; this.owner = owner; return oldOwner. This is a low-level association setter and does not modify EntityCell.entity.
-   * Related Features: owner.
-   * Related Classes: EntityCell.
-   * Input: owner: EntityCell or null. If non-null, owner.entity must be this Entity to preserve association consistency.
-   * Output: The previous owner as EntityCell or null.
-   * Pre-condition: owner is null or owner.entity == this.
-   * Post-condition: this.owner == owner; the returned value equals the previous owner; no other state is changed.
+   * Summary: Sets the EntityCell that owns this Entity while keeping the bidirectional EntityCell-Entity association consistent, preserving StopCell's Player-only invariant, and returns the previous owner.
+   * Algorithm:
+   *   1. Save oldOwner = this.owner.
+   *   2. If oldOwner is not null and oldOwner.entity is this Entity, clear oldOwner.entity.
+   *   3. Assign this.owner = owner.
+   *   4. If owner is not null, set owner.entity = this Entity.
+   *   5. Return oldOwner.
+   * Related Features: owner
+   * Related Classes: EntityCell, StopCell, Player
+   * Input: owner: EntityCell or null. A null value detaches the Entity from any cell. A non-null owner must be empty or already refer to this Entity; if owner is a StopCell, this Entity must be a Player.
+   * Output: The previous EntityCell owner, or null if the Entity previously had no owner.
+   * Pre-condition: owner is null, or owner.entity is null or is this Entity; additionally, if owner is a StopCell, this Entity is a Player.
+   * Post-condition: this.owner equals owner; if owner is non-null, owner.entity equals this Entity; any previous owner different from owner no longer refers to this Entity; no other Entity is displaced; no StopCell owns a non-Player Entity.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -127,7 +132,19 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
   public EntityCell setowner(final EntityCell owner)
   {
     EntityCell oldOwner = getOwner();
-    basicSetOwner(owner, null);
+    if (oldOwner != null && oldOwner.getEntity() == this)
+    {
+      oldOwner.setentity(null);
+    }
+    NotificationChain msgs = basicSetOwner(owner, null);
+    if (msgs != null)
+    {
+      msgs.dispatch();
+    }
+    if (owner != null)
+    {
+      owner.setentity(this);
+    }
     return oldOwner;
   }
 

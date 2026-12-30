@@ -1,0 +1,54 @@
+{
+  "scenario": "04_pipe_queue_peek_and_consume",
+  "title": "Peek and consume pipes from the front of the queue",
+  "actor": "TestClient",
+  "participants": ["PipeQueue"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PipeQueue",
+      "call": "peek()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the queue is non-empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the front pipe",
+              "checks": [
+                "the returned pipe equals the first element of getPipeQueue()",
+                "queue size and order are unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "consume()",
+              "checks": [
+                "the previous front pipe is removed",
+                "remaining pipes preserve their relative order",
+                "the queue size is at least maxGenLength",
+                "no new pipe is generated when the queue was already longer than maxGenLength"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the queue is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "getPipeQueue() remains empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

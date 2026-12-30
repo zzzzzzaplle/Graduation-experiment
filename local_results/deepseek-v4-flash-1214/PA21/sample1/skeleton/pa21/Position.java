@@ -157,13 +157,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Create a new Position displaced by row and column deltas without performing boundary checks.
-   * Related Features: row, col.
-   * Related Classes: Position.
-   * Input: dRow and dCol: int deltas in row and column coordinates.
-   * Output: A new Position whose coordinates are the component-wise sums; the result may be outside any board.
-   * Pre-condition: The Position is valid and the integer sums are representable.
-   * Post-condition: The original Position is unchanged; the returned Position has the computed row and col.
+   * Summary: Creates a new Position displaced by the supplied row and column deltas without boundary checking.
+   * Related Features: row, col
+   * Related Classes: None
+   * Input: dRow: int row delta; dCol: int column delta. Any integer values are accepted, subject to integer arithmetic range.
+   * Output: A new Position with row = old row + dRow and col = old col + dCol; it may be outside any board.
+   * Pre-condition: The resulting integer coordinates do not overflow the int range.
+   * Post-condition: This Position is unchanged; no board-boundary check is performed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -181,13 +181,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Create a new Position displaced by a PositionOffset without performing boundary checks.
-   * Related Features: row, col.
-   * Related Classes: PositionOffset, Position.
-   * Input: offset: non-null PositionOffset containing dRow and dCol deltas.
-   * Output: A new Position whose coordinates are the component-wise sums; the result may be outside any board.
-   * Pre-condition: The Position and offset are valid and the integer sums are representable.
-   * Post-condition: The original Position and offset are unchanged; the returned Position has the computed row and col.
+   * Summary: Creates a new Position displaced by a PositionOffset without boundary checking.
+   * Related Features: row, col
+   * Related Classes: PositionOffset
+   * Input: offset: PositionOffset, non-null, containing dRow and dCol.
+   * Output: A new Position with row = old row + offset.dRow and col = old col + offset.dCol; it may be outside any board.
+   * Pre-condition: offset is non-null and the resulting integer coordinates do not overflow the int range.
+   * Post-condition: This Position and offset are unchanged; no board-boundary check is performed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -205,13 +205,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Create a displaced Position if it lies within specified board dimensions, otherwise return null.
-   * Related Features: row, col.
-   * Related Classes: Position.
-   * Input: dRow and dCol: int deltas; numRows and numCols: positive int board dimensions.
-   * Output: A new in-bounds Position, or null when the displacement leaves the board.
-   * Pre-condition: The Position is valid, numRows > 0, numCols > 0, and integer sums are representable.
-   * Post-condition: The original Position is unchanged; the result is null or has 0 <= row < numRows and 0 <= col < numCols.
+   * Summary: Creates a displaced Position only when the result lies inside a board of the supplied dimensions; otherwise returns null.
+   * Related Features: row, col
+   * Related Classes: None
+   * Input: dRow: int row delta; dCol: int column delta; numRows: int positive board row count; numCols: int positive board column count.
+   * Output: A new in-board Position, or null when either resulting coordinate is outside [0, numRows-1] or [0, numCols-1].
+   * Pre-condition: numRows > 0 and numCols > 0; coordinate arithmetic does not overflow.
+   * Post-condition: This Position is unchanged; the result is non-null exactly when the displaced coordinates are within the supplied dimensions.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -229,13 +229,13 @@ public class Position extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Create a Position displaced by a PositionOffset if it lies within specified board dimensions, otherwise return null.
-   * Related Features: row, col.
-   * Related Classes: PositionOffset, Position.
-   * Input: offset: non-null PositionOffset; numRows and numCols: positive int board dimensions.
-   * Output: A new in-bounds Position, or null when the displacement leaves the board.
-   * Pre-condition: The Position and offset are valid, numRows > 0, numCols > 0, and integer sums are representable.
-   * Post-condition: The original Position and offset are unchanged; the result is null or has 0 <= row < numRows and 0 <= col < numCols.
+   * Summary: Creates a Position displaced by a PositionOffset only when the result lies inside a board of the supplied dimensions; otherwise returns null.
+   * Related Features: row, col
+   * Related Classes: PositionOffset
+   * Input: offset: PositionOffset, non-null; numRows: int positive board row count; numCols: int positive board column count.
+   * Output: A new in-board Position, or null when either resulting coordinate is outside [0, numRows-1] or [0, numCols-1].
+   * Pre-condition: offset is non-null; numRows > 0 and numCols > 0; coordinate arithmetic does not overflow.
+   * Post-condition: This Position and offset are unchanged; the result is non-null exactly when the displaced coordinates are within the supplied dimensions.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

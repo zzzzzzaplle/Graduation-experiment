@@ -13,6 +13,7 @@ import org.eclipse.emf.ecore.InternalEObject;
 
 import org.eclipse.emf.ecore.impl.ENotificationImpl;
 import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+import org.eclipse.emf.common.util.BasicEList;
 
 /**
  * <!-- begin-user-doc -->
@@ -118,14 +119,15 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract method; returns the single-character label identifying the piece type ('K' for Knight, 'A' for Archer).
-   * Algorithm: Abstract (implemented by subclasses).
-   * Related Features: None.
+   * Summary: Abstract contract for returning the single-character display label of a piece.
+   * Algorithm:
+   *   Concrete subclasses return their fixed label: Knight returns 'K' and Archer returns 'A'.
+   * Related Features: None
    * Related Classes: None
    * Input: None.
-   * Output: char - the piece label character.
-   * Pre-condition: None.
-   * Post-condition: Returns the piece's identifying label.
+   * Output: char representing the piece label; for the defined concrete pieces, 'K' or 'A'.
+   * Pre-condition: The concrete Piece instance has been constructed.
+   * Post-condition: No state is modified. A stable single-character label identifying the concrete piece type is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -133,28 +135,107 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    */
   public char getLabel()
   {
-    throw new UnsupportedOperationException();
+    if (this instanceof Knight) {
+      return 'K';
+    }
+    if (this instanceof Archer) {
+      return 'A';
+    }
+    throw new UnsupportedOperationException("Unsupported piece type: " + getClass().getName());
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract method; returns all legal moves for this piece from the given source square, validated against global and piece-specific rules.
-   * Algorithm: Abstract (implemented by subclasses Knight and Archer).
-   * Related Features: player.
-   * Related Classes: Game, Place, Move
-   * Input: game - current Game; source - Place of this piece.
-   * Output: List<Move> - legal moves for this piece.
-   * Pre-condition: source within bounds and contains this piece.
-   * Post-condition: Subclass implementation returns only legal moves.
+   * Summary: Abstract contract for returning all legal moves of a concrete piece from a given source square, considering all global game rules and only that concrete piece's own piece-specific rules.
+   * Algorithm:
+   *   Concrete subclasses (Knight and Archer) enumerate their candidate destinations.
+   *   For each candidate Move, accept it only if all applicable global rules (NilMoveRule, OccupiedRule, VacantRule, OutOfBoundaryRule, FirstNMovesProtectionRule) and only the rules specific to that concrete piece (KnightMoveRule and KnightBlockRule for Knight; ArcherMoveRule for Archer) validate it.
+   *   Do not apply rules belonging to another piece type or any additional filtering.
+   *   Return all accepted moves in a List<Move>.
+   * Related Features: None
+   * Related Classes: Game, Place, Move, Rule, NilMoveRule, OccupiedRule, VacantRule, OutOfBoundaryRule, FirstNMovesProtectionRule, KnightMoveRule, KnightBlockRule, ArcherMoveRule
+   * Input: game: current Game containing the board and turn state; source: Place containing the zero-based coordinates of this piece.
+   * Output: List<Move> of legal moves for this piece from source; may be empty and must not be null.
+   * Pre-condition: game is initialized; source is non-null, within the board, and contains this piece.
+   * Post-condition: No game state is modified. Every returned Move has source as its source and satisfies all global rules and the concrete piece's own piece-specific rules; illegal moves are excluded.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public EList<Move> getAvailableMoves(final Game game, final Place source)
   {
-    throw new UnsupportedOperationException();
+    final boolean isKnight = this instanceof Knight;
+    final boolean isArcher = this instanceof Archer;
+    if (!isKnight && !isArcher) {
+      throw new UnsupportedOperationException("Unsupported piece type: " + getClass().getName());
+    }
+
+    final EList<Move> availableMoves = new BasicEList<Move>();
+
+    final NilMoveRule nilMoveRule = Pa20Factory.eINSTANCE.createNilMoveRule();
+    final OccupiedRule occupiedRule = Pa20Factory.eINSTANCE.createOccupiedRule();
+    final VacantRule vacantRule = Pa20Factory.eINSTANCE.createVacantRule();
+    final OutOfBoundaryRule outOfBoundaryRule = Pa20Factory.eINSTANCE.createOutOfBoundaryRule();
+    final FirstNMovesProtectionRule firstNMovesProtectionRule = Pa20Factory.eINSTANCE.createFirstNMovesProtectionRule();
+    firstNMovesProtectionRule.setNumProtectedMoves(game.getConfiguration().getNumMovesProtection());
+
+    KnightMoveRule knightMoveRule = null;
+    KnightBlockRule knightBlockRule = null;
+    ArcherMoveRule archerMoveRule = null;
+    if (isKnight) {
+      knightMoveRule = Pa20Factory.eINSTANCE.createKnightMoveRule();
+      knightBlockRule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+    } else {
+      archerMoveRule = Pa20Factory.eINSTANCE.createArcherMoveRule();
+    }
+
+    final int size = game.getConfiguration().getSize();
+    for (int x = 0; x < size; x++) {
+      for (int y = 0; y < size; y++) {
+        final Place destination = Pa20Factory.eINSTANCE.createPlace();
+        destination.setX(x);
+        destination.setY(y);
+
+        final Move move = Pa20Factory.eINSTANCE.createMove();
+        move.setSource(source);
+        move.setDestination(destination);
+
+        if (!nilMoveRule.validate(game, move)) {
+          continue;
+        }
+        if (!occupiedRule.validate(game, move)) {
+          continue;
+        }
+        if (!vacantRule.validate(game, move)) {
+          continue;
+        }
+        if (!outOfBoundaryRule.validate(game, move)) {
+          continue;
+        }
+        if (!firstNMovesProtectionRule.validate(game, move)) {
+          continue;
+        }
+
+        if (isKnight) {
+          if (!knightMoveRule.validate(game, move)) {
+            continue;
+          }
+          if (!knightBlockRule.validate(game, move)) {
+            continue;
+          }
+        } else {
+          if (!archerMoveRule.validate(game, move)) {
+            continue;
+          }
+        }
+
+        availableMoves.add(move);
+      }
+    }
+
+    return availableMoves;
   }
 
   /**

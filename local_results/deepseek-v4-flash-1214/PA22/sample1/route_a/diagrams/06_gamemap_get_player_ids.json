@@ -1,0 +1,67 @@
+{
+  "scenario": "06_gamemap_get_player_ids",
+  "title": "GameMap.getPlayerIds returns distinct player IDs and is empty when no player exists",
+  "actor": "TestClient",
+  "participants": ["GameMap", "Position", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "map contains two Players with distinct IDs 0 and 1",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList containing 0 and 1",
+              "checks": [
+                "returned list has size 2",
+                "returned list contains player IDs 0 and 1",
+                "returned list contains no duplicate IDs"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a second Player with an already existing ID 0 is placed in the map",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(position, duplicatePlayer)",
+              "checks": [
+                "map now contains a Player with ID 0 at the new position"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList containing 0 and 1",
+              "checks": [
+                "returned list has size 2",
+                "player ID 0 appears only once",
+                "returned list contains player IDs 0 and 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "map contains no Players",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "empty EList",
+              "checks": [
+                "returned list is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

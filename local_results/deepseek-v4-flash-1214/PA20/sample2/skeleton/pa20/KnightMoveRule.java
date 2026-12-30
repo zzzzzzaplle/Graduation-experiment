@@ -44,13 +44,13 @@ public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validate the Knight's L-shaped movement geometry.
-   * Related Features: None
-   * Related Classes: Move, Place
-   * Input: game: Game — current game, not required for the geometric check; move: Move — candidate move.
-   * Output: boolean — true if the displacement is one of the two valid L-shapes; false otherwise.
-   * Pre-condition: move is non-null and has non-null source and destination Places.
-   * Post-condition: Returns true exactly when the absolute coordinate differences are (2,1) or (1,2).
+   * 1. Summary: Validates the Knight's L-shaped displacement rule.
+   * 3. Related Features: None.
+   * 4. Related Classes: Move, Place
+   * 5. Input: game: Game (not accessed by this rule); move: Move or null, containing source and destination Places, each of which may be null.
+   * 6. Output: boolean; true for an L-shaped displacement, false if move, source, or destination is null or the displacement is not L-shaped.
+   * 7. Pre-condition: None; null move, source, or destination is handled by returning false.
+   * 8. Post-condition: No game state is modified. Blocking, board bounds, destination occupancy/ownership, and protection are not checked by this rule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

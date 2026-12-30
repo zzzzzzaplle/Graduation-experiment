@@ -1,0 +1,57 @@
+{
+  "scenario": "14_game_state_unlimited_lives",
+  "title": "Unlimited lives mode ignores life adjustments",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "hasUnlimitedLives()",
+      "return": "true",
+      "checks": [
+        "hasUnlimitedLives returns true because numLives is negative"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "getnumLives()",
+      "return": "Integer.MAX_VALUE",
+      "checks": [
+        "getnumLives returns 2147483647 in unlimited mode",
+        "raw numLives remains negative"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "increaseNumLives(2)",
+      "return": "-1",
+      "checks": [
+        "raw numLives remains -1 after increase",
+        "unlimited lives mode is unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decreaseNumLives(2)",
+      "return": "-1",
+      "checks": [
+        "raw numLives remains -1 after decrease",
+        "unlimited lives mode is unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "decrementNumLives()",
+      "return": "-1",
+      "checks": [
+        "raw numLives remains -1 after decrement",
+        "unlimited lives mode is unchanged"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "scenario": "04_process_move_missing_player",
+  "title": "Move actions fail when the initiating player is not present on the board",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "Move", "Failed"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The Move initiator id does not match any Player on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveAction)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "all board entities remain in their original positions",
+                "history size is unchanged",
+                "currentTransition is empty",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The Move initiator id is outside the player id range 0 through 25, such as -1",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(moveAction)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "all board entities remain in their original positions",
+                "history size is unchanged",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

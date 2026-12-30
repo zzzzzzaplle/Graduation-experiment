@@ -1,0 +1,90 @@
+{
+  "scenario": "07_cell_stack_push_pop_and_undo_count",
+  "title": "Push and pop placement history and query undo count",
+  "actor": "TestClient",
+  "participants": ["CellStack"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "push(cell)",
+      "checks": [
+        "getStack() size increased by one",
+        "cell is the last element of getStack()",
+        "count is unchanged"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "pop()",
+      "return": "cell",
+      "checks": [
+        "cell is removed from getStack()",
+        "count increased by one"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "getUndoCount()",
+      "return": "the current count value",
+      "checks": [
+        "the returned value equals getCount()",
+        "the returned value is non-negative",
+        "the stack state is unchanged"
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "for each remaining placement in history",
+      "flow": [
+        {
+          "type": "step",
+          "target": "CellStack",
+          "call": "pop()",
+          "return": "the most recently pushed cell",
+          "checks": [
+            "the last element is removed from getStack()",
+            "count increased by one"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the history stack is still non-empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()",
+              "return": "the most recently pushed cell",
+              "checks": [
+                "getStack() size decreased by one",
+                "count increased by one"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the history stack is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()",
+              "return": "null",
+              "checks": [
+                "getStack() remains empty",
+                "count is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

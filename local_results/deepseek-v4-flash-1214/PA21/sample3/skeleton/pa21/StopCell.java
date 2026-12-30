@@ -80,13 +80,13 @@ public class StopCell extends EntityCell
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Replaces the StopCell's entity while enforcing that a StopCell may contain only a Player or be empty.
-   * Related Features: entity
-   * Related Classes: Entity, Player, EntityCell
-   * Input: newEntity: a Player, or null to empty the StopCell; any other Entity is invalid.
-   * Output: On success, the Entity previously held by the StopCell, which is either a Player or null.
-   * Pre-condition: The StopCell exists and its current entity is null or a Player; newEntity may be null or any Entity, with invalid values rejected by the operation.
-   * Post-condition: If newEntity is null or a Player, the StopCell holds newEntity, the bidirectional owner association is updated, and the previous entity is returned. If newEntity is another Entity, an IllegalArgumentException is raised and the StopCell remains unchanged.
+   * Summary: Replaces the entity in a StopCell while enforcing that the cell may contain only a Player or null; any other non-null Entity is rejected.
+   * Related Features: entity.
+   * Related Classes: Player, Entity, EntityCell.
+   * Input: newEntity: Entity or null. If non-null and not a Player, IllegalArgumentException is thrown.
+   * Output: Entity or null, the previously stored entity on success. On invalid input, no normal output is returned and IllegalArgumentException is thrown.
+   * Pre-condition: None.
+   * Post-condition: On success, the StopCell's entity is newEntity (a Player or null), owner associations are maintained as in EntityCell.setentity, and the old entity is returned. On invalid input, IllegalArgumentException is thrown and the cell and its owner associations remain unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

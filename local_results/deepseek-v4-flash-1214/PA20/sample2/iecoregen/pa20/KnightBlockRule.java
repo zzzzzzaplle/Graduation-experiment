@@ -44,50 +44,71 @@ public class KnightBlockRule extends MinimalEObjectImpl.Container implements Rul
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validate that a Knight is not blocked by a piece on the orthogonally adjacent square along its two-square movement axis.
-   * Algorithm:
-   *   1. Let dx = destination.x - source.x and dy = destination.y - source.y.
-   *   2. If |dx| == 2 and |dy| == 1, set block = (source.x + sign(dx), source.y).
-   *   3. Otherwise, if |dy| == 2 and |dx| == 1, set block = (source.x, source.y + sign(dy)).
-   *   4. Otherwise return true because no blocking square applies to a non-L-shaped move; L-shape validity is handled by KnightMoveRule.
-   *   5. Return game.getPiece(block) == null.
-   * Related Features: None
-   * Related Classes: Game, Move, Place, Piece
-   * Input: game: Game — current game; move: Move — candidate Knight move.
-   * Output: boolean — true if the move is not L-shaped or the relevant blocking square is empty; false if the move is L-shaped and the blocking square is occupied.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a Knight.
-   * Post-condition: Returns true when the move is not L-shaped or the orthogonally adjacent square on the two-square axis contains no piece; returns false only when the move is L-shaped and that square contains a piece.
+   * 1. Summary: Validates that the Knight's two-square movement axis is not blocked by a piece on the adjacent orthogonal square.
+   * 2. Algorithm:
+   *    - If game or move is null, or move.source or move.destination is null, return false.
+   *    - Let size be game.configuration.size. If source or destination coordinates are outside [0, size - 1], return false.
+   *    - Compute dx = destination.x - source.x and dy = destination.y - source.y.
+   *    - If (|dx|, |dy|) is neither (2, 1) nor (1, 2), return false.
+   *    - If |dx| == 2, set leg = (source.x + sign(dx), source.y).
+   *    - Otherwise, |dy| == 2, so set leg = (source.x, source.y + sign(dy)).
+   *    - Return true exactly when game.getPiece(leg) is null; otherwise return false.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place, Piece, Configuration
+   * 5. Input: game: Game providing board size and occupancy; move: Move containing non-null source and destination Places.
+   * 6. Output: boolean; true when the move is L-shaped and its blocking-leg square is empty, false for null input, out-of-board coordinates, non-L-shaped moves, or an occupied leg square.
+   * 7. Pre-condition: None; the operation defensively returns false for null game/move/Place values and out-of-board coordinates.
+   * 8. Post-condition: No game state is modified. The occupancy of the destination square is not examined by this rule.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
+    if (game == null || move == null || move.getSource() == null || move.getDestination() == null)
+    {
+      return false;
+    }
+
     final Place source = move.getSource();
     final Place destination = move.getDestination();
+    final int size = game.getConfiguration().getSize();
 
-    final int dx = destination.getX() - source.getX();
-    final int dy = destination.getY() - source.getY();
+    final int sourceX = source.getX();
+    final int sourceY = source.getY();
+    final int destinationX = destination.getX();
+    final int destinationY = destination.getY();
 
-    final int blockX;
-    final int blockY;
-
-    if (Math.abs(dx) == 2 && Math.abs(dy) == 1)
+    if (sourceX < 0 || sourceX >= size || sourceY < 0 || sourceY >= size
+        || destinationX < 0 || destinationX >= size || destinationY < 0 || destinationY >= size)
     {
-      blockX = source.getX() + Integer.signum(dx);
-      blockY = source.getY();
+      return false;
     }
-    else if (Math.abs(dy) == 2 && Math.abs(dx) == 1)
+
+    final int dx = destinationX - sourceX;
+    final int dy = destinationY - sourceY;
+    final int absDx = Math.abs(dx);
+    final int absDy = Math.abs(dy);
+
+    if (!((absDx == 2 && absDy == 1) || (absDx == 1 && absDy == 2)))
     {
-      blockX = source.getX();
-      blockY = source.getY() + Integer.signum(dy);
+      return false;
+    }
+
+    final int legX;
+    final int legY;
+    if (absDx == 2)
+    {
+      legX = sourceX + (dx > 0 ? 1 : -1);
+      legY = sourceY;
     }
     else
     {
-      return true;
+      legX = sourceX;
+      legY = sourceY + (dy > 0 ? 1 : -1);
     }
 
-    return game.getPiece(blockX, blockY) == null;
+    return game.getPiece(legX, legY) == null;
   }
 
   /**

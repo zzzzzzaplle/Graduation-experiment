@@ -1,0 +1,43 @@
+{
+  "scenario": "10_knight_available_moves",
+  "title": "Knight.getAvailableMoves filters candidate L moves by all global and knight rules",
+  "actor": "TestClient",
+  "participants": ["Knight", "JesonMor"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "knight has at least one unblocked in-board L destination that is empty or holds an opponent piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Knight",
+              "call": "getAvailableMoves(game, source)",
+              "return": "non-empty list of legal Move objects",
+              "checks": [
+                "every returned move has source equal to the given source place",
+                "every returned destination is inside the board and is an L-shaped displacement from source",
+                "no returned move lands on a friendly piece",
+                "no returned move is blocked by a piece on the adjacent leg square",
+                "no returned move captures during the protection phase"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "every L destination is off-board, blocked by the leg square, or occupied by a friendly piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Knight",
+              "call": "getAvailableMoves(game, source)",
+              "return": "empty list",
+              "checks": ["returned list is empty"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -44,21 +44,29 @@ public class OccupiedRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Require the source square to contain a piece.
-   * Algorithm:
-   *   1. Return game.getPiece(move.source) != null.
-   * Related Features: None
-   * Related Classes: Game, Move, Place, Piece
-   * Input: game: Game — current game; move: Move — candidate move.
-   * Output: boolean — true if the source square contains a piece; false otherwise.
-   * Pre-condition: game and move are non-null; move.source is non-null and within the board.
-   * Post-condition: Returns true exactly when the source square is occupied.
+   * 1. Summary: Validates that the source square of a move contains a piece.
+   * 2. Algorithm:
+   *    - If game or move is null, return false.
+   *    - Return true exactly when game.getPiece(move.source) is non-null.
+   *    - Ownership by the current player is not checked here because player aggregation only examines that player's pieces.
+   *    - Board-boundary validation is not performed here; it is handled by OutOfBoundaryRule.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place, Piece
+   * 5. Input: game: Game providing board occupancy; move: Move whose source square is checked.
+   * 6. Output: boolean; true when the source square contains a piece, false when it is empty or game/move is null.
+   * 7. Pre-condition: game and move are non-null, and the source coordinates are within the board in normal rule validation.
+   * 8. Post-condition: No game state is modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
+    if (game == null || move == null)
+    {
+      return false;
+    }
+
     return game.getPiece(move.getSource()) != null;
   }
 

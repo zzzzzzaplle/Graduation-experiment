@@ -1,0 +1,58 @@
+{
+  "scenario": "14_get_winner",
+  "title": "getWinner evaluates protection and post-move win conditions",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Knight", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "getWinner(lastPlayer, lastPiece, lastMove)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "protection is active and a knight moves off the central square",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["returned winner is null"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive and a knight moves from the central square to a non-central destination",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "lastPlayer",
+              "checks": ["returned winner is the lastPlayer"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive and the opponent has no pieces remaining on the board",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "lastPlayer",
+              "checks": ["returned winner is the lastPlayer"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive and neither knight-off-center nor opponent-eliminated condition holds",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": ["returned winner is null"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

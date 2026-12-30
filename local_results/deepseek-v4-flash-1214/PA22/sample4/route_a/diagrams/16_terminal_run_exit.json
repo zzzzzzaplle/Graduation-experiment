@@ -1,0 +1,50 @@
+{
+  "scenario": "16_terminal_run_exit",
+  "title": "Terminal game loop renders boards, processes actions, and stops after Exit",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Scripted input supplies a valid move command followed by an Exit command",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "return": "void",
+              "checks": [
+                "output begins with the initial board rendering",
+                "output contains the updated board rendering after the move",
+                "output contains the exit feedback message 'Game exits.'",
+                "isExitSpecified is true after run returns",
+                "no further actions are fetched after Exit is processed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Scripted input supplies an unknown command followed by an Exit command",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "return": "void",
+              "checks": [
+                "output begins with the initial board rendering",
+                "output contains error feedback for the unknown command",
+                "output contains the exit feedback message 'Game exits.'",
+                "output contains board renderings after processed actions",
+                "isExitSpecified is true after run returns",
+                "no further actions are fetched after Exit is processed"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

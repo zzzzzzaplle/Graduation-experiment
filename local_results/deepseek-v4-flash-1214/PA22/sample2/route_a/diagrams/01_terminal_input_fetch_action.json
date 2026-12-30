@@ -1,0 +1,213 @@
+{
+  "scenario": "01_terminal_input_fetch_action",
+  "title": "Terminal input engine maps case-insensitive commands to actions",
+  "actor": "TestClient",
+  "participants": ["TerminalInputEngine", "Up", "Down", "Left", "Right", "Undo", "Exit", "InvalidInput"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Pa22Factory",
+      "call": "createTerminalInputEngine()",
+      "return": "inputEngine"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the command token is lowercase \"w\" for Player 0",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"w\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Up",
+                "returned action getInitiator() == 0",
+                "the command token was consumed from the scanner"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is uppercase \"K\" for Player 1",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"K\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Up",
+                "returned action getInitiator() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"a\" for Player 0",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"a\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Left",
+                "returned action getInitiator() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"H\" for Player 1",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"H\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Left",
+                "returned action getInitiator() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"s\" for Player 0",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"s\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Down",
+                "returned action getInitiator() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"J\" for Player 1",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"J\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Down",
+                "returned action getInitiator() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"d\" for Player 0",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"d\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Right",
+                "returned action getInitiator() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"L\" for Player 1",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"L\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Right",
+                "returned action getInitiator() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"r\" for Player 0 undo",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"r\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Undo",
+                "returned action getInitiator() == 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"U\" for Player 1 undo",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"U\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Undo",
+                "returned action getInitiator() == 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is \"exit\" in mixed case",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"ExIt\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of Exit",
+                "returned action getInitiator() == -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the command token is unrecognized",
+          "flow": [
+            {"type": "step", "target": "TerminalInputEngine", "call": "setTerminalScanner(scannerWith(\"xyz\"))"},
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "action",
+              "checks": [
+                "returned action is an instance of InvalidInput",
+                "returned action getInitiator() == -1",
+                "returned InvalidInput getMessage() equals StringResources.INVALID_INPUT_MESSAGE"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

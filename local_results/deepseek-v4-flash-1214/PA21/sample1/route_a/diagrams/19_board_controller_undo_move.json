@@ -1,0 +1,66 @@
+{
+  "scenario": "19_board_controller_undo_move",
+  "title": "Undoing an Alive move restores player position and collected items",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "MoveResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the undone move collected a Gem",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Alive",
+              "checks": [
+                "collectedGems contains the Gem position",
+                "player is at the move final position"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(prevMove)",
+              "return": "void",
+              "checks": [
+                "player is restored to prevMove origPosition",
+                "the former final cell no longer contains the player",
+                "the collected Gem is restored at its recorded position",
+                "gameBoard.player still refers to the same Player"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the undone move collected an ExtraLife",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(RIGHT)",
+              "return": "Alive",
+              "checks": [
+                "collectedExtraLives contains the ExtraLife position",
+                "player is at the move final position"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(prevMove)",
+              "return": "void",
+              "checks": [
+                "player is restored to prevMove origPosition",
+                "the collected ExtraLife is restored at its recorded position",
+                "the former final cell no longer contains the player"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

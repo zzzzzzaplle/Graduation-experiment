@@ -127,14 +127,14 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the front pipe of the queue without removing it.
-   * Algorithm: return the first element of pipeQueue, or null if empty.
-   * Related Features: pipeQueue.
-   * Related Classes: Pipe
-   * Input: None
-   * Output: Pipe — the front pipe, or null if the queue is empty.
-   * Pre-condition: None
-   * Post-condition: Queue unchanged.
+   * 1. Summary: Returns the front pipe without consuming it.
+   * 2. Algorithm: If pipeQueue is non-empty, return its element at index 0; if empty, return null.
+   * 3. Related Features: pipeQueue.
+   * 4. Related Classes: Pipe
+   * 5. Input: None.
+   * 6. Output: The front Pipe, or null if the queue is empty.
+   * 7. Pre-condition: The PipeQueue is initialized.
+   * 8. Post-condition: The queue and its contents are unchanged; the front pipe reference or null is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -152,26 +152,23 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Removes the front pipe from the queue and refills the queue up to its maximum length with random pipes.
-   * Algorithm:
-   *   1. Remove the first element of pipeQueue (if any).
-   *   2. While pipeQueue.size() < maxGenLength: append generateNewPipe().
-   * Related Features: pipeQueue, maxGenLength.
-   * Related Classes: Pipe
-   * Input: None
-   * Output: None
-   * Pre-condition: None
-   * Post-condition: Front pipe removed; queue size restored to maxGenLength (or unchanged if already full and nothing removed).
+   * 1. Summary: Removes the front pipe from the queue and refills the queue up to its maximum generated length.
+   * 2. Algorithm:
+   *    - Remove the element at index 0 of pipeQueue.
+   *    - While pipeQueue.size() < maxGenLength, append generateNewPipe().
+   * 3. Related Features: pipeQueue, maxGenLength, generateNewPipe.
+   * 4. Related Classes: Pipe
+   * 5. Input: None.
+   * 6. Output: None.
+   * 7. Pre-condition: The PipeQueue is initialized and contains a front pipe.
+   * 8. Post-condition: The old front pipe is removed; remaining pipes preserve their order; random unfilled pipes are appended until the queue reaches maxGenLength, unless it was already at or above that length after removal.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void consume()
   {
-    if (!getPipeQueue().isEmpty())
-    {
-      getPipeQueue().remove(0);
-    }
+    getPipeQueue().remove(0);
     while (getPipeQueue().size() < getMaxGenLength())
     {
       getPipeQueue().add(generateNewPipe());
@@ -182,14 +179,14 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Inserts a restored pipe back at the front of the queue.
-   * Algorithm: insert pipe at index 0 of pipeQueue.
-   * Related Features: pipeQueue.
-   * Related Classes: Pipe
-   * Input: pipe (Pipe) — the pipe to restore to the front; must not be null.
-   * Output: None
-   * Pre-condition: pipe is not null.
-   * Post-condition: pipe is the new front element of pipeQueue; queue size increased by 1.
+   * 1. Summary: Restores a previously placed pipe by inserting it at the front of the queue.
+   * 2. Algorithm: Insert the supplied pipe at index 0 of pipeQueue.
+   * 3. Related Features: pipeQueue.
+   * 4. Related Classes: Pipe
+   * 5. Input: pipe - the restored Pipe; must be non-null.
+   * 6. Output: None.
+   * 7. Pre-condition: The PipeQueue is initialized and pipe is non-null.
+   * 8. Post-condition: pipe becomes the new front element, all existing queue elements retain their relative order, and the queue size increases by one; no trimming or random generation is performed.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -203,14 +200,14 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Creates a new random pipe with a random shape and unfilled state.
-   * Algorithm: pick a random PipeShape from the supported shapes; create and return a new Pipe with that shape and filled = false.
-   * Related Features: None
-   * Related Classes: Pipe, PipeShape
-   * Input: None
-   * Output: Pipe — a newly generated pipe with random shape, filled = false.
-   * Pre-condition: None
-   * Post-condition: Returns a valid non-null Pipe; queue state unchanged.
+   * 1. Summary: Creates a new random, unfilled pipe.
+   * 2. Algorithm: Select one PipeShape uniformly at random from the seven defined shapes and construct a Pipe with that shape and filled = false.
+   * 3. Related Features: None.
+   * 4. Related Classes: Pipe, PipeShape
+   * 5. Input: None.
+   * 6. Output: A non-null Pipe whose shape is one of HORIZONTAL, VERTICAL, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, or CROSS, and whose filled state is false.
+   * 7. Pre-condition: A random source is available and the Pipe/PipeShape definitions are valid.
+   * 8. Post-condition: A new pipe is returned; the queue itself is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -218,8 +215,8 @@ public class PipeQueue extends MinimalEObjectImpl.Container implements EObject
   public Pipe generateNewPipe()
   {
     Pipe pipe = Pa19Factory.eINSTANCE.createPipe();
-    PipeShape[] shapes = PipeShape.values();
-    pipe.setShape(shapes[new Random().nextInt(shapes.length)]);
+    Random random = new Random();
+    pipe.setShape(PipeShape.VALUES.get(random.nextInt(PipeShape.VALUES.size())));
     pipe.setFilled(false);
     return pipe;
   }

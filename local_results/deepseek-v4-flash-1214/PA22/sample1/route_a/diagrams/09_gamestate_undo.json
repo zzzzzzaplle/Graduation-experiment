@@ -1,0 +1,117 @@
+{
+  "scenario": "09_gamestate_undo",
+  "title": "GameState.undo reverts the current transition and most recent checkpoint with quota-aware decrement",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player", "Box", "GameStateTransition"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "undoQuota is unlimited (-1) and history contains a checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "box has moved to boxTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "player has moved to playerTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history contains one checkpoint"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "box is restored to boxFrom and player is restored to playerFrom",
+                "the checkpoint is removed from history",
+                "currentTransition contains no recorded moves",
+                "undoQuota remains -1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and history contains a checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "box has moved to boxTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "player has moved to playerTo"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "checkpoint()",
+              "checks": [
+                "history contains one checkpoint"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "box is restored to boxFrom and player is restored to playerFrom",
+                "the checkpoint is removed from history",
+                "currentTransition contains no recorded moves",
+                "undoQuota is decremented by one"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "undoQuota is positive and history contains no checkpoint",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, emptyPosition)",
+              "checks": [
+                "player has moved to emptyPosition"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "undo()",
+              "checks": [
+                "player is restored to playerFrom",
+                "history remains empty",
+                "currentTransition contains no recorded moves",
+                "undoQuota is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

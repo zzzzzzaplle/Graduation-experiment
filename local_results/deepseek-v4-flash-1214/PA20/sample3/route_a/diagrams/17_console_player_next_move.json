@@ -1,0 +1,45 @@
+{
+  "scenario": "17_console_player_next_move",
+  "title": "ConsolePlayer parses input and reprompts until a legal move is entered",
+  "actor": "TestClient",
+  "participants": ["ConsolePlayer", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "ConsolePlayer",
+      "call": "nextMove(game, availableMoves)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "standard input first supplies a valid legal move in source->destination format",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the parsed legal move",
+              "checks": [
+                "returned move equals the supplied legal move",
+                "returned move is present in availableMoves"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "standard input first supplies a malformed or illegal move and then a valid legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "the parsed legal move",
+              "checks": [
+                "an error message was printed for the rejected input",
+                "returned move equals the eventual legal move",
+                "returned move is present in availableMoves"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

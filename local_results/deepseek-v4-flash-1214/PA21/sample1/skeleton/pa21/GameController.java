@@ -116,13 +116,13 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Execute a move through the board controller and update game counters, lives, and the MoveStack according to the result type.
-   * Related Features: gameState.
-   * Related Classes: GameState, Direction, MoveResult, Invalid, Alive, Dead, GameBoardController, MoveStack.
-   * Input: direction: non-null Direction enum value.
-   * Output: The MoveResult produced by GameBoardController.makeMove.
-   * Pre-condition: gameState is initialized with a valid GameBoard, GameBoardController, and MoveStack; direction is non-null.
-   * Post-condition: Invalid leaves counters, lives, MoveStack, and board unchanged and returns an Invalid result recording the player's original position. Alive updates the player's position, removes any passed Gems and ExtraLives from the board and records their positions in the Alive result (only Alive results record collected items), increases numMoves by 1, applies one life gain per collected ExtraLife in finite-lives mode, pushes the Alive result onto the MoveStack, and returns it. Dead leaves the board unchanged, including ensuring any Gem or ExtraLife passed before the Mine is neither collected nor removed; increases numMoves and numDeaths by 1; decreases finite lives by one without going below zero; leaves unlimited lives unchanged; does not push to the MoveStack; and returns the Dead result recording the player's original position.
+   * Summary: Processes one player move, delegating board movement to GameBoardController and updating GameState counters, lives, and the MoveStack according to the MoveResult.
+   * Related Features: gameState
+   * Related Classes: GameState, GameBoardController, Direction, MoveResult, Alive, Dead, Invalid, MoveStack
+   * Input: direction: Direction, one of UP, DOWN, LEFT, RIGHT.
+   * Output: The MoveResult produced by makeMove: Invalid, Alive, or Dead.
+   * Pre-condition: gameState and its gameBoard and moveStack are initialized; direction is non-null.
+   * Post-condition: Alive increments numMoves, applies finite ExtraLife gains, and is pushed; Dead increments numMoves and numDeaths, decrements finite lives, and is not pushed; Invalid changes no GameState counter and is not pushed. The returned result is the same move result used for these updates.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated
@@ -140,13 +140,13 @@ public class GameController extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Undo the latest Alive move if one exists, restore the board and reverse finite ExtraLife gains, and report whether an undo occurred.
-   * Related Features: gameState.
-   * Related Classes: GameState, MoveStack, MoveResult, Alive, GameBoardController.
+   * Summary: Undoes the most recent Alive move if one is available, restoring the board and reversing finite ExtraLife gains without decrementing numMoves.
+   * Related Features: gameState
+   * Related Classes: GameState, MoveStack, MoveResult, Alive, GameBoardController
    * Input: None.
-   * Output: boolean: true if an Alive move was undone; false if no move was available.
-   * Pre-condition: gameState is initialized; MoveStack contains only Alive results because only Alive moves are pushed; when non-empty, the top result corresponds to the current board state.
-   * Post-condition: If false, no state changes. If true, the latest Alive move is removed, popCount has increased by 1, the board is restored to its pre-move state, finite ExtraLife gains are reversed with lives clamped at zero, numMoves and numDeaths are unchanged, and true is returned.
+   * Output: boolean: true if an Alive move was undone, false if no move was available.
+   * Pre-condition: gameState, gameBoard, moveStack, and its controller are initialized; every element stored in moveStack is an Alive result.
+   * Post-condition: If true, the board and player position are restored to before the popped move, collected Gems/ExtraLives are restored, finite ExtraLife gains are reversed, popCount has increased by one, and numMoves is unchanged. If false, no state is changed. Dead and Invalid results are never consumed because they are never stored.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

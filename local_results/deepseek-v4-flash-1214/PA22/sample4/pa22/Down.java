@@ -42,21 +42,21 @@ public class Down extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position one cell below the given position.
-   * Algorithm: Return a new Position with x = currentPosition.x and y = currentPosition.y + 1.
-   * Related Features: None
-   * Related Classes: Position
-   * Input: currentPosition: Position, non-null.
-   * Output: Position, non-null; coordinates (currentPosition.x, currentPosition.y + 1). The result may lie outside the board; bounds checking is performed by the caller.
-   * Pre-condition: currentPosition is non-null.
-   * Post-condition: A new Position object is returned; currentPosition is not modified; no board validation or movement is performed.
+   * 1. Summary: Computes the position one cell below the given position.
+   * 2. Algorithm: Return a new Position with x equal to currentPosition.x and y equal to currentPosition.y + 1.
+   * 3. Related Features: None
+   * 4. Related Classes: Position
+   * 5. Input: currentPosition - a non-null Position with integer coordinates x and y.
+   * 6. Output: Position - a new Position at (currentPosition.x, currentPosition.y + 1). The result may be outside the board; bounds checking is the caller's responsibility.
+   * 7. Pre-condition: currentPosition is non-null.
+   * 8. Post-condition: currentPosition is unchanged and a new Position representing one downward step is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Position nextPosition(final Position currentPosition)
   {
-    final Position nextPosition = Pa22Factory.eINSTANCE.createPosition();
+    Position nextPosition = Pa22Factory.eINSTANCE.createPosition();
     nextPosition.setX(currentPosition.getX());
     nextPosition.setY(currentPosition.getY() + 1);
     return nextPosition;

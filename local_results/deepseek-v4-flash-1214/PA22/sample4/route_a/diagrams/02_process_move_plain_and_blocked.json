@@ -1,0 +1,100 @@
+{
+  "scenario": "02_process_move_plain_and_blocked",
+  "title": "Processing a Move action for a valid plain step and for blocked targets",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "Move", "Success", "Failed"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "The target cell adjacent to the initiating player contains Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(action)",
+              "return": "Success",
+              "checks": [
+                "result is an instance of Success",
+                "result.getAction() is the processed Move action",
+                "the initiating player is now at the target position",
+                "the origin position now contains an Empty entity",
+                "history size is unchanged because a plain step does not create a checkpoint",
+                "currentTransition records the plain move"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The target cell contains a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(action)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "the initiating player remains at its original position",
+                "history size is unchanged",
+                "no move is recorded in currentTransition"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The target cell contains a Box owned by another player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(action)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "the initiating player remains at its original position",
+                "the blocking Box remains at its original position",
+                "history size is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The target cell contains another Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(action)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "the initiating player remains at its original position",
+                "the other Player remains at its original position",
+                "history size is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "The target cell is outside the board or absent from the entity map",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "processAction(action)",
+              "return": "Failed",
+              "checks": [
+                "result is an instance of Failed with a non-empty reason",
+                "the initiating player remains at its original position",
+                "history size is unchanged",
+                "isExitSpecified remains false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

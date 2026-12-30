@@ -1,0 +1,128 @@
+{
+  "scenario": "02_game_map_put_entity_and_player_ids",
+  "title": "GameMap stores and clears entities and reports unique player IDs",
+  "actor": "TestClient",
+  "participants": ["GameMap", "Position", "Player", "Box", "Empty"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the map has no Player entities, only Box and Empty entities",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(boxPosition, boxEntity)",
+              "checks": [
+                "getMap().get(boxPosition) equals boxEntity"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(emptyPosition, emptyEntity)",
+              "checks": [
+                "getMap().get(emptyPosition) equals emptyEntity",
+                "getMap().get(boxPosition) is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "an empty EList",
+              "checks": [
+                "returned list is empty",
+                "map is not modified by the query"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "two distinct players are placed at different map positions",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(positionA, playerWithId0)",
+              "checks": [
+                "getMap().get(positionA) equals playerWithId0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(positionB, playerWithId1)",
+              "checks": [
+                "getMap().get(positionB) equals playerWithId1",
+                "getMap().get(positionA) equals playerWithId0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList containing two unique IDs",
+              "checks": [
+                "returned list has size 2",
+                "returned list contains 0 and 1",
+                "returned list contains no duplicates"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(positionA, null)",
+              "checks": [
+                "getMap().get(positionA) is null",
+                "getMap().get(positionB) equals playerWithId1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList containing only player 1",
+              "checks": [
+                "returned list has size 1",
+                "returned list contains 1 and does not contain 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "two Player entities share the same player ID",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(positionA, firstPlayerWithId0)",
+              "checks": [
+                "getMap().get(positionA) equals firstPlayerWithId0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "putEntity(positionB, secondPlayerWithId0)",
+              "checks": [
+                "getMap().get(positionB) equals secondPlayerWithId0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameMap",
+              "call": "getPlayerIds()",
+              "return": "EList with one unique ID",
+              "checks": [
+                "returned list has size 1",
+                "returned list contains 0 exactly once"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

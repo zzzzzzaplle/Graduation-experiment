@@ -1,0 +1,118 @@
+{
+  "scenario": "03_game_state_move_and_queries",
+  "title": "GameState moves players and boxes into empty cells and answers entity position queries",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player", "Box", "Empty"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a Player moves from an occupied cell to an adjacent Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(playerFrom, playerTo)",
+              "checks": [
+                "getEntity(playerTo) is a Player with id 0",
+                "getEntity(playerFrom) is an Empty instance",
+                "currentTransition contains exactly one move from playerFrom to playerTo",
+                "undoQuota is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(0)",
+              "return": "the new player position",
+              "checks": [
+                "returned position equals playerTo",
+                "returned position coordinates match playerTo coordinates"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "EList of player positions",
+              "checks": [
+                "returned list has size 1",
+                "returned list contains playerTo and does not contain playerFrom"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(playerTo)",
+              "return": "the Player entity",
+              "checks": [
+                "returned entity is an instance of Player",
+                "returned entity id equals 0"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a Box moves from an occupied cell to an adjacent Empty cell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "move(boxFrom, boxTo)",
+              "checks": [
+                "getEntity(boxTo) is a Box with the original owner player id",
+                "getEntity(boxFrom) is an Empty instance",
+                "currentTransition contains exactly one move from boxFrom to boxTo",
+                "all player positions remain unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "EList containing unchanged player position",
+              "checks": [
+                "returned list has size 1",
+                "returned list contains the original player position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "queried player ID does not exist or is outside [0,25] and queried position is outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(missingId)",
+              "return": null,
+              "checks": [
+                "returned position is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getPlayerPositionById(40)",
+              "return": null,
+              "checks": [
+                "returned position is null"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getEntity(outOfBoundsPosition)",
+              "return": null,
+              "checks": [
+                "returned entity is null",
+                "existing player position is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

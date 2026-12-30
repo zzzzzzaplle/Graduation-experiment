@@ -1,0 +1,100 @@
+{
+  "scenario": "12_should_stop_conditions",
+  "title": "AbstractSokobanGame stops after Exit or when the game is won",
+  "actor": "TestClient",
+  "participants": ["PA22Helper", "GameState", "TerminalSokobanGame", "AbstractSokobanGame", "Exit"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "PA22Helper",
+      "call": "parseGameMap(\"1\\n######\\n#.Aa.#\\n#....#\\n#@...#\\n######\")",
+      "return": "map"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createGameState()", "return": "state"},
+    {"type": "step", "target": "GameState", "call": "state.setUndoQuota(1)"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardWidth(map.getMaxWidth())"},
+    {"type": "step", "target": "GameState", "call": "state.setBoardHeight(map.getMaxHeight())"},
+    {"type": "step", "target": "GameState", "call": "state.getDestinations().addAll(map.getDestinations())"},
+    {"type": "step", "target": "GameState", "call": "state.setEntities(map.getMap())"},
+    {
+      "type": "step",
+      "target": "GameState",
+      "call": "state.setCurrentTransition(Pa22Factory.eINSTANCE.createGameStateTransition())"
+    },
+    {"type": "step", "target": "Pa22Factory", "call": "createTerminalSokobanGame()", "return": "game"},
+    {"type": "step", "target": "TerminalSokobanGame", "call": "game.setState(state)"},
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "no Exit was requested and a destination is not occupied by a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.shouldStop()",
+              "return": "stop",
+              "checks": [
+                "returned boolean is false",
+                "game.isIsExitSpecified() is false",
+                "state.isWin() is false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "every destination is occupied by a Box",
+          "flow": [
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().clear()"},
+            {"type": "step", "target": "GameState", "call": "state.getDestinations().add(position(3, 1))"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.shouldStop()",
+              "return": "stop",
+              "checks": [
+                "returned boolean is true",
+                "state.isWin() is true",
+                "game.isIsExitSpecified() is false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "an Exit action has been processed",
+          "flow": [
+            {"type": "step", "target": "Pa22Factory", "call": "createExit()", "return": "action"},
+            {"type": "step", "target": "Exit", "call": "action.setInitiator(-1)"},
+            {"type": "step", "target": "AbstractSokobanGame", "call": "game.processAction(action)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.shouldStop()",
+              "return": "stop",
+              "checks": [
+                "returned boolean is true",
+                "game.isIsExitSpecified() is true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the exit flag is set directly on the game",
+          "flow": [
+            {"type": "step", "target": "AbstractSokobanGame", "call": "game.setIsExitSpecified(true)"},
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "game.shouldStop()",
+              "return": "stop",
+              "checks": [
+                "returned boolean is true",
+                "state.isWin() is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

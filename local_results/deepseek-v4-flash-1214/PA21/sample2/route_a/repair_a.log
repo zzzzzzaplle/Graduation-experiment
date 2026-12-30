@@ -2,63 +2,29 @@
 [0m
 > build · deepseek/deepseek-v4.1-flash-1214
 [0m
-[0m$ [0mls -la && cat requirement.txt && cat junit_failures.txt
-total 32
-drwxr-xr-x  4 root root 4096 Dec 24 09:57 .
-drwxr-xr-x 10 root root 4096 Dec 24 09:57 ..
--r--r--r--  1 root root 3962 Dec 24 09:57 class_diagram.puml
--rw-r--r--  1 root root 1237 Dec 24 09:57 junit_failures.txt
--rw-r--r--  1 root root  528 Dec 24 09:57 opencode.json
--r--r--r--  1 root root 3234 Dec 24 09:57 requirement.txt
-drwxr-xr-x  3 root root 4096 Dec 24 09:48 src-gen
-drwxr-xr-x  3 root root 4096 Dec 24 09:57 test
-1. Overview
-Inertia is a grid-based puzzle game built around inertial sliding: when the player moves in a Direction, the character slides continuously until stopped by a Wall, the board boundary, or a StopCell. The goal is to collect all Gems on the board while avoiding Mines (which cause death and life loss), with support for scoring, life management, and undoing moves.
-
-2. Board, Coordinates, and Sliding
-The system manages 2D grid coordinates and directional deltas through Position and PositionOffset for movement calculations and boundary checks.
-When querying an EntityCell on the board, if the target cell is not an EntityCell (such as a Wall), return null rather than throwing an exception.
-A StopCell is a special cell that can only hold a Player entity.
-
-When a move is initiated in a Direction, the player slides step-by-step from their current position and produces a MoveResult (Invalid, Alive, or Dead):
-- Invalid: the player cannot move even one cell (immediately blocked by a Wall or the board boundary).
-- Alive: the player slides at least one cell and stops cleanly—immediately before a Wall, at the board boundary, or on a StopCell—without hitting a Mine. Any Gem or ExtraLife passed through is collected, removed from the board, and recorded in the Alive result (only Alive results record collected items).
-- Dead: the player hits a Mine during the slide, stopping movement immediately. Any Gem or ExtraLife passed before the Mine is neither collected nor removed.
-For both Dead and Invalid moves, the board remains unchanged and the result records the player's original position.
-
-3. State, Lives, and Scoring
-- Remaining Gems: GameState reports the number of Gems still on the board. The player wins when no Gems remain.
-- Lives: a negative numLives value represents unlimited lives, in which case the custom operation GameState.getnumLives() (distinct from the raw numLives attribute getter) returns Integer.MAX_VALUE, and life increases or decreases do not alter unlimited-lives mode. In finite-lives mode, the player loses when lives reach zero.
-- Scoring: collected Gems equal initialNumOfGems minus remaining Gems, and score is calculated as:
-  Score = InitialBoardSize + (CollectedGems * 10) - (Moves * 1) - (Undoes * 2) - (Deaths * 4).
-
-4. Move Processing and Undo
-- Invalid moves do not change counters and are not pushed to the MoveStack.
-- Alive moves increment numMoves, apply collected ExtraLife gains (in finite-lives mode), and are pushed to the MoveStack.
-- Dead moves increment numMoves and numDeaths, decrease finite lives by one, and are not pushed to the MoveStack.
-- Only Alive moves are undoable. Undoing pops the latest Alive move if available, restores the player's position and any collected Gems and ExtraLives, reverses finite ExtraLife gains, and returns true (returning false if no move is available). Undo does not decrement numMoves; the undo count is tracked by MoveStack.popCount.
-
-5. Pre-implemented Utilities
-- GameStateSerializer: loads and saves game state in text format, mapping characters (W, P, S, G, M, L) to model classes.
-- InertiaTextGame: main console runner handling the STDIN loop and user commands (such as U, D, Undo, and Quit).JUnit Execution Summary: total=71, passed=70, failures=1, errors=0, skipped=0
-
-=== Failure 1: edu.pa21.PositionTest#offsetByOrNull2_returnsPositionWhenInsideAndNullWhenOutside() [failure] ===
-Exception type: org.opentest4j.AssertionFailedError
-Message: expected: <null> but was: <edu.pa21.Position@43b6123e (col: 0, row: 1)>
-Stack trace excerpt:
-  org.opentest4j.AssertionFailedError: expected: <null> but was: <edu.pa21.Position@43b6123e (col: 0, row: 1)>
-  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
-  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
-  	at org.junit.jupiter.api.AssertNull.failNotNull(AssertNull.java:50)
-  	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:35)
-  	at org.junit.jupiter.api.AssertNull.assertNull(AssertNull.java:30)
-  	at org.junit.jupiter.api.Assertions.assertNull(Assertions.java:279)
-  	at edu.pa21.PositionTest.offsetByOrNull2_returnsPositionWhenInsideAndNullWhenOutside(PositionTest.java:109)
-  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
-  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+[0m→ [0mRead requirement.txt
 [0m
-[0m$ [0mfind src-gen test diagrams -type f 2>/dev/null | sort
+[0m$ [0mls -la && find . -maxdepth 3 -type f | sort
+total 36
+drwxr-xr-x 5 root root 4096 Dec 28 17:16 .
+drwxr-xr-x 6 root root 4096 Dec 28 17:15 ..
+-r--r--r-- 1 root root 3962 Dec 28 17:15 class_diagram.puml
+-rw-r--r-- 1 root root 2305 Dec 28 17:16 junit_failures.txt
+-rw-r--r-- 1 root root  528 Dec 28 17:16 opencode.json
+-r--r--r-- 1 root root 3234 Dec 28 17:15 requirement.txt
+drwxr-xr-x 3 root root 4096 Dec 28 17:06 src-gen
+drwxr-xr-x 3 root root 4096 Dec 28 17:15 test
+drwxr-xr-x 2 root root 4096 Dec 28 17:15 test_plan
+./class_diagram.puml
+./junit_failures.txt
+./opencode.json
+./requirement.txt
+./test_plan/test_plan.json
+./test_plan/test_plan.md
+[0m
+[0m→ [0mRead junit_failures.txt
+[0m
+[0m$ [0mfind src-gen test -type f | sort
 src-gen/edu/pa21/Alive.java
 src-gen/edu/pa21/BoardElement.java
 src-gen/edu/pa21/Cell.java
@@ -89,788 +55,236 @@ src-gen/edu/pa21/util/Pa21AdapterFactory.java
 src-gen/edu/pa21/util/Pa21Switch.java
 src-gen/edu/pa21/Valid.java
 src-gen/edu/pa21/Wall.java
-test/edu/pa21/EntityCellTest.java
-test/edu/pa21/EntityTest.java
-test/edu/pa21/GameBoardControllerTest.java
-test/edu/pa21/GameBoardTest.java
-test/edu/pa21/GameControllerTest.java
-test/edu/pa21/GameStateTest.java
-test/edu/pa21/MoveStackTest.java
-test/edu/pa21/PositionTest.java
-test/edu/pa21/StopCellTest.java
+test/edu/pa21/Scenario01PositionOffsetUnboundedTest.java
+test/edu/pa21/Scenario02PositionOffsetBoundedByDeltaTest.java
+test/edu/pa21/Scenario03PositionOffsetBoundedByObjectTest.java
+test/edu/pa21/Scenario04EntityOwnerSetterTest.java
+test/edu/pa21/Scenario05EntitycellSetentityTest.java
+test/edu/pa21/Scenario06StopcellSetentityTest.java
+test/edu/pa21/Scenario07GameboardRowAndColumnTest.java
+test/edu/pa21/Scenario08GameboardCellLookupTest.java
+test/edu/pa21/Scenario09GameboardEntitycellAndGemsTest.java
+test/edu/pa21/Scenario10GamestateWinCheckTest.java
+test/edu/pa21/Scenario11GamestateLoseCheckTest.java
+test/edu/pa21/Scenario12GamestateScoreTest.java
+test/edu/pa21/Scenario13GamestateLivesAndUnlimitedTest.java
+test/edu/pa21/Scenario14GamestateMoveAndDeathCountersTest.java
+test/edu/pa21/Scenario15GamestateGemsAndBoardViewTest.java
+test/edu/pa21/Scenario16MovestackLifecycleTest.java
+test/edu/pa21/Scenario18BoardControllerMakeMoveTest.java
+test/edu/pa21/Scenario19BoardControllerUndoMoveTest.java
+test/edu/pa21/Scenario20GamecontrollerProcessMoveTest.java
+test/edu/pa21/Scenario21GamecontrollerProcessUndoTest.java
+test/edu/pa21/TestSupport.java
 [0m
-[0m$ [0msed -n '1,200p' test/edu/pa21/PositionTest.java
-package edu.pa21;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-class PositionTest {
-
-  private Pa21Factory factory;
-
-  @BeforeEach
-  void setUp() {
-    factory = Pa21Factory.eINSTANCE;
-  }
-
-  private Position pos(int row, int col) {
-    Position p = factory.createPosition();
-    p.setRow(row);
-    p.setCol(col);
-    return p;
-  }
-
-  @Test
-  void offsetBy1_returnsDisplacedPositionAndLeavesOriginalUnchanged() {
-    Position original = pos(2, 3);
-
-    Position result = original.offsetBy1(4, -5);
-
-    assertNotNull(result);
-    assertNotSame(original, result);
-    assertEquals(6, result.getRow());
-    assertEquals(-2, result.getCol());
-    assertEquals(2, original.getRow());
-    assertEquals(3, original.getCol());
-  }
-
-  @Test
-  void offsetBy1_zeroDeltaReturnsSameCoordinates() {
-    Position original = pos(7, 8);
-
-    Position result = original.offsetBy1(0, 0);
-
-    assertEquals(7, result.getRow());
-    assertEquals(8, result.getCol());
-  }
-
-  @Test
-  void offsetBy2_usesOffsetDeltasAndLeavesInputsUnchanged() {
-    Position original = pos(1, 1);
-    PositionOffset offset = factory.createPositionOffset();
-    offset.setDRow(3);
-    offset.setDCol(-1);
-
-    Position result = original.offsetBy2(offset);
-
-    assertNotNull(result);
-    assertNotSame(original, result);
-    assertEquals(4, result.getRow());
-    assertEquals(0, result.getCol());
-    assertEquals(1, original.getRow());
-    assertEquals(1, original.getCol());
-    assertEquals(3, offset.getDRow());
-    assertEquals(-1, offset.getDCol());
-  }
-
-  @Test
-  void offsetByOrNull1_returnsPositionWhenInsideBounds() {
-    Position original = pos(1, 1);
-
-    Position result = original.offsetByOrNull1(1, 2, 3, 4);
-
-    assertNotNull(result);
-    assertEquals(2, result.getRow());
-    assertEquals(3, result.getCol());
-    assertEquals(1, original.getRow());
-    assertEquals(1, original.getCol());
-  }
-
-  @Test
-  void offsetByOrNull1_returnsNullWhenOutOfBounds() {
-    Position original = pos(0, 0);
-
-    assertNull(original.offsetByOrNull1(-1, 0, 3, 3));
-    assertNull(original.offsetByOrNull1(0, -1, 3, 3));
-    assertNull(original.offsetByOrNull1(3, 0, 3, 3));
-    assertNull(original.offsetByOrNull1(0, 3, 3, 3));
-  }
-
-  @Test
-  void offsetByOrNull1_zeroSizedBoardAlwaysReturnsNull() {
-    Position original = pos(0, 0);
-
-    assertNull(original.offsetByOrNull1(0, 0, 0, 0));
-  }
-
-  @Test
-  void offsetByOrNull2_returnsPositionWhenInsideAndNullWhenOutside() {
-    Position original = pos(2, 2);
-    PositionOffset offset = factory.createPositionOffset();
-    offset.setDRow(-1);
-    offset.setDCol(-2);
-
-    Position inside = original.offsetByOrNull2(offset, 3, 3);
-    assertNotNull(inside);
-    assertEquals(1, inside.getRow());
-    assertEquals(0, inside.getCol());
-
-    assertNull(original.offsetByOrNull2(offset, 2, 3));
-    assertEquals(2, original.getRow());
-    assertEquals(2, original.getCol());
-  }
-}
+[0m→ [0mRead class_diagram.puml
+[0m→ [0mRead test_plan/test_plan.md
+[0m→ [0mRead test/edu/pa21/Scenario06StopcellSetentityTest.java
+[0m→ [0mRead src-gen/edu/pa21/StopCell.java
+[0m→ [0mRead src-gen/edu/pa21/EntityCell.java
+[0m→ [0mRead test/edu/pa21/Scenario05EntitycellSetentityTest.java
 [0m
-[0m$ [0msed -n '1,240p' src-gen/edu/pa21/Position.java; echo ====; sed -n '1,200p' src-gen/edu/pa21/PositionOffset.java
-/**
- * generated by Enhanced EcoreGen
- */
-package edu.pa21;
-
-import org.eclipse.emf.common.notify.Notification;
-
-import org.eclipse.emf.ecore.EClass;
-import org.eclipse.emf.ecore.EObject;
-
-import org.eclipse.emf.ecore.impl.ENotificationImpl;
-import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
-
-/**
- * <!-- begin-user-doc -->
- * A representation of the model object '<em><b>Position</b></em>'.
- * <!-- end-user-doc -->
- *
- * <p>
- * The following features are supported:
- * </p>
- * <ul>
- *   <li>{@link edu.pa21.Position#getCol <em>Col</em>}</li>
- *   <li>{@link edu.pa21.Position#getRow <em>Row</em>}</li>
- * </ul>
- *
- * @see edu.pa21.Pa21Package#getPosition()
- * @model kind="class"
- * @generated
- */
-public class Position extends MinimalEObjectImpl.Container implements EObject
-{
-  /**
-   * The default value of the '{@link #getCol() <em>Col</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getCol()
-   * @generated
-   * @ordered
-   */
-  protected static final int COL_EDEFAULT = 0;
-
-  /**
-   * The cached value of the '{@link #getCol() <em>Col</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getCol()
-   * @generated
-   * @ordered
-   */
-  protected int col = COL_EDEFAULT;
-
-  /**
-   * The default value of the '{@link #getRow() <em>Row</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getRow()
-   * @generated
-   * @ordered
-   */
-  protected static final int ROW_EDEFAULT = 0;
-
-  /**
-   * The cached value of the '{@link #getRow() <em>Row</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getRow()
-   * @generated
-   * @ordered
-   */
-  protected int row = ROW_EDEFAULT;
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  protected Position()
-  {
-    super();
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  protected EClass eStaticClass()
-  {
-    return Pa21Package.Literals.POSITION;
-  }
-
-  /**
-   * Returns the value of the '<em><b>Col</b></em>' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @return the value of the '<em>Col</em>' attribute.
-   * @see #setCol(int)
-   * @see edu.pa21.Pa21Package#getPosition_Col()
-   * @model
-   * @generated
-   */
-  public int getCol()
-  {
-    return col;
-  }
-
-  /**
-   * Sets the value of the '{@link edu.pa21.Position#getCol <em>Col</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @param newCol the new value of the '<em>Col</em>' attribute.
-   * @see #getCol()
-   * @generated
-   */
-  public void setCol(int newCol)
-  {
-    int oldCol = col;
-    col = newCol;
-    if (eNotificationRequired())
-      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION__COL, oldCol, col));
-  }
-
-  /**
-   * Returns the value of the '<em><b>Row</b></em>' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @return the value of the '<em>Row</em>' attribute.
-   * @see #setRow(int)
-   * @see edu.pa21.Pa21Package#getPosition_Row()
-   * @model
-   * @generated
-   */
-  public int getRow()
-  {
-    return row;
-  }
-
-  /**
-   * Sets the value of the '{@link edu.pa21.Position#getRow <em>Row</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @param newRow the new value of the '<em>Row</em>' attribute.
-   * @see #getRow()
-   * @generated
-   */
-  public void setRow(int newRow)
-  {
-    int oldRow = row;
-    row = newRow;
-    if (eNotificationRequired())
-      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION__ROW, oldRow, row));
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * <!-- begin-model-doc -->
-   * Summary: Creates a new Position displaced by specified row and column deltas without applying board bounds.
-   * Algorithm: Construct and return a new Position whose row is this.row + dRow and whose col is this.col + dCol.
-   * Related Features: row, col.
-   * Related Classes: None.
-   * Input: dRow: int row delta, positive downward; dCol: int column delta, positive rightward.
-   * Output: Position, a new object at (row + dRow, col + dCol).
-   * Pre-condition: The resulting coordinates are representable as int values.
-   * Post-condition: The original Position is unchanged; the returned Position has the computed coordinates.
-   * <!-- end-model-doc -->
-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
-   * @generated NOT
-   */
-  public Position offsetBy1(final int dRow, final int dCol)
-  {
-    Position result = Pa21Factory.eINSTANCE.createPosition();
-    result.setRow(getRow() + dRow);
-    result.setCol(getCol() + dCol);
-    return result;
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * <!-- begin-model-doc -->
-   * Summary: Creates a new Position displaced by a PositionOffset without applying board bounds.
-   * Algorithm: Read offset.dRow and offset.dCol and delegate to offsetBy1(offset.dRow, offset.dCol).
-   * Related Features: offsetBy1.
-   * Related Classes: PositionOffset.
-   * Input: offset: non-null PositionOffset containing dRow and dCol.
-   * Output: Position, a new object at the offset coordinates.
-   * Pre-condition: offset is non-null and the resulting coordinates are representable as int values.
-   * Post-condition: The original Position and offset are unchanged; the returned Position has the computed coordinates.
-   * <!-- end-model-doc -->
-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
-   * @generated NOT
-   */
-  public Position offsetBy2(final PositionOffset offset)
-  {
-    return offsetBy1(offset.getDRow(), offset.getDCol());
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * <!-- begin-model-doc -->
-   * Summary: Creates a displaced Position only when the result lies within specified board dimensions; otherwise returns null.
-   * Algorithm: Compute newRow = row + dRow and newCol = col + dCol. If 0 <= newRow < numRows and 0 <= newCol < numCols, return a new Position(newRow, newCol); otherwise return null.
-   * Related Features: row, col.
-   * Related Classes: None.
-   * Input: dRow: int row delta; dCol: int column delta; numRows: int, non-negative board row count; numCols: int, non-negative board column count.
-   * Output: Position within bounds, or null when the displaced coordinate would be outside the board.
-   * Pre-condition: numRows >= 0, numCols >= 0, and coordinate additions are representable as int values.
-   * Post-condition: The original Position is unchanged; the result is non-null exactly when the computed coordinate is inside the specified dimensions.
-   * <!-- end-model-doc -->
-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
-   * @generated NOT
-   */
-  public Position offsetByOrNull1(final int dRow, final int dCol, final int numRows, final int numCols)
-  {
-    int newRow = getRow() + dRow;
-    int newCol = getCol() + dCol;
-    if (newRow >= 0 && newRow < numRows && newCol >= 0 && newCol < numCols)
-    {
-      Position result = Pa21Factory.eINSTANCE.createPosition();
-      result.setRow(newRow);
-      result.setCol(newCol);
-      return result;
-    }
-    return null;
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * <!-- begin-model-doc -->
-   * Summary: Creates a Position displaced by a PositionOffset only when the result lies within specified board dimensions; otherwise returns null.
-   * Algorithm: Read offset.dRow and offset.dCol and delegate to offsetByOrNull1(offset.dRow, offset.dCol, numRows, numCols).
-   * Related Features: offsetByOrNull1.
-   * Related Classes: PositionOffset.
-   * Input: offset: non-null PositionOffset containing dRow and dCol; numRows and numCols: non-negative board dimensions.
-   * Output: Position within bounds, or null when outside the board.
-====
-/**
- * generated by Enhanced EcoreGen
- */
-package edu.pa21;
-
-import org.eclipse.emf.common.notify.Notification;
-
-import org.eclipse.emf.ecore.EClass;
-import org.eclipse.emf.ecore.EObject;
-
-import org.eclipse.emf.ecore.impl.ENotificationImpl;
-import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
-
-/**
- * <!-- begin-user-doc -->
- * A representation of the model object '<em><b>Position Offset</b></em>'.
- * <!-- end-user-doc -->
- *
- * <p>
- * The following features are supported:
- * </p>
- * <ul>
- *   <li>{@link edu.pa21.PositionOffset#getDCol <em>DCol</em>}</li>
- *   <li>{@link edu.pa21.PositionOffset#getDRow <em>DRow</em>}</li>
- * </ul>
- *
- * @see edu.pa21.Pa21Package#getPositionOffset()
- * @model kind="class"
- * @generated
- */
-public class PositionOffset extends MinimalEObjectImpl.Container implements EObject
-{
-  /**
-   * The default value of the '{@link #getDCol() <em>DCol</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getDCol()
-   * @generated
-   * @ordered
-   */
-  protected static final int DCOL_EDEFAULT = 0;
-
-  /**
-   * The cached value of the '{@link #getDCol() <em>DCol</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getDCol()
-   * @generated
-   * @ordered
-   */
-  protected int dCol = DCOL_EDEFAULT;
-
-  /**
-   * The default value of the '{@link #getDRow() <em>DRow</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getDRow()
-   * @generated
-   * @ordered
-   */
-  protected static final int DROW_EDEFAULT = 0;
-
-  /**
-   * The cached value of the '{@link #getDRow() <em>DRow</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @see #getDRow()
-   * @generated
-   * @ordered
-   */
-  protected int dRow = DROW_EDEFAULT;
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  protected PositionOffset()
-  {
-    super();
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  protected EClass eStaticClass()
-  {
-    return Pa21Package.Literals.POSITION_OFFSET;
-  }
-
-  /**
-   * Returns the value of the '<em><b>DCol</b></em>' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @return the value of the '<em>DCol</em>' attribute.
-   * @see #setDCol(int)
-   * @see edu.pa21.Pa21Package#getPositionOffset_DCol()
-   * @model
-   * @generated
-   */
-  public int getDCol()
-  {
-    return dCol;
-  }
-
-  /**
-   * Sets the value of the '{@link edu.pa21.PositionOffset#getDCol <em>DCol</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @param newDCol the new value of the '<em>DCol</em>' attribute.
-   * @see #getDCol()
-   * @generated
-   */
-  public void setDCol(int newDCol)
-  {
-    int oldDCol = dCol;
-    dCol = newDCol;
-    if (eNotificationRequired())
-      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION_OFFSET__DCOL, oldDCol, dCol));
-  }
-
-  /**
-   * Returns the value of the '<em><b>DRow</b></em>' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @return the value of the '<em>DRow</em>' attribute.
-   * @see #setDRow(int)
-   * @see edu.pa21.Pa21Package#getPositionOffset_DRow()
-   * @model
-   * @generated
-   */
-  public int getDRow()
-  {
-    return dRow;
-  }
-
-  /**
-   * Sets the value of the '{@link edu.pa21.PositionOffset#getDRow <em>DRow</em>}' attribute.
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @param newDRow the new value of the '<em>DRow</em>' attribute.
-   * @see #getDRow()
-   * @generated
-   */
-  public void setDRow(int newDRow)
-  {
-    int oldDRow = dRow;
-    dRow = newDRow;
-    if (eNotificationRequired())
-      eNotify(new ENotificationImpl(this, Notification.SET, Pa21Package.POSITION_OFFSET__DROW, oldDRow, dRow));
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public Object eGet(int featureID, boolean resolve, boolean coreType)
-  {
-    switch (featureID)
-    {
-      case Pa21Package.POSITION_OFFSET__DCOL:
-        return getDCol();
-      case Pa21Package.POSITION_OFFSET__DROW:
-        return getDRow();
-    }
-    return super.eGet(featureID, resolve, coreType);
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public void eSet(int featureID, Object newValue)
-  {
-    switch (featureID)
-    {
-      case Pa21Package.POSITION_OFFSET__DCOL:
-        setDCol((Integer)newValue);
-        return;
-      case Pa21Package.POSITION_OFFSET__DROW:
-        setDRow((Integer)newValue);
-        return;
-    }
-    super.eSet(featureID, newValue);
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public void eUnset(int featureID)
+[0m$ [0mgrep -n -A15 "stopCell\|entityCell" test/edu/pa21/TestSupport.java; grep -n -B3 -A40 "setowner" src-gen/edu/pa21/Entity.java
+22:  public static EntityCell entityCell(int row, int col, Entity entity) {
+23-    EntityCell cell = F.createEntityCell();
+24-    cell.setPosition(pos(row, col));
+25-    if (entity != null) {
+26-      cell.setEntity(entity);
+27-    }
+28-    return cell;
+29-  }
+30-
+31:  public static StopCell stopCell(int row, int col, Entity entity) {
+32-    StopCell cell = F.createStopCell();
+33-    cell.setPosition(pos(row, col));
+34-    if (entity != null) {
+35-      cell.setEntity(entity);
+36-    }
+37-    return cell;
+38-  }
+39-
+40-  public static GameBoard board(int rows, int cols, Cell[][] cells) {
+41-    GameBoard b = F.createGameBoard();
+42-    b.setNumRows(rows);
+43-    b.setNumCols(cols);
+44-    b.setBoard(cells);
+45-    return b;
+46-  }
+--
+52:        cells[r][c] = entityCell(r, c, null);
+53-      }
+54-    }
+55-    return board(rows, cols, cells);
+56-  }
+57-
+58-  public static GameBoard grid(Cell[][] cells) {
+59-    return board(cells.length, cells[0].length, cells);
+60-  }
+61-
+62-  public static Player playerAt(EntityCell cell) {
+63-    Player p = F.createPlayer();
+64-    cell.setEntity(p);
+65-    return p;
+66-  }
+67-
+124-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
+125-   * @generated NOT
+126-   */
+127:  public EntityCell setowner(final EntityCell owner)
+128-  {
+129-    EntityCell oldOwner = getOwner();
+130-    NotificationChain msgs = basicSetOwner(owner, null);
+131-    if (msgs != null)
+132-    {
+133-      msgs.dispatch();
+134-    }
+135-    return oldOwner;
+136-  }
+137-
+138-  /**
+139-   * <!-- begin-user-doc -->
+140-   * <!-- end-user-doc -->
+141-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+142-   * @generated
+143-   */
+144-  public char toUnicodeChar()
+145-  {
+146-    // TODO: implement this method
+147-    // Ensure that you remove @generated or mark it @generated NOT
+148-    throw new UnsupportedOperationException();
+149-  }
+150-
+151-  /**
+152-   * <!-- begin-user-doc -->
+153-   * <!-- end-user-doc -->
+154-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='manual'"
+155-   * @generated
+156-   */
+157-  public char toASCIIChar()
+158-  {
+159-    // TODO: implement this method
+160-    // Ensure that you remove @generated or mark it @generated NOT
+161-    throw new UnsupportedOperationException();
+162-  }
+163-
+164-  /**
+165-   * <!-- begin-user-doc -->
+166-   * <!-- end-user-doc -->
+167-   * @generated
 [0m
-[0m$ [0mgrep -n -i -A12 "Position" class_diagram.puml
-6:    collectedExtraLives : List<Position>
-7:    collectedGems : List<Position>
-8-}
-9-
-10-interface BoardElement {
-11-    toASCIIChar() : char
-12-    toUnicodeChar() : char
-13-}
-14-
-15-abstract class Cell {
-16:    position : Position
-17-}
-18-
-19-class Dead {
-20:    minePosition : Position
-21-}
-22-
-23-abstract class Entity {
-24-    owner : EntityCell
-25-    setowner(owner : EntityCell) : EntityCell
-26-}
-27-
-28-class EntityCell {
-29-    entity : Entity
-30-    setentity(newEntity : Entity) : Entity
-31-    toASCIIChar() : char
-32-    toUnicodeChar() : char
---
-46:    getCell2(position : Position) : Cell
-47-    getCol(col : int) : List<Cell>
-48:    getEntityCell1(position : Position) : EntityCell
-49-    getEntityCell2(row : int, col : int) : EntityCell
-50-    getNumGems() : int
-51-    getRow(row : int) : List<Cell>
-52-}
-53-
-54-class GameBoardController {
-55-    gameBoard : GameBoard
-56-    makeMove(direction : Direction) : MoveResult
-57-    undoMove(prevMove : MoveResult) : void
-58-}
-59-
-60-class GameBoardView {
---
-108:    newPosition : Position
-109-}
-110-
-111-class MoveStack {
-112-    popCount : int
-113-    moves : List<MoveResult>
-114-    isEmpty() : boolean
-115-    peek() : MoveResult
-116-    pop() : MoveResult
-117-    push(move : MoveResult) : void
-118-}
-119-
-120-class Player {
---
-125:class Position {
-126-    col : int
-127-    row : int
-128:    offsetBy1(dRow : int, dCol : int) : Position
-129:    offsetBy2(offset : PositionOffset) : Position
-130:    offsetByOrNull1(dRow : int, dCol : int, numRows : int, numCols : int) : Position
-131:    offsetByOrNull2(offset : PositionOffset, numRows : int, numCols : int) : Position
-132-}
-133-
-134:class PositionOffset {
-135-    dCol : int
-136-    dRow : int
-137-}
-138-
-139-class StopCell {
-140-    setPlayer(newPlayer : Player) : Player
-141-    setentity(newEntity : Entity) : Entity
-142-    toASCIIChar() : char
-143-    toUnicodeChar() : char
-144-}
-145-
-146-class Valid {
-147:    origPosition : Position
-148-}
-149-
-150-class Wall {
-151-    toASCIIChar() : char
-152-    toUnicodeChar() : char
-153-}
-154-
-155-enum Direction {
-156-    UP
-157-    DOWN
-158-    LEFT
-159-    RIGHT
---
-163:Alive --> "*" Position : collectedExtraLives
-164:Alive --> "*" Position : collectedGems
-165-Cell --|> BoardElement
-166:Cell *-- Position : position
-167-Dead --|> Valid
-168:Dead --> Position : minePosition
-169-Entity --|> BoardElement
-170-Entity --> EntityCell : owner  'opposite: entity
-171-EntityCell --|> Cell
-172-EntityCell *-- Entity : entity  'opposite: owner
-173-ExtraLife --|> Entity
-174-GameBoard --> Player : player
-175-GameBoardController --> GameBoard : gameBoard
-176-GameBoardView --> GameBoard : gameBoard
-177-GameController --> GameState : gameState
-178-GameState *-- GameBoard : gameBoard
-179-GameState *-- MoveStack : moveStack
-180-Gem --|> Entity
---
-183:MoveResult --> Position : newPosition
-184-MoveStack *-- "*" MoveResult : moves
-185-Player --|> Entity
-186-StopCell --|> EntityCell
-187-Valid --|> MoveResult
-188:Valid --> Position : origPosition
-189-Wall --|> Cell
-190-@enduml
+[0m← [0mEdit src-gen/edu/pa21/StopCell.java
+Index: /tmp/mbtest/repair_a/src-gen/edu/pa21/StopCell.java
+===================================================================
+--- /tmp/mbtest/repair_a/src-gen/edu/pa21/StopCell.java
++++ /tmp/mbtest/repair_a/src-gen/edu/pa21/StopCell.java
+@@ -49,10 +49,10 @@
+    if (newPlayer != null && !(newPlayer instanceof Player))
+       {
+         throw new IllegalArgumentException("StopCell can only contain a Player.");
+       }
+-      setEntity(newPlayer);
+-      return newPlayer;
++      Entity previous = super.setentity(newPlayer);
++      return (Player) previous;
+ }
+ 
+ /**
+  * <!-- begin-user-doc -->
+
 [0m
-[0m$ [0msed -n '240,300p' src-gen/edu/pa21/Position.java; echo ====; cat opencode.json
-* Output: Position within bounds, or null when outside the board.
-   * Pre-condition: offset is non-null, numRows >= 0, numCols >= 0, and coordinate additions are representable as int values.
-   * Post-condition: The original Position and offset are unchanged; the result is non-null exactly when the displaced coordinate is inside the specified dimensions.
-   * <!-- end-model-doc -->
-   * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
-   * @generated NOT
-   */
-  public Position offsetByOrNull2(final PositionOffset offset, final int numRows, final int numCols)
-  {
-    return offsetByOrNull1(offset.getDRow(), offset.getDCol(), numRows, numCols);
-  }
+[0m$ [0mmkdir -p .build/classes .build/test && find src-gen -name "*.java" | sort > .build/sources.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/classes:/workspace/lib/*" -d .build/test @.build/test.args && java -jar /workspace/lib/junit-platform-console-standalone-1.13.3.jar execute --scan-classpath .build/test --class-path ".build/test:.build/classes:$(echo /workspace/lib/*.jar | tr ' ' ':')" --disable-ansi-colors
+Thanks for using JUnit! Support its development at https://junit.org/sponsoring
 
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public Object eGet(int featureID, boolean resolve, boolean coreType)
-  {
-    switch (featureID)
-    {
-      case Pa21Package.POSITION__COL:
-        return getCol();
-      case Pa21Package.POSITION__ROW:
-        return getRow();
-    }
-    return super.eGet(featureID, resolve, coreType);
-  }
+╷
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  ├─ Scenario21GamecontrollerProcessUndoTest ✔
+│  │  ├─ test21_gamecontroller_process_undo_01() ✔
+│  │  ├─ test21_gamecontroller_process_undo_02() ✔
+│  │  └─ test21_gamecontroller_process_undo_03() ✔
+│  ├─ Scenario05EntitycellSetentityTest ✔
+│  │  ├─ test05_entitycell_setentity_01() ✔
+│  │  ├─ test05_entitycell_setentity_02() ✔
+│  │  └─ test05_entitycell_setentity_03() ✔
+│  ├─ Scenario14GamestateMoveAndDeathCountersTest ✔
+│  │  ├─ test14_gamestate_move_and_death_counters_01() ✔
+│  │  └─ test14_gamestate_move_and_death_counters_02() ✔
+│  ├─ Scenario11GamestateLoseCheckTest ✔
+│  │  ├─ test11_gamestate_lose_check_01() ✔
+│  │  ├─ test11_gamestate_lose_check_02() ✔
+│  │  └─ test11_gamestate_lose_check_03() ✔
+│  ├─ Scenario08GameboardCellLookupTest ✔
+│  │  ├─ test08_gameboard_cell_lookup_01() ✔
+│  │  ├─ test08_gameboard_cell_lookup_02() ✔
+│  │  └─ test08_gameboard_cell_lookup_03() ✔
+│  ├─ Scenario19BoardControllerUndoMoveTest ✔
+│  │  ├─ test19_board_controller_undo_move_01() ✔
+│  │  └─ test19_board_controller_undo_move_02() ✔
+│  ├─ Scenario02PositionOffsetBoundedByDeltaTest ✔
+│  │  ├─ test02_position_offset_bounded_by_delta_01() ✔
+│  │  ├─ test02_position_offset_bounded_by_delta_02() ✔
+│  │  └─ test02_position_offset_bounded_by_delta_03() ✔
+│  ├─ Scenario12GamestateScoreTest ✔
+│  │  ├─ test12_gamestate_score_01() ✔
+│  │  └─ test12_gamestate_score_02() ✔
+│  ├─ Scenario04EntityOwnerSetterTest ✔
+│  │  ├─ test04_entity_owner_setter_01() ✔
+│  │  ├─ test04_entity_owner_setter_02() ✔
+│  │  └─ test04_entity_owner_setter_03() ✔
+│  ├─ Scenario20GamecontrollerProcessMoveTest ✔
+│  │  ├─ test20_gamecontroller_process_move_01() ✔
+│  │  ├─ test20_gamecontroller_process_move_02() ✔
+│  │  ├─ test20_gamecontroller_process_move_03() ✔
+│  │  └─ test20_gamecontroller_process_move_04() ✔
+│  ├─ Scenario07GameboardRowAndColumnTest ✔
+│  │  └─ test07_gameboard_row_and_column_01() ✔
+│  ├─ Scenario18BoardControllerMakeMoveTest ✔
+│  │  ├─ test18_board_controller_make_move_01() ✔
+│  │  ├─ test18_board_controller_make_move_02() ✔
+│  │  ├─ test18_board_controller_make_move_03() ✔
+│  │  └─ test18_board_controller_make_move_04() ✔
+│  ├─ Scenario13GamestateLivesAndUnlimitedTest ✔
+│  │  ├─ test13_gamestate_lives_and_unlimited_01() ✔
+│  │  └─ test13_gamestate_lives_and_unlimited_02() ✔
+│  ├─ Scenario01PositionOffsetUnboundedTest ✔
+│  │  ├─ test01_position_offset_unbounded_01() ✔
+│  │  └─ test01_position_offset_unbounded_02() ✔
+│  ├─ Scenario15GamestateGemsAndBoardViewTest ✔
+│  │  └─ test15_gamestate_gems_and_board_view_01() ✔
+│  ├─ Scenario16MovestackLifecycleTest ✔
+│  │  ├─ test16_movestack_lifecycle_01() ✔
+│  │  └─ test16_movestack_lifecycle_02() ✔
+│  ├─ Scenario06StopcellSetentityTest ✔
+│  │  ├─ test06_stopcell_setentity_01() ✔
+│  │  ├─ test06_stopcell_setentity_02() ✔
+│  │  └─ test06_stopcell_setentity_03() ✔
+│  ├─ Scenario10GamestateWinCheckTest ✔
+│  │  ├─ test10_gamestate_win_check_01() ✔
+│  │  └─ test10_gamestate_win_check_02() ✔
+│  ├─ Scenario03PositionOffsetBoundedByObjectTest ✔
+│  │  ├─ test03_position_offset_bounded_by_object_01() ✔
+│  │  └─ test03_position_offset_bounded_by_object_02() ✔
+│  └─ Scenario09GameboardEntitycellAndGemsTest ✔
+│     ├─ test09_gameboard_entitycell_and_gems_01() ✔
+│     ├─ test09_gameboard_entitycell_and_gems_02() ✔
+│     └─ test09_gameboard_entitycell_and_gems_03() ✔
+└─ JUnit Vintage ✔
 
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public void eSet(int featureID, Object newValue)
-  {
-    switch (featureID)
-    {
-      case Pa21Package.POSITION__COL:
-        setCol((Integer)newValue);
-        return;
-      case Pa21Package.POSITION__ROW:
-        setRow((Integer)newValue);
-        return;
-    }
-    super.eSet(featureID, newValue);
-  }
-
-  /**
-   * <!-- begin-user-doc -->
-   * <!-- end-user-doc -->
-   * @generated
-   */
-  @Override
-  public void eUnset(int featureID)
-  {
-    switch (featureID)
-    {
-      case Pa21Package.POSITION__COL:
-====
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "external_directory": {
-      "/workspace/lib/*": "allow"
-    }
-  },
-  "provider": {
-    "experiment": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Experiment model",
-      "options": {
-        "baseURL": "https://ai-gateway.vercel.sh/v1",
-        "apiKey": "{env:IECOREGEN_API_KEY}"
-      },
-      "models": {
-        "deepseek/deepseek-v4.1-flash-1214": {
-          "name": "deepseek/deepseek-v4.1-flash-1214"
-        }
-      }
-    }
-  }
-}
+Test run finished after 241 ms
+[        23 containers found      ]
+[         0 containers skipped    ]
+[        23 containers started    ]
+[         0 containers aborted    ]
+[        23 containers successful ]
+[         0 containers failed     ]
+[        50 tests found           ]
+[         0 tests skipped         ]
+[        50 tests started         ]
+[         0 tests aborted         ]
+[        50 tests successful      ]
+[         0 tests failed          ]
 [0m
 [0m← [0mWrite repair_diagnosis.md
 Wrote file successfully.
 [0m
-[0m$ [0mmkdir -p .build/classes .build/test && find src-gen -name "*.java" | sort > .build/sources.args && javac -encoding UTF-8 -cp "/workspace/lib/*" -d .build/classes @.build/sources.args && find test -name "*.java" | sort > .build/test.args && javac -encoding UTF-8 -cp ".build/classes:/workspace/lib/*" -d .build/test @.build/test.args && echo COMPILED_OK
-COMPILED_OK
-[0m
-Classification: `PositionTest#offsetByOrNull2_returnsPositionWhenInsideAndNullWhenOutside` is a `WRONG_TEST` (displaced `(1,0)` is inside the `2x3` bounds per model spec). No `src-gen/` changes; recorded in `repair_diagnosis.md`, and both `src-gen/` and `test/` compile cleanly.
+Fixed `StopCell.setPlayer` to return the previous entity and use `EntityCell.setentity` for ownership maintenance. All 50 JUnit tests pass. Diagnosis written to `repair_diagnosis.md`.

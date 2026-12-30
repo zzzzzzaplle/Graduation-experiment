@@ -1,0 +1,85 @@
+{
+  "scenario": "09_archer_move_rule",
+  "title": "ArcherMoveRule enforces orthogonal clear paths for non-captures and exactly one screen for captures",
+  "actor": "TestClient",
+  "participants": ["ArcherMoveRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move is orthogonal, destination is empty, and all squares strictly between source and destination are empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for an orthogonal non-capturing move with a clear path"]
+            }
+          ]
+        },
+        {
+          "condition": "move is orthogonal, destination is empty, and at least one square strictly between source and destination holds a piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a non-capturing move with a blocked path"]
+            }
+          ]
+        },
+        {
+          "condition": "move is orthogonal, destination holds a piece, and exactly one piece lies strictly between source and destination",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for a capturing move with exactly one screen piece"]
+            }
+          ]
+        },
+        {
+          "condition": "move is orthogonal, destination holds a piece, and no piece lies strictly between source and destination",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a capturing move with zero screen pieces"]
+            }
+          ]
+        },
+        {
+          "condition": "move is orthogonal, destination holds a piece, and two or more pieces lie strictly between source and destination",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a capturing move with more than one screen piece"]
+            }
+          ]
+        },
+        {
+          "condition": "source and destination are not on the same row or column",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ArcherMoveRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a diagonal non-orthogonal move"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

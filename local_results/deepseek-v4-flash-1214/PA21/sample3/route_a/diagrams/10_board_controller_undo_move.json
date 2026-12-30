@@ -1,0 +1,61 @@
+{
+  "scenario": "10_board_controller_undo_move",
+  "title": "Undoing an Alive board move restores player position and collected items",
+  "actor": "TestClient",
+  "participants": ["GameBoardController", "GameBoard", "Direction", "Alive", "MoveResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Alive move collected a Gem and an ExtraLife",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 4 board with Player at row 0 col 0, Gem at row 0 col 1, ExtraLife at row 0 col 2 and empty EntityCell at row 0 col 3)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)",
+              "return": "Alive MoveResult with origPosition row 0 col 0, newPosition row 0 col 3, collectedGems containing row 0 col 1 and collectedExtraLives containing row 0 col 2",
+              "checks": ["player is at row 0 col 3", "row 0 col 1 has no entity", "row 0 col 2 has no entity"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(previousAliveMove)",
+              "checks": ["player is restored to row 0 col 0", "a Gem is restored at row 0 col 1", "an ExtraLife is restored at row 0 col 2", "row 0 col 3 has no entity"]
+            }
+          ]
+        },
+        {
+          "condition": "Alive move collected no items",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "setGameBoard(1 by 2 board with Player at row 0 col 0 and empty EntityCell at row 0 col 1)",
+              "checks": ["controller getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "makeMove(Direction.RIGHT)",
+              "return": "Alive MoveResult with origPosition row 0 col 0 and newPosition row 0 col 1 and empty collected lists",
+              "checks": ["player is at row 0 col 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoardController",
+              "call": "undoMove(previousAliveMove)",
+              "checks": ["player is restored to row 0 col 0", "row 0 col 1 has no entity"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

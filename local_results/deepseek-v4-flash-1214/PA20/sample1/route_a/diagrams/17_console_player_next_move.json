@@ -1,0 +1,43 @@
+{
+  "scenario": "17_console_player_next_move",
+  "title": "ConsolePlayer.nextMove parses source->destination input and retries until a legal available move is entered",
+  "actor": "TestClient",
+  "participants": ["ConsolePlayer", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the first input line is a syntactically valid in-bounds move present in availableMoves",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ConsolePlayer",
+              "call": "nextMove(game, availableMoves)",
+              "return": "the move parsed from the first input line",
+              "checks": [
+                "returned move has the zero-based source and destination coordinates parsed from the input",
+                "returned move is contained in availableMoves"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "malformed, out-of-bounds, or illegal inputs precede a valid available move on standard input",
+          "flow": [
+            {
+              "type": "step",
+              "target": "ConsolePlayer",
+              "call": "nextMove(game, availableMoves)",
+              "return": "the move parsed from the eventual valid input line",
+              "checks": [
+                "returned move is contained in availableMoves",
+                "an error message was printed for each rejected input before prompting again"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

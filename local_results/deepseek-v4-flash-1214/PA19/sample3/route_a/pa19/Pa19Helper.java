@@ -55,10 +55,7 @@ public class Pa19Helper extends MinimalEObjectImpl.Container implements EObject
      Game game = Pa19Factory.eINSTANCE.createGame();
     
      
-            Map map = Pa19Factory.eINSTANCE.createMap();
-            map.setRows(rows);
-            map.setCols(cols);
-            map.setCell(cells);
+            Map map = createMap(rows, cols, cells);
             game.setMap(map);
     
     

@@ -1,0 +1,46 @@
+{
+  "scenario": "12_move_piece",
+  "title": "movePiece relocates the piece and increments numMoves",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "JesonMor",
+      "call": "movePiece(move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source contains a piece and destination is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "source square is empty after the move",
+                "destination square contains the moved piece",
+                "numMoves increased by exactly one",
+                "all other board squares are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source contains a piece and destination holds an opponent piece",
+          "flow": [
+            {
+              "type": "expect",
+              "checks": [
+                "source square is empty after the move",
+                "destination square contains the moved piece",
+                "the captured opponent piece is no longer on the board",
+                "numMoves increased by exactly one"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

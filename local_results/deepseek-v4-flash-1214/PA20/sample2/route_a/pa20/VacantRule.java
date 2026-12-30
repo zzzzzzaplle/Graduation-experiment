@@ -44,32 +44,53 @@ public class VacantRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Ensure that the destination does not contain a piece belonging to the moving piece's player.
-   * Algorithm:
-   *   1. Let sourcePiece = game.getPiece(move.source) and destinationPiece = game.getPiece(move.destination).
-   *   2. If destinationPiece is null, return true.
-   *   3. Return true if destinationPiece.player is not equal to sourcePiece.player; otherwise return false.
-   * Related Features: None
-   * Related Classes: Game, Move, Place, Piece, Player
-   * Input: game: Game — current game; move: Move — candidate move.
-   * Output: boolean — true if the destination is empty or contains an opponent piece; false if it contains a friendly piece.
-   * Pre-condition: game and move are non-null; source and destination are within the board; source contains a piece.
-   * Post-condition: Returns true exactly when the destination is vacant or occupied by a piece belonging to the opponent; enemy occupancy is permitted so that captures remain possible when other rules allow them.
+   * 1. Summary: Validates that the destination square does not contain a piece friendly to the moving piece's player, thereby permitting an empty destination or an opponent piece as a capture target. Invalid input, out-of-board coordinates, or an absent source piece return false.
+   * 2. Algorithm:
+   *    - If game or move is null, or move.source or move.destination is null, return false.
+   *    - Let size = game.configuration.size. If either source or destination has x or y outside [0, size - 1], return false.
+   *    - Let sourcePiece = game.getPiece(move.source). If sourcePiece is null, return false.
+   *    - Let movingPlayer = sourcePiece.player.
+   *    - Let destPiece = game.getPiece(move.destination).
+   *    - Return true when destPiece is null or destPiece.player differs from movingPlayer.
+   *    - Return false when destPiece belongs to movingPlayer.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place, Piece, Player, Configuration
+   * 5. Input: game: Game providing configuration size and board occupancy; move: Move whose source and destination are Place objects with zero-based coordinates. Coordinates are normally in [0, size - 1]; invalid coordinates return false.
+   * 6. Output: boolean; true when the source contains a piece and the destination is an empty square or contains an opponent piece; false when the destination contains a friendly piece or when the input, coordinates, or source piece is invalid.
+   * 7. Pre-condition: A normal validation call supplies non-null game and move objects with on-board coordinates and an occupied source square; this operation defensively returns false for null input, out-of-board coordinates, or an absent source piece.
+   * 8. Post-condition: No game state is modified. Capture legality during the protection phase is not decided here; FirstNMovesProtectionRule handles that restriction.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public boolean validate(final Game game, final Move move)
   {
-    final Piece sourcePiece = game.getPiece(move.getSource());
-    final Piece destinationPiece = game.getPiece(move.getDestination());
-
-    if (destinationPiece == null)
+    if (game == null || move == null || move.getSource() == null || move.getDestination() == null
+        || game.getConfiguration() == null)
     {
-      return true;
+      return false;
     }
 
-    return !destinationPiece.getPlayer().equal(sourcePiece.getPlayer());
+    final int size = game.getConfiguration().getSize();
+    final Place source = move.getSource();
+    final Place destination = move.getDestination();
+
+    if (source.getX() < 0 || source.getX() >= size || source.getY() < 0 || source.getY() >= size
+        || destination.getX() < 0 || destination.getX() >= size || destination.getY() < 0 || destination.getY() >= size)
+    {
+      return false;
+    }
+
+    final Piece sourcePiece = game.getPiece(source);
+    if (sourcePiece == null)
+    {
+      return false;
+    }
+
+    final Player movingPlayer = sourcePiece.getPlayer();
+    final Piece destPiece = game.getPiece(destination);
+
+    return destPiece == null || destPiece.getPlayer() != movingPlayer;
   }
 
   /**

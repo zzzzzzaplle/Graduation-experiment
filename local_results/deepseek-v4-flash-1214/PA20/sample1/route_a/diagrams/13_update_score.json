@@ -1,0 +1,43 @@
+{
+  "scenario": "13_update_score",
+  "title": "JesonMor.updateScore adds the Manhattan distance of the move to the mover's score",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Piece", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the move is a knight move with coordinate delta two along one axis and one along the other (Manhattan distance 3)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "updateScore(player, piece, move)",
+              "return": "void",
+              "checks": [
+                "player.getScore() increased by 3",
+                "the other player's score is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the move is an orthogonal move of distance 4 along one axis (Manhattan distance 4)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "updateScore(player, piece, move)",
+              "return": "void",
+              "checks": [
+                "player.getScore() increased by 4",
+                "the other player's score is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

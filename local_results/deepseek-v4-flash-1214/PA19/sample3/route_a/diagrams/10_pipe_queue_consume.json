@@ -1,0 +1,73 @@
+{
+  "scenario": "10_pipe_queue_consume",
+  "title": "consume removes the front pipe and refills the queue up to its maximum length",
+  "actor": "TestClient",
+  "participants": ["PipeQueue", "Game", "Pa19Factory", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "queue is non-empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"W>WW\\nW..W\\nW.>W\\nWWWW\", pipes)",
+              "return": "Game whose pipe queue contains [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().getPipeQueue().size() is 5",
+                "game.getPipeQueue().peek().getShape() is HORIZONTAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "getPipeQueue()",
+              "return": "PipeQueue containing [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "consume()",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() remains 5",
+                "peek() is the original second VERTICAL pipe",
+                "the original front HORIZONTAL pipe object is no longer contained in pipeQueue",
+                "the last queue element is a newly generated unfilled pipe"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "queue is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Factory",
+              "call": "createPipeQueue()",
+              "return": "empty PipeQueue",
+              "checks": [
+                "pipeQueue.getPipeQueue().isEmpty() is true",
+                "pipeQueue.getMaxGenLength() is 5"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "PipeQueue",
+              "call": "consume()",
+              "checks": [
+                "pipeQueue.getPipeQueue().size() is 5 after refilling to maxGenLength",
+                "every pipe in pipeQueue has filled state false",
+                "every pipe in pipeQueue has a non-null valid PipeShape"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

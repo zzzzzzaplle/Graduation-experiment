@@ -118,13 +118,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract method; returns the single-character label identifying the piece type ('K' for Knight, 'A' for Archer).
-   * Related Features: None.
+   * Summary: Abstract contract for returning the single-character display label of a piece.
+   * Related Features: None
    * Related Classes: None
    * Input: None.
-   * Output: char - the piece label character.
-   * Pre-condition: None.
-   * Post-condition: Returns the piece's identifying label.
+   * Output: char representing the piece label; for the defined concrete pieces, 'K' or 'A'.
+   * Pre-condition: The concrete Piece instance has been constructed.
+   * Post-condition: No state is modified. A stable single-character label identifying the concrete piece type is returned.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -143,13 +143,13 @@ public abstract class Piece extends MinimalEObjectImpl.Container implements EObj
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Abstract method; returns all legal moves for this piece from the given source square, validated against global and piece-specific rules.
-   * Related Features: player.
-   * Related Classes: Game, Place, Move
-   * Input: game - current Game; source - Place of this piece.
-   * Output: List<Move> - legal moves for this piece.
-   * Pre-condition: source within bounds and contains this piece.
-   * Post-condition: Subclass implementation returns only legal moves.
+   * Summary: Abstract contract for returning all legal moves of a concrete piece from a given source square, considering all global game rules and only that concrete piece's own piece-specific rules.
+   * Related Features: None
+   * Related Classes: Game, Place, Move, Rule, NilMoveRule, OccupiedRule, VacantRule, OutOfBoundaryRule, FirstNMovesProtectionRule, KnightMoveRule, KnightBlockRule, ArcherMoveRule
+   * Input: game: current Game containing the board and turn state; source: Place containing the zero-based coordinates of this piece.
+   * Output: List<Move> of legal moves for this piece from source; may be empty and must not be null.
+   * Pre-condition: game is initialized; source is non-null, within the board, and contains this piece.
+   * Post-condition: No game state is modified. Every returned Move has source as its source and satisfies all global rules and the concrete piece's own piece-specific rules; illegal moves are excluded.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

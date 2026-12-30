@@ -289,14 +289,14 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the distinct IDs of all Player entities present in the map.
-   * Algorithm: Iterate over the entity values stored in map, collect Player.id for every entity that is a Player, and remove duplicates. No particular ordering is required.
-   * Related Features: map
-   * Related Classes: Player, Entity
-   * Input: None.
-   * Output: List<Integer> (shown as List<EIntegerObject> in the diagram) of distinct player IDs, each in [0, 25], in unspecified order; empty if no player exists.
-   * Pre-condition: The GameMap and its entity map are initialized.
-   * Post-condition: A new list is returned; the map is not modified.
+   * 1. Summary: Collects the distinct IDs of all Players present in the map.
+   * 2. Algorithm: Iterate over the Entity values in the internal map; whenever a value is a Player, collect Player.id if it has not already been collected; return the resulting list.
+   * 3. Related Features: map
+   * 4. Related Classes: Player, Entity
+   * 5. Input: None
+   * 6. Output: List of integer player IDs (List<EIntegerObject> in the diagram), containing each present ID exactly once in the range 0..25. Order is not semantically significant; an empty list is returned if no player exists.
+   * 7. Pre-condition: The GameMap and its internal map are initialized.
+   * 8. Post-condition: The map is unchanged and a non-null list containing exactly the distinct IDs of all Player entities present in the map is returned; the list is empty when no Player is present.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -323,21 +323,28 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Stores an Entity at the specified grid position in the map.
-   * Algorithm: Put the given entity into the map under the given Position key. A null entity represents an absent grid position.
-   * Related Features: map
-   * Related Classes: Position, Entity
-   * Input: position: Position, non-null and within the map extents; entity: Entity or null.
-   * Output: None (void).
-   * Pre-condition: position is non-null and within [0, maxWidth) x [0, maxHeight); entity is either a valid Entity or null.
-   * Post-condition: The mapping for position is set to entity; all other map entries are unchanged. Null denotes an absent cell.
+   * 1. Summary: Stores or replaces the Entity associated with a board position in the GameMap, or clears that position when the supplied entity is null.
+   * 2. Algorithm: If entity is non-null, associate position with entity in the internal map. If entity is null, remove/clear any mapping for position. No other mapping is modified.
+   * 3. Related Features: map
+   * 4. Related Classes: Position, Entity
+   * 5. Input: position - a non-null Position within the map bounds, x in [0, maxWidth), y in [0, maxHeight); entity - an Entity instance or null.
+   * 6. Output: void
+   * 7. Pre-condition: The GameMap is initialized and position denotes a valid map coordinate.
+   * 8. Post-condition: If entity is non-null, the map associates position with entity; if entity is null, no mapping remains for position and lookup yields null. All other mappings, destinations, dimensions, and undoLimit remain unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void putEntity(final Position position, final Entity entity)
   {
-    getMap().put(position, entity);
+    if (entity != null)
+    {
+      getMap().put(position, entity);
+    }
+    else
+    {
+      getMap().remove(position);
+    }
   }
 
   /**

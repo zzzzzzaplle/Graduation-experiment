@@ -17,8 +17,8 @@ import org.eclipse.emf.ecore.impl.ENotificationImpl;
 import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
 
 import org.eclipse.emf.ecore.util.EObjectResolvingEList;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.TreeSet;
 import org.eclipse.emf.common.util.BasicEList;
 
 /**
@@ -291,14 +291,23 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the unique player IDs present in the map.
-   * Algorithm: Iterate over map entries; for each entity that is a Player, collect its id; remove duplicates and sort ascending; return the resulting list.
-   * Related Features: map
-   * Related Classes: Player, Entity, Position
-   * Input: None.
-   * Output: List of Integer player IDs (diagram type List<EIntegerObject>), each in [0,25], unique and ascending; empty list if no Player exists.
-   * Pre-condition: map is initialized and non-null.
-   * Post-condition: The map is unchanged; the returned list contains exactly one entry for each distinct Player.id present in the map.
+   * Summary:
+   * Returns the distinct player IDs present in the map.
+   * Algorithm:
+   * Iterate over all entities in map. Whenever an entity is a Player, insert its id into a set.
+   * Return the set contents as a list. Each ID appears exactly once; ordering is unspecified.
+   * Related Features:
+   * map
+   * Related Classes:
+   * Player, Entity
+   * Input:
+   * None.
+   * Output:
+   * List<Integer>: distinct player IDs, each in range 0..25. Empty only if the map has no players.
+   * Pre-condition:
+   * map is initialized and non-null.
+   * Post-condition:
+   * The map is unchanged; the returned list contains no duplicate player IDs.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -306,13 +315,12 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    */
   public EList<Integer> getPlayerIds()
   {
-    Set<Integer> playerIds = new TreeSet<Integer>();
-    for (Map.Entry<Position, Entity> entry : getMap().entrySet())
+    Set<Integer> playerIds = new HashSet<Integer>();
+    for (Entity entity : getMap().values())
     {
-      Entity entity = entry.getValue();
       if (entity instanceof Player)
       {
-        playerIds.add(((Player) entity).getId());
+        playerIds.add(((Player)entity).getId());
       }
     }
     return new BasicEList<Integer>(playerIds);
@@ -322,21 +330,37 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Places or replaces the entity at a given map position.
-   * Algorithm: Call map.put(position, entity).
-   * Related Features: map
-   * Related Classes: Position, Entity
-   * Input: position: Position, non-null, within the declared map dimensions when dimensions are positive; entity: Entity or null, where null denotes an absent grid position.
-   * Output: None (void).
-   * Pre-condition: position is non-null; if maxWidth/maxHeight define a positive grid, position.x is in [0,maxWidth-1] and position.y is in [0,maxHeight-1].
-   * Post-condition: map[position] is entity; all other map entries are unchanged. A null entity is stored as an absent position.
+   * Summary:
+   * Places an entity at a position in the map, or removes the mapping for that position when entity is null.
+   * Algorithm:
+   * If entity is null, remove any mapping for position from map; otherwise store position -> entity in map.
+   * Related Features:
+   * map
+   * Related Classes:
+   * Position, Entity
+   * Input:
+   * position: Position, non-null and within [0, maxWidth-1] x [0, maxHeight-1].
+   * entity: Entity or null. Null denotes an absent grid position.
+   * Output:
+   * None.
+   * Pre-condition:
+   * map is initialized; position is non-null and lies within the map bounds.
+   * Post-condition:
+   * If entity is non-null, map associates position with entity; otherwise map has no mapping for position. All other mappings are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public void putEntity(final Position position, final Entity entity)
   {
-    getMap().put(position, entity);
+    if (entity == null)
+    {
+      getMap().remove(position);
+    }
+    else
+    {
+      getMap().put(position, entity);
+    }
   }
 
   /**

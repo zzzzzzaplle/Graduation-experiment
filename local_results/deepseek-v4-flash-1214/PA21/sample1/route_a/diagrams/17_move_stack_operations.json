@@ -1,0 +1,106 @@
+{
+  "scenario": "17_move_stack_operations",
+  "title": "MoveStack push, peek, pop, and emptiness behavior",
+  "actor": "TestClient",
+  "participants": ["MoveStack", "Alive"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "operating on an empty MoveStack",
+          "flow": [
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "isEmpty()",
+              "return": "true",
+              "checks": [
+                "isEmpty returns true for a new MoveStack"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "push(aliveMove)",
+              "return": "void",
+              "checks": [
+                "moves list size becomes 1",
+                "top element is aliveMove",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "peek()",
+              "return": "aliveMove",
+              "checks": [
+                "peek returns aliveMove",
+                "moves list size remains 1",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "pop()",
+              "return": "aliveMove",
+              "checks": [
+                "popCount becomes 1",
+                "moves list becomes empty",
+                "isEmpty returns true"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "operating on a MoveStack that already has one move",
+          "flow": [
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "push(firstMove)",
+              "return": "void",
+              "checks": [
+                "moves list size becomes 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "push(secondMove)",
+              "return": "void",
+              "checks": [
+                "moves list size becomes 2",
+                "peek returns secondMove",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "peek()",
+              "return": "secondMove",
+              "checks": [
+                "moves list size remains 2",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "pop()",
+              "return": "secondMove",
+              "checks": [
+                "popCount becomes 1",
+                "moves list size becomes 1",
+                "peek returns firstMove"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

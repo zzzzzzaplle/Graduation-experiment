@@ -1,0 +1,82 @@
+{
+  "scenario": "14_process_action_move",
+  "title": "AbstractSokobanGame.processAction handles valid and blocked player moves",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "GameState", "Move", "Right", "ActionResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "initiating player exists and the target cell is Empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Success",
+              "checks": [
+                "returned ActionResult is a Success",
+                "returned ActionResult.action is the input move action",
+                "initiating player has moved one cell to the right",
+                "currentTransition records the player move",
+                "history has no new checkpoint"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell contains a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "returned ActionResult.action is the input move action",
+                "player position is unchanged",
+                "currentTransition and history are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target cell contains another Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRight)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "player position is unchanged",
+                "other player position is unchanged",
+                "currentTransition and history are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "move action initiator is an id with no Player on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "processAction(moveRightFromMissingPlayer)",
+              "return": "Failed",
+              "checks": [
+                "returned ActionResult is a Failed with a non-empty reason",
+                "returned ActionResult.action is the input move action",
+                "board entities are unchanged",
+                "currentTransition and history are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

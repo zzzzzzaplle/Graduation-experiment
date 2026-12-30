@@ -1,0 +1,112 @@
+{
+  "scenario": "05_game_has_won",
+  "title": "hasWon reports whether a connected path exists from source to sink regardless of fill state",
+  "actor": "Player",
+  "participants": ["Game", "Map", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "front horizontal pipe creates a connected source-to-sink path",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL] and source at [1][1] pointing RIGHT",
+              "checks": [
+                "game.getMap().getSourceCell().getPointingTo() is RIGHT",
+                "game.getMap().getSinkCell().getCoord().getRow() is 1 and col is 3"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the HORIZONTAL pipe",
+                "placed pipe has filled state false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasWon()",
+              "return": "true",
+              "checks": [
+                "hasWon() returns true",
+                "cell [1][2] still contains the HORIZONTAL pipe",
+                "placed pipe filled state remains false",
+                "map.getFilledTiles() is empty",
+                "numOfSteps is 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "front vertical pipe does not connect source to sink",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [VT, HZ, TL, TR, BL]",
+              "checks": [
+                "game.getPipeQueue().peek() has shape VERTICAL"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'B')",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains the VERTICAL pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasWon()",
+              "return": "false",
+              "checks": [
+                "hasWon() returns false",
+                "cell [1][2] still contains the VERTICAL pipe",
+                "placed pipe filled state remains false",
+                "numOfSteps is 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "intermediate fillable cell remains empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "gameFromString(4, 4, 0, \"WWWW\\nW>.>\\nWWWW\\nWWWW\", pipes)",
+              "return": "Game initialized with queue [HZ, VT, TL, TR, BL]",
+              "checks": [
+                "cell [1][2] is an empty FillableCell"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "hasWon()",
+              "return": "false",
+              "checks": [
+                "hasWon() returns false",
+                "cell [1][2] remains empty",
+                "numOfSteps is 0",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

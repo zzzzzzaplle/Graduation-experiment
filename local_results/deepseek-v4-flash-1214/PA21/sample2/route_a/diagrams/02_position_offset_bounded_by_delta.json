@@ -1,0 +1,58 @@
+{
+  "scenario": "02_position_offset_bounded_by_delta",
+  "title": "Position bounded offset by row and column deltas",
+  "actor": "TestClient",
+  "participants": ["Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "shifted coordinates stay inside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(-2, -2, 3, 4)",
+              "return": "in-bounds Position",
+              "checks": [
+                "returns a non-null Position with row 0 and col 1",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "shifted column is outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(0, 1, 3, 4)",
+              "return": "null",
+              "checks": [
+                "returns null when column exceeds numCols minus one",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "shifted row is negative",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(-5, 0, 3, 4)",
+              "return": "null",
+              "checks": [
+                "returns null when row is below zero",
+                "original Position remains row 2 and col 3"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

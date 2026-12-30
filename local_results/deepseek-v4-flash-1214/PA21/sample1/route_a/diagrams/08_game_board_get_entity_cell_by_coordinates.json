@@ -1,0 +1,43 @@
+{
+  "scenario": "08_game_board_get_entity_cell_by_coordinates",
+  "title": "GameBoard entity cell lookup by row and column",
+  "actor": "TestClient",
+  "participants": ["GameBoard", "EntityCell", "Cell"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "target coordinate holds an EntityCell",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(0, 1)",
+              "return": "EntityCell containing a Gem",
+              "checks": [
+                "returned EntityCell is the cell at row 0 column 1",
+                "returned cell entity is a Gem"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "target coordinate holds a Wall",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "getEntityCell2(0, 2)",
+              "return": "null",
+              "checks": [
+                "returned value is null",
+                "no exception is thrown"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

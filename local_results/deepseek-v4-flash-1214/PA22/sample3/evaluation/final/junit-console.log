@@ -74,33 +74,56 @@ Thanks for using JUnit! Support its development at https://junit.org/sponsoring
 │  └─ GameStateTest ✔
 │     ├─ testWin() ✔
 │     ├─ testMove() ✔
-│     ├─ testUndoWhenThereIsNoMove() ✔
+│     ├─ testUndoWhenThereIsNoMove() ✘ java.util.EmptyStackException
 │     ├─ testGetUndoUnlimited() ✔
 │     ├─ testPushBox() ✔
 │     ├─ testGetUndoLimit() ✔
 │     ├─ testAllPlayerIds() ✔
 │     ├─ testMapCopying() ✔
-│     ├─ testUndoWhenThereIsMoveButNoCheckpoint() ✔
-│     └─ testUndoWhenThereIsCheckpoint() ✘ expected: <edu.pa22.Position@400 (x: 2, y: 1)> but was: <null>
+│     ├─ testUndoWhenThereIsMoveButNoCheckpoint() ✘ java.util.EmptyStackException
+│     └─ testUndoWhenThereIsCheckpoint() ✘ Cannot invoke "java.util.Map.clear()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
 └─ JUnit Vintage ✔
 
-Failures (1):
-  JUnit Jupiter:GameStateTest:testUndoWhenThereIsCheckpoint()
-    MethodSource [className = 'GameStateTest', methodName = 'testUndoWhenThereIsCheckpoint', methodParameterTypes = '']
-    => org.opentest4j.AssertionFailedError: expected: <edu.pa22.Position@400 (x: 2, y: 1)> but was: <null>
-       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
-       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
-       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
-       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
-       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
-       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
-       GameStateTest.testUndoWhenThereIsCheckpoint(GameStateTest.java:164)
+Failures (3):
+  JUnit Jupiter:GameStateTest:testUndoWhenThereIsNoMove()
+    MethodSource [className = 'GameStateTest', methodName = 'testUndoWhenThereIsNoMove', methodParameterTypes = '']
+    => java.util.EmptyStackException
+       java.base/java.util.Stack.peek(Stack.java:103)
+       java.base/java.util.Stack.pop(Stack.java:85)
+       edu.pa22.GameState.undo(GameState.java:473)
+       GameStateTest.testUndoWhenThereIsNoMove(GameStateTest.java:200)
        java.base/java.lang.reflect.Method.invoke(Method.java:580)
        TestExtension.lambda$invokeInThread$1(TestExtension.java:33)
        java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-       [...]
+       java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+       java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+       java.base/java.lang.Thread.run(Thread.java:1583)
+  JUnit Jupiter:GameStateTest:testUndoWhenThereIsMoveButNoCheckpoint()
+    MethodSource [className = 'GameStateTest', methodName = 'testUndoWhenThereIsMoveButNoCheckpoint', methodParameterTypes = '']
+    => java.util.EmptyStackException
+       java.base/java.util.Stack.peek(Stack.java:103)
+       java.base/java.util.Stack.pop(Stack.java:85)
+       edu.pa22.GameState.undo(GameState.java:473)
+       GameStateTest.testUndoWhenThereIsMoveButNoCheckpoint(GameStateTest.java:184)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       TestExtension.lambda$invokeInThread$1(TestExtension.java:33)
+       java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+       java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+       java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+       java.base/java.lang.Thread.run(Thread.java:1583)
+  JUnit Jupiter:GameStateTest:testUndoWhenThereIsCheckpoint()
+    MethodSource [className = 'GameStateTest', methodName = 'testUndoWhenThereIsCheckpoint', methodParameterTypes = '']
+    => java.lang.NullPointerException: Cannot invoke "java.util.Map.clear()" because the return value of "edu.pa22.GameStateTransition.getMoves()" is null
+       edu.pa22.GameState.undo(GameState.java:488)
+       GameStateTest.testUndoWhenThereIsCheckpoint(GameStateTest.java:163)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       TestExtension.lambda$invokeInThread$1(TestExtension.java:33)
+       java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+       java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+       java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+       java.base/java.lang.Thread.run(Thread.java:1583)
 
-Test run finished after 2021 ms
+Test run finished after 1929 ms
 [        13 containers found      ]
 [         0 containers skipped    ]
 [        13 containers started    ]
@@ -111,6 +134,6 @@ Test run finished after 2021 ms
 [         0 tests skipped         ]
 [        68 tests started         ]
 [         0 tests aborted         ]
-[        67 tests successful      ]
-[         1 tests failed          ]
+[        65 tests successful      ]
+[         3 tests failed          ]
 

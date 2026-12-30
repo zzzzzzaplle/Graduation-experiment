@@ -1,0 +1,49 @@
+{
+  "scenario": "05_vacant_rule",
+  "title": "VacantRule forbids moving onto a friendly piece but allows empty or opponent squares",
+  "actor": "TestClient",
+  "participants": ["VacantRule", "JesonMor", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the destination square is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "VacantRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for an empty destination"]
+            }
+          ]
+        },
+        {
+          "condition": "the destination square contains a piece belonging to the opponent",
+          "flow": [
+            {
+              "type": "step",
+              "target": "VacantRule",
+              "call": "validate(game, move)",
+              "return": "true",
+              "checks": ["validate returns true for a destination occupied by an opponent piece"]
+            }
+          ]
+        },
+        {
+          "condition": "the destination square contains a piece belonging to the same player as the moving piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "VacantRule",
+              "call": "validate(game, move)",
+              "return": "false",
+              "checks": ["validate returns false for a destination occupied by a friendly piece"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

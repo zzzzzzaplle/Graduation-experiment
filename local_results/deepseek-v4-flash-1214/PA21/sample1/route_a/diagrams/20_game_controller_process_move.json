@@ -1,0 +1,64 @@
+{
+  "scenario": "20_game_controller_process_move",
+  "title": "Move processing updates counters, lives, and MoveStack by move outcome",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "Direction", "MoveResult"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move result is Alive and collects an ExtraLife in finite-lives mode",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive",
+              "checks": [
+                "numMoves is incremented by one",
+                "moveStack contains the returned Alive result at its top",
+                "finite numLives is increased by one for the collected ExtraLife",
+                "collected ExtraLife is removed from the board"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "move result is Dead by hitting a Mine",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(DOWN)",
+              "return": "Dead",
+              "checks": [
+                "numMoves is incremented by one",
+                "numDeaths is incremented by one",
+                "finite numLives is decremented by one",
+                "moveStack remains empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "move result is Invalid due to an immediate obstacle",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(LEFT)",
+              "return": "Invalid",
+              "checks": [
+                "numMoves is unchanged",
+                "numDeaths is unchanged",
+                "numLives is unchanged",
+                "moveStack remains empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

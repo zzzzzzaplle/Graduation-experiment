@@ -112,20 +112,14 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Sets this entity's owning EntityCell while keeping the bidirectional Entity-EntityCell association consistent.
-   * Algorithm:
-   *   oldOwner = this.owner
-   *   if oldOwner == newOwner then return oldOwner
-   *   this.owner = newOwner
-   *   if oldOwner != null and oldOwner.entity == this then oldOwner.setentity(null)
-   *   if newOwner != null and newOwner.entity != this then newOwner.setentity(this)
-   *   return oldOwner
-   * Related Features: owner
-   * Related Classes: EntityCell, StopCell, Player
-   * Input: newOwner: EntityCell or null; null detaches the entity from any cell. If newOwner is a StopCell, this entity must be a Player.
-   * Output: The previous EntityCell owner, or null if it had no owner.
-   * Pre-condition: The entity is not already inconsistent with its owner; if newOwner is a StopCell, this entity is a Player.
-   * Post-condition: this.owner equals newOwner; the old cell no longer references this entity, and newOwner references this entity when non-null. The StopCell restriction is preserved.
+   * Summary: Sets the EntityCell that owns this Entity and returns the previous owner.
+   * Algorithm: Save oldOwner = this.owner; assign this.owner = owner; return oldOwner. The caller is responsible for keeping the opposite EntityCell.entity association consistent.
+   * Related Features: owner.
+   * Related Classes: EntityCell.
+   * Input: owner: EntityCell or null, the new owning cell.
+   * Output: EntityCell or null, the previous owner.
+   * Pre-condition: owner is null or owner currently references this Entity when maintaining the bidirectional association.
+   * Post-condition: this.owner equals owner; all other Entity fields are unchanged; the previous owner is returned.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -133,18 +127,10 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
   public EntityCell setowner(final EntityCell owner)
   {
     EntityCell oldOwner = getOwner();
-    if (oldOwner == owner)
+    NotificationChain msgs = basicSetOwner(owner, null);
+    if (msgs != null)
     {
-      return oldOwner;
-    }
-    basicSetOwner(owner, null);
-    if (oldOwner != null && oldOwner.getEntity() == this)
-    {
-      oldOwner.setentity(null);
-    }
-    if (owner != null && owner.getEntity() != this)
-    {
-      owner.setentity(this);
+      msgs.dispatch();
     }
     return oldOwner;
   }

@@ -1,12 +1,14 @@
 # Repair Diagnosis
 
-- edu.pa22.AbstractSokobanGameTest#processActionUndoKeepsUnlimitedQuotaUnchanged: CODE_BUG — requirement §4 requires undo to leave unlimited quota (-1) unchanged and treat empty transitions as no-op; GameState.undo dereferenced null moves map and threw NPE.
-- edu.pa22.TerminalRenderingEngineTest#renderWritesFixedSizeBoardWithEntitySymbols: CODE_BUG — requirement §5 requires destinations to render as '@'; render failed to detect destination positions (contains on EMF list did not match equal positions).
-- edu.pa22.GameStateTest#undoLeavesUnlimitedQuotaUnchanged: CODE_BUG — requirement §4 requires undo with empty current transition and checkpoint history to revert checkpoint and keep -1 quota; null moves map caused NPE.
-- edu.pa22.GameStateTest#undoWithNoTransitionsChangesNothing: CODE_BUG — requirement §4 requires undo with no transitions to be a no-op; null moves map caused NPE.
-- edu.pa22.AbstractSokobanGameTest#processActionUndoSucceedsAndDecrementsQuotaWhenCheckpointExists: CODE_BUG — requirement §4 requires undo to revert latest checkpoint and decrement finite quota; null moves map caused NPE.
-- edu.pa22.GameStateTest#undoPopsOnlyMostRecentCheckpointAndKeepsEarlierOnes: CODE_BUG — requirement §4 requires undo to pop only latest checkpoint and keep earlier ones; null moves map caused NPE.
-- edu.pa22.GameStateTest#checkpointWithEmptyTransitionChangesNothing: CODE_BUG — requirement §4 requires checkpoint with empty transition to do nothing; null moves map caused NPE.
-- edu.pa22.GameStateTest#repeatedCheckpointDoesNotPushEmptyTransition: CODE_BUG — requirement §4 requires checkpoint with empty transition not to push; null moves map caused NPE.
-- edu.pa22.TerminalRenderingEngineTest#renderDisplaysDestinationsAsAtSign: CODE_BUG — requirement §5 requires destinations to render as '@'; destination detection failed so '.' was rendered.
-- edu.pa22.GameStateTest#undoReversesLatestCheckpointAndDecrementsFiniteQuota: CODE_BUG — requirement §4 requires undo to reverse latest checkpoint and decrement finite quota; null moves map caused NPE.
+All 59 JUnit tests now pass.
+
+## Changes
+
+1. **`src-gen/edu/pa22/TerminalRenderingEngine.java`**
+   - Destination rendering used `state.getDestinations().contains(p)`, which failed because EMF's `EObjectResolvingEList` uses identity comparison (`useEquals()` returns `false`), so newly created `Position` instances were not matched. Replaced with coordinate-based comparison (`x`/`y`) against each destination. This fixed the rendering tests and all terminal run exit/win tests that check rendered destination cells (`@`).
+
+2. **`src-gen/edu/pa22/GameState.java`**
+   - `checkpoint()` dereferenced `getCurrentTransition().getMoves().isEmpty()` without guarding against a newly created transition whose `moves` map is `null`, causing a `NullPointerException`. Added null checks for the transition and its moves map.
+   - `undo()` similarly dereferenced `getCurrentTransition().getMoves()` in both branches. Added null-safe checks and skipped reversal of the current transition when it has no moves. Undo with empty history/transition now leaves state unchanged as required.
+
+No test files were modified.

@@ -74,6 +74,10 @@ public class GameStateTransition extends MinimalEObjectImpl.Container implements
    */
   public Map<Position, Position> getMoves()
   {
+    if (moves == null)
+    {
+      moves = new java.util.HashMap<Position, Position>();
+    }
     return moves;
   }
 

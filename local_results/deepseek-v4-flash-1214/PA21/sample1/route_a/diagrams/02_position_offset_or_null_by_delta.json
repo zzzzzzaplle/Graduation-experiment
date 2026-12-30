@@ -1,0 +1,43 @@
+{
+  "scenario": "02_position_offset_or_null_by_delta",
+  "title": "Position offset by row and column deltas with board boundary checking",
+  "actor": "TestClient",
+  "participants": ["Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "displaced coordinates remain inside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(1, 1, 10, 10)",
+              "return": "Position(row=6,col=6)",
+              "checks": [
+                "returned Position is non-null with row 6 and col 6",
+                "original Position remains row 5 and col 5"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "a displaced coordinate falls outside the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Position",
+              "call": "offsetByOrNull1(5, 0, 10, 10)",
+              "return": "null",
+              "checks": [
+                "returned Position is null",
+                "original Position remains row 5 and col 5"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

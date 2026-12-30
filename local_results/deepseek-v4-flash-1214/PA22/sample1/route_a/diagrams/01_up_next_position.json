@@ -1,0 +1,43 @@
+{
+  "scenario": "01_up_next_position",
+  "title": "Up.nextPosition computes one cell upward for interior and top-row positions",
+  "actor": "TestClient",
+  "participants": ["Up", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "current position is not on the top row, e.g. (2,2)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(2,1)",
+              "checks": [
+                "returned position has x=2 and y=1",
+                "original position remains x=2 and y=2"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "current position is on the top row, e.g. (2,0)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(currentPosition)",
+              "return": "new Position(2,-1)",
+              "checks": [
+                "returned position has x=2 and y=-1",
+                "original position remains x=2 and y=0"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "scenario": "08_move_stack_operations",
+  "title": "MoveStack push, peek, pop and emptiness behavior",
+  "actor": "TestClient",
+  "participants": [
+    "MoveStack",
+    "Alive",
+    "MoveResult"
+  ],
+  "flow": [
+    {
+      "type": "step",
+      "target": "MoveStack",
+      "call": "isEmpty()",
+      "return": "true",
+      "checks": [
+        "getMoves() is empty",
+        "getPopCount() is 0"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "MoveStack",
+      "call": "push(aliveMove1)",
+      "checks": [
+        "isEmpty() is false",
+        "getMoves().size() is 1",
+        "getMoves().get(0) equals aliveMove1",
+        "getPopCount() is 0"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "MoveStack",
+      "call": "push(aliveMove2)",
+      "checks": [
+        "getMoves().size() is 2",
+        "getMoves().get(1) equals aliveMove2",
+        "getPopCount() is 0"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "MoveStack",
+      "call": "peek()",
+      "return": "aliveMove2, the most recently pushed MoveResult",
+      "checks": [
+        "getMoves().size() remains 2",
+        "getPopCount() remains 0"
+      ]
+    },
+    {
+      "type": "step",
+      "target": "MoveStack",
+      "call": "pop()",
+      "return": "aliveMove2, the removed top element",
+      "checks": [
+        "getMoves().size() is 1",
+        "getPopCount() is 1",
+        "getMoves().get(0) equals aliveMove1"
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "the move stack is not empty",
+      "flow": [
+        {
+          "type": "step",
+          "target": "MoveStack",
+          "call": "pop()"
+        },
+        {
+          "type": "expect",
+          "return": "the most recently pushed remaining MoveResult",
+          "checks": [
+            "getMoves().size() decreases by one",
+            "getPopCount() increases by one"
+          ]
+        }
+      ]
+    }
+  ]
+}

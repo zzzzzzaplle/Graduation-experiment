@@ -1,3 +1,20 @@
 # Repair Diagnosis
 
-- edu.pa21.PositionTest#offsetByOrNull2_returnsPositionWhenInsideAndNullWhenOutside: WRONG_TEST — Position (row=2, col=2) offset by (dRow=-1, dCol=-2) yields (row=1, col=0), which lies within the supplied 2x3 board bounds (0 <= 1 < 2 and 0 <= 0 < 3), so the non-null Position returned by src-gen/edu/pa21/Position.java:248 is correct under the model's boundary-check behavior; the test's assertion of null contradicts the requirements/model.
+## Failure
+
+`Scenario06StopcellSetentityTest` failed on both `setentity` cases:
+
+- `setentity(null)` returned `null` instead of the previously held `Player`.
+- `setentity(player)` returned `player` instead of the previous entity `null`.
+
+## Root Cause
+
+In `src-gen/edu/pa21/StopCell.java`, `setPlayer(Player)` called `setEntity(newPlayer)` and returned `newPlayer` rather than the previously stored entity. `StopCell.setentity(Entity)` delegates to `setPlayer`, so both overloads returned the wrong value. It also bypassed `EntityCell.setentity`, which maintains bidirectional ownership.
+
+## Fix
+
+`StopCell.setPlayer(Player)` now delegates to `super.setentity(newPlayer)` (the `EntityCell` implementation that detaches the old entity and attaches ownership to the new one) and returns the previous entity cast to `Player`. Non-`Player` entities still throw `IllegalArgumentException`.
+
+## Verification
+
+Recompiled `src-gen/` and `test/` into `.build/` and re-ran JUnit: all 50 tests pass.

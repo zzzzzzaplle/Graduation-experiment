@@ -1,0 +1,61 @@
+{
+  "scenario": "16_game_state_counters",
+  "title": "Move and death counter increments",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "counters start at zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "incrementNumMoves()",
+              "return": "1",
+              "checks": [
+                "numMoves is 1 after incrementing from 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "incrementNumDeaths()",
+              "return": "1",
+              "checks": [
+                "numDeaths is 1 after incrementing from 0",
+                "numMoves remains 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "counters already have non-zero values",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "incrementNumMoves()",
+              "return": "4",
+              "checks": [
+                "numMoves is 4 after incrementing from 3"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "incrementNumDeaths()",
+              "return": "3",
+              "checks": [
+                "numDeaths is 3 after incrementing from 2",
+                "numMoves remains 4"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

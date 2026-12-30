@@ -1,0 +1,127 @@
+{
+  "scenario": "12_game_controller_extra_life",
+  "title": "Collecting an ExtraLife on an Alive move adjusts finite lives but not unlimited lives",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "GameBoard", "MoveStack", "Direction", "Alive"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "game is in finite-lives mode with numLives set to 2",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setNumRows(1)",
+              "checks": ["getNumRows() is 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setNumCols(2)",
+              "checks": ["getNumCols() is 2"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setBoard(1 by 2 board with Player at row 0 col 0 and ExtraLife at row 0 col 1)",
+              "checks": ["a Player exists at row 0 col 0", "an ExtraLife exists at row 0 col 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setGameBoard(configured GameBoard)",
+              "checks": ["getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setMoveStack(empty MoveStack)",
+              "checks": ["getMoveStack().isEmpty() is true"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setNumLives(2)",
+              "checks": ["getNumLives() is 2", "hasUnlimitedLives() is false"]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "setGameState(configured GameState)",
+              "checks": ["getGameState() is the configured state"]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Alive MoveResult with newPosition row 0 col 1 and collectedExtraLives containing row 0 col 1",
+              "checks": ["getNumMoves() is 1", "getNumDeaths() is 0", "getNumLives() is 3", "getnumLives() is 3", "hasUnlimitedLives() is false", "the ExtraLife is removed from row 0 col 1", "getMoveStack().getMoves().size() is 1"]
+            }
+          ]
+        },
+        {
+          "condition": "game is in unlimited-lives mode with numLives set to -1",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setNumRows(1)",
+              "checks": ["getNumRows() is 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setNumCols(2)",
+              "checks": ["getNumCols() is 2"]
+            },
+            {
+              "type": "step",
+              "target": "GameBoard",
+              "call": "setBoard(1 by 2 board with Player at row 0 col 0 and ExtraLife at row 0 col 1)",
+              "checks": ["a Player exists at row 0 col 0", "an ExtraLife exists at row 0 col 1"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setGameBoard(configured GameBoard)",
+              "checks": ["getGameBoard() is the configured board"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setMoveStack(empty MoveStack)",
+              "checks": ["getMoveStack().isEmpty() is true"]
+            },
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "setNumLives(-1)",
+              "checks": ["getNumLives() is -1", "hasUnlimitedLives() is true"]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "setGameState(configured GameState)",
+              "checks": ["getGameState() is the configured state"]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(Direction.RIGHT)"
+            },
+            {
+              "type": "expect",
+              "return": "an Alive MoveResult with newPosition row 0 col 1 and collectedExtraLives containing row 0 col 1",
+              "checks": ["getNumMoves() is 1", "getNumDeaths() is 0", "getNumLives() is -1", "hasUnlimitedLives() is true", "getnumLives() is Integer.MAX_VALUE", "the ExtraLife is removed from row 0 col 1", "getMoveStack().getMoves().size() is 1"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

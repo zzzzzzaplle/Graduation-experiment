@@ -112,13 +112,13 @@ public abstract class Entity extends MinimalEObjectImpl.Container implements Boa
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Assigns this Entity to a new owning EntityCell (or detaches it when owner is null) while keeping the bidirectional Entity.owner/EntityCell.entity association consistent.
-   * Related Features: owner.
-   * Related Classes: EntityCell, StopCell, Player.
-   * Input: owner: EntityCell or null, representing the new owning cell; null means no owner.
-   * Output: The previous EntityCell owner, or null if the entity was unowned.
-   * Pre-condition: If owner is a StopCell, this entity must be a Player; otherwise the operation is invalid. The association state must be consistent.
-   * Post-condition: this.owner == owner; if owner != null then owner.entity == this; the previous owner no longer references this entity; any entity displaced from owner has its owner cleared; no other state changes.
+   * Summary: Assigns the owning EntityCell of this Entity and returns the previous owner.
+   * Related Features: owner
+   * Related Classes: EntityCell
+   * Input: owner: EntityCell or null. null means the Entity has no owner.
+   * Output: The previous owner as EntityCell or null.
+   * Pre-condition: The Entity exists; the caller accepts that the opposite EntityCell.entity relation is not automatically modified by this low-level setter.
+   * Post-condition: this.owner equals the supplied owner; the returned value is the old owner; no EntityCell content is changed by this operation.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

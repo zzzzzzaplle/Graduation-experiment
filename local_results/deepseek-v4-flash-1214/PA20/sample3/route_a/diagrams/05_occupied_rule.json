@@ -1,0 +1,38 @@
+{
+  "scenario": "05_occupied_rule",
+  "title": "OccupiedRule requires the source square to contain a piece",
+  "actor": "TestClient",
+  "participants": ["OccupiedRule", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "OccupiedRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source square contains a piece",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "source square is empty",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

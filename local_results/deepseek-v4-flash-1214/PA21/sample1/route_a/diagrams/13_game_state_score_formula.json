@@ -1,0 +1,43 @@
+{
+  "scenario": "13_game_state_score_formula",
+  "title": "Score calculation using the required penalty formula",
+  "actor": "TestClient",
+  "participants": ["GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "collected Gems yield a positive score",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getScore()",
+              "return": "27",
+              "checks": [
+                "score equals 16 + (2 * 10) - (3 * 1) - (1 * 2) - (1 * 4)",
+                "state is not modified"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "penalties exceed positive terms and yield a negative score",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getScore()",
+              "return": "-32",
+              "checks": [
+                "score equals 4 + (0 * 10) - (10 * 1) - (3 * 2) - (5 * 4)",
+                "state is not modified"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

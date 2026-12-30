@@ -145,16 +145,14 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Pushes a FillableCell onto the top of the stack (LIFO order).
-   * 2. Algorithm:
-   *    stack.add(cell)
-   *    count = count + 1
-   * 3. Related Features: stack, count.
+   * 1. Summary: Records a successfully placed cell at the top of the placement history.
+   * 2. Algorithm: Append cell to the end of stack.
+   * 3. Related Features: stack.
    * 4. Related Classes: FillableCell
-   * 5. Input: cell — the FillableCell to push; must not be null.
+   * 5. Input: cell: FillableCell; the placed cell, must be non-null.
    * 6. Output: None.
-   * 7. Pre-condition: cell is not null.
-   * 8. Post-condition: cell is the new top of stack and count is incremented by one.
+   * 7. Pre-condition: The CellStack is initialized and cell is non-null.
+   * 8. Post-condition: stack.size() increases by one, cell is the last element of stack, and count is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
@@ -162,37 +160,37 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
   public void push(final FillableCell cell)
   {
     getStack().add(cell);
-    setCount(getCount() + 1);
   }
 
   /**
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Removes and returns the most recently pushed FillableCell, or null if the stack is empty.
+   * 1. Summary: Removes and returns the most recently pushed placed cell in LIFO order; returns null when empty.
    * 2. Algorithm:
-   *    if stack.isEmpty() then return null
-   *    cell = stack.remove(stack.size() - 1)
-   *    count = count - 1
-   *    return cell
+   *    if stack is empty then return null;
+   *    cell = stack.remove(stack.size() - 1);
+   *    count = count + 1;
+   *    return cell.
    * 3. Related Features: stack, count.
    * 4. Related Classes: FillableCell
    * 5. Input: None.
-   * 6. Output: FillableCell — the top-most cell, or null if the stack was empty. No exception is thrown on empty.
-   * 7. Pre-condition: None.
-   * 8. Post-condition: If the stack was non-empty, the top element is removed and count is decremented by one; if empty, the stack and count remain unchanged and null is returned.
+   * 6. Output: FillableCell; the removed cell, or null when the history is empty.
+   * 7. Pre-condition: The CellStack has been initialized.
+   * 8. Post-condition: If non-empty, the last cell is removed, count is incremented by one, and the removed cell is returned. If empty, null is returned and count is unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public FillableCell pop()
   {
-    if (getStack().isEmpty())
+    EList<FillableCell> stack = getStack();
+    if (stack.isEmpty())
     {
       return null;
     }
-    FillableCell cell = getStack().remove(getStack().size() - 1);
-    setCount(getCount() - 1);
+    FillableCell cell = stack.remove(stack.size() - 1);
+    setCount(getCount() + 1);
     return cell;
   }
 
@@ -200,14 +198,14 @@ public class CellStack extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * 1. Summary: Returns the number of successful undo actions recorded.
-   * 2. Algorithm: return this.count.
+   * 1. Summary: Returns the number of successful undo actions performed so far.
+   * 2. Algorithm: Return count. Do not use stack.size(), because count tracks successful undos rather than current history size.
    * 3. Related Features: count.
    * 4. Related Classes: None
    * 5. Input: None.
-   * 6. Output: int — the total number of undo actions performed; non-negative.
-   * 7. Pre-condition: None.
-   * 8. Post-condition: The internal state of the stack is unchanged; the returned value equals count.
+   * 6. Output: int; number of successful undo actions, non-negative.
+   * 7. Pre-condition: The CellStack has been initialized and count is non-negative.
+   * 8. Post-condition: The CellStack state is unchanged; the returned value equals count.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"

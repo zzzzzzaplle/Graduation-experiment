@@ -1,0 +1,86 @@
+{
+  "scenario": "21_gamecontroller_process_undo",
+  "title": "GameController processUndo restores latest alive move or reports none",
+  "actor": "TestClient",
+  "participants": ["GameController", "GameState", "MoveStack", "Direction"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move stack has an alive move that collected a Gem in finite lives mode",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "the gem is removed from the board",
+                "moveStack becomes non-empty"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processUndo()",
+              "return": "true",
+              "checks": [
+                "returns true",
+                "player is restored to the move origPosition",
+                "the collected gem is restored on the board",
+                "moveStack popCount becomes 1",
+                "numMoves is unchanged by undo"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "move stack has an alive move that collected an ExtraLife in finite lives mode",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processMove(RIGHT)",
+              "return": "Alive result",
+              "checks": [
+                "result is an Alive instance",
+                "the extra life is removed and raw numLives increased"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processUndo()",
+              "return": "true",
+              "checks": [
+                "returns true",
+                "player is restored to the move origPosition",
+                "the extra life is restored on the board",
+                "raw numLives is reduced by the collected extra life count",
+                "moveStack popCount becomes 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "move stack is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameController",
+              "call": "processUndo()",
+              "return": "false",
+              "checks": [
+                "returns false",
+                "board and counters remain unchanged",
+                "moveStack popCount remains 0"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

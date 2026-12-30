@@ -1,0 +1,223 @@
+{
+  "scenario": "20_map_has_lost",
+  "title": "Map.hasLost reports true only after water started and the latest flow filled no new pipe",
+  "actor": "TestClient",
+  "participants": ["Map", "Pipe", "TerminationCell", "Pa19Helper"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "source water has not started",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getSourceCell().isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost() returns false",
+                "source cell filled state is false",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "source is filled but no flow update has been attempted",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getSourceCell().isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost() returns false",
+                "source cell filled state is true",
+                "map.getFilledTiles() is empty"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "latest flow update filled a new pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getSourceCell().isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(1)",
+              "checks": [
+                "pipe filled state is true",
+                "map.getFilledTiles() contains coordinate [1][2]"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()",
+              "return": "false",
+              "checks": [
+                "hasLost() returns false",
+                "map.getFilledTiles().size() is 1"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "latest flow update filled no new pipe",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "mapFromString(4, 4, \"WWWW\\nW>.>\\nWWWW\\nWWWW\")",
+              "return": "Map with source [1][1] pointing RIGHT, fillable cell [1][2], and sink [1][3]",
+              "checks": [
+                "map.getSourceCell().isFilled() is false"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Pa19Helper",
+              "call": "pipeFromString(\"HZ\")",
+              "return": "unfilled Pipe with shape HORIZONTAL"
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "tryPlacePipe(1, 2, pipe)",
+              "return": "true",
+              "checks": [
+                "cell [1][2] contains pipe"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillBeginTile()",
+              "checks": [
+                "map.getSourceCell().isFilled() is true"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(1)",
+              "checks": [
+                "pipe filled state is true",
+                "map.getFilledTiles().size() is 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "fillTiles(1)",
+              "checks": [
+                "map.getFilledTiles().size() remains 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Map",
+              "call": "hasLost()",
+              "return": "true",
+              "checks": [
+                "hasLost() returns true",
+                "source cell filled state is true",
+                "pipe filled state remains true",
+                "map.getFilledTiles().size() is 1"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

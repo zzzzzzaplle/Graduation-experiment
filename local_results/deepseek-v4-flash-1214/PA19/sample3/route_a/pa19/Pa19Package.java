@@ -1616,7 +1616,7 @@ public class Pa19Package extends EPackageImpl
     addEOperation(pipeQueueEClass, this.getPipe(), "generateNewPipe", 0, 1, IS_UNIQUE, IS_ORDERED);
 
     initEClass(delayBarEClass, DelayBar.class, "DelayBar", !IS_ABSTRACT, !IS_INTERFACE, IS_GENERATED_INSTANCE_CLASS);
-    initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, !IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
+    initEAttribute(getDelayBar_InitialValue(), ecorePackage.getEInt(), "initialValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
     initEAttribute(getDelayBar_CurrentValue(), ecorePackage.getEInt(), "currentValue", null, 0, 1, DelayBar.class, !IS_TRANSIENT, !IS_VOLATILE, IS_CHANGEABLE, !IS_UNSETTABLE, !IS_ID, IS_UNIQUE, !IS_DERIVED, IS_ORDERED);
 
     addEOperation(delayBarEClass, null, "countdown", 0, 1, IS_UNIQUE, IS_ORDERED);

@@ -1,0 +1,50 @@
+{
+  "scenario": "17_terminal_run_win",
+  "title": "Terminal game loop stops when a winning configuration is reached",
+  "actor": "TestClient",
+  "participants": ["TerminalSokobanGame", "TerminalInputEngine", "TerminalRenderingEngine", "GameState"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Scripted input pushes a Box onto the last unoccupied destination and additional input tokens remain",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "return": "void",
+              "checks": [
+                "output begins with the initial board rendering",
+                "output contains the updated board rendering showing the Box on the destination",
+                "output contains the win feedback message 'You win.'",
+                "state.isWin() is true after run returns",
+                "no actions are fetched after the winning move is processed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Scripted input contains a blocked move followed by the winning Box push",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalSokobanGame",
+              "call": "run()",
+              "return": "void",
+              "checks": [
+                "output begins with the initial board rendering",
+                "output contains error feedback for the blocked move",
+                "output contains the updated board rendering showing the winning Box position",
+                "output contains the win feedback message 'You win.'",
+                "state.isWin() is true after run returns",
+                "no actions are fetched after the winning move is processed"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

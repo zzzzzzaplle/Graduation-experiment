@@ -1,0 +1,114 @@
+{
+  "scenario": "16_movestack_lifecycle",
+  "title": "MoveStack push, peek, pop and emptiness checks",
+  "actor": "TestClient",
+  "participants": ["MoveStack", "Alive"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "stack is initially empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "isEmpty()",
+              "return": "true",
+              "checks": [
+                "returns true for an empty stack",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "push(move1)",
+              "checks": [
+                "stack size becomes 1",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "peek()",
+              "return": "move1",
+              "checks": [
+                "returns move1",
+                "stack size remains 1",
+                "popCount remains 0"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "pop()",
+              "return": "move1",
+              "checks": [
+                "returns move1",
+                "stack size becomes 0",
+                "popCount becomes 1"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "isEmpty()",
+              "return": "true",
+              "checks": [
+                "returns true after the only move is removed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "stack already contains one alive move",
+          "flow": [
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "push(move2)",
+              "checks": [
+                "stack size becomes 2",
+                "top element is move2",
+                "popCount remains unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "peek()",
+              "return": "move2",
+              "checks": [
+                "returns move2",
+                "stack size remains 2"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "pop()",
+              "return": "move2",
+              "checks": [
+                "returns move2",
+                "stack size becomes 1",
+                "remaining top element is move1",
+                "popCount increases by one"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "MoveStack",
+              "call": "isEmpty()",
+              "return": "false",
+              "checks": [
+                "returns false while one move remains"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

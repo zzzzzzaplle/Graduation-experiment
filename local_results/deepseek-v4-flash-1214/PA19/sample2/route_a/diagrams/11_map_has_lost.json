@@ -1,0 +1,47 @@
+{
+  "scenario": "11_map_has_lost",
+  "title": "Detect loss when active water flow fills no new pipes",
+  "actor": "TestClient",
+  "participants": ["Map"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "fillTiles(1)"
+    },
+    {
+      "type": "step",
+      "target": "Map",
+      "call": "hasLost()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "water flow has started advancing and the latest fillTiles call added no new pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": [
+                "map state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "water flow has not yet started or the latest fillTiles call filled at least one new pipe",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": [
+                "map state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

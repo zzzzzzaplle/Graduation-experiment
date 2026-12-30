@@ -1,0 +1,58 @@
+{
+  "scenario": "09_state_win_check",
+  "title": "Win condition requires every destination to be occupied by a Box",
+  "actor": "TestClient",
+  "participants": ["GameState", "Box", "Empty", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Every destination position currently contains a Box",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": "true",
+              "checks": [
+                "isWin() returns true",
+                "destinations and entity positions are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "At least one destination position contains an Empty entity",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": "false",
+              "checks": [
+                "isWin() returns false",
+                "destinations and entity positions are unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "At least one destination position contains a Player or is absent from the entity map",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "isWin()",
+              "return": "false",
+              "checks": [
+                "isWin() returns false",
+                "destinations and entity positions are unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

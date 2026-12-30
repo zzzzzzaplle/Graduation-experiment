@@ -1,0 +1,88 @@
+{
+  "scenario": "18_directional_next_positions",
+  "title": "Directional actions compute adjacent positions including board boundary coordinates",
+  "actor": "TestClient",
+  "participants": ["Up", "Down", "Left", "Right", "Position"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "Up and Left are computed from an interior position",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(position)",
+              "return": "Position at (x, y - 1)",
+              "checks": [
+                "returned Position has the same x coordinate and y minus one",
+                "the input Position is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(position)",
+              "return": "Position at (x - 1, y)",
+              "checks": [
+                "returned Position has x minus one and the same y coordinate",
+                "the input Position is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Down and Right are computed from an interior position",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Down",
+              "call": "nextPosition(position)",
+              "return": "Position at (x, y + 1)",
+              "checks": [
+                "returned Position has the same x coordinate and y plus one",
+                "the input Position is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Right",
+              "call": "nextPosition(position)",
+              "return": "Position at (x + 1, y)",
+              "checks": [
+                "returned Position has x plus one and the same y coordinate",
+                "the input Position is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "Up and Left are computed from the top-left boundary position (0, 0)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Up",
+              "call": "nextPosition(position)",
+              "return": "Position at (0, -1)",
+              "checks": [
+                "returned Position has coordinates (0, -1) even though it is outside the board",
+                "the input Position remains at (0, 0)"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Left",
+              "call": "nextPosition(position)",
+              "return": "Position at (-1, 0)",
+              "checks": [
+                "returned Position has coordinates (-1, 0) even though it is outside the board",
+                "the input Position remains at (0, 0)"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -42,24 +42,24 @@ public class Down extends Move
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Computes the position one cell below the given position.
-   * Algorithm: Return a new Position with x=currentPosition.x and y=currentPosition.y+1.
-   * Related Features: None
-   * Related Classes: Position
-   * Input: currentPosition: non-null Position with integer x and y coordinates.
-   * Output: Position: new Position with the same x and y increased by 1.
-   * Pre-condition: currentPosition is non-null.
-   * Post-condition: Returned position has coordinates (currentPosition.x, currentPosition.y+1); no boundary check is performed.
+   * 1. Summary: Computes the grid position one cell below the given position.
+   * 2. Algorithm: Return a new Position with x = currentPosition.x and y = currentPosition.y + 1.
+   * 3. Related Features: None
+   * 4. Related Classes: Position
+   * 5. Input: currentPosition: Position, non-null, with integer x and y coordinates (zero-based; y increases downward).
+   * 6. Output: Position: a new Position with the same x and y increased by 1. The result may lie outside the board; the caller must validate bounds.
+   * 7. Pre-condition: currentPosition is non-null.
+   * 8. Post-condition: The returned Position has (x, y+1); currentPosition is not modified.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT
    */
   public Position nextPosition(final Position currentPosition)
   {
-    Position newPosition = Pa22Factory.eINSTANCE.createPosition();
-    newPosition.setX(currentPosition.getX());
-    newPosition.setY(currentPosition.getY() + 1);
-    return newPosition;
+    Position nextPosition = Pa22Factory.eINSTANCE.createPosition();
+    nextPosition.setX(currentPosition.getX());
+    nextPosition.setY(currentPosition.getY() + 1);
+    return nextPosition;
   }
 
 } // Down

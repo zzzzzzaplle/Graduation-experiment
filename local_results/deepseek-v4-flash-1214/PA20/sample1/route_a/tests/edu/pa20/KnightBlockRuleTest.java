@@ -5,81 +5,37 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class KnightBlockRuleTest
+public class KnightBlockRuleTest
 {
-  private BlockFixture fixture(int size, int protection)
+  @Test
+  public void test_08_knight_block_rule_01()
   {
-    Configuration cfg = TestSupport.config(size, protection);
-    Player p1 = cfg.getPlayers().get(0);
-    Player p2 = cfg.getPlayers().get(1);
-    Piece[][] board = TestSupport.emptyBoard(size);
-    JesonMor game = TestSupport.game(cfg, board, p1);
-    return new BlockFixture(game, board, p1, p2);
-  }
-
-  private static final class BlockFixture
-  {
-    final JesonMor game;
-    final Piece[][] board;
-    final Player p1;
-    final Player p2;
-
-    BlockFixture(JesonMor game, Piece[][] board, Player p1, Player p2)
-    {
-      this.game = game;
-      this.board = board;
-      this.p1 = p1;
-      this.p2 = p2;
-    }
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
+    TestSupport.put(game, 1, 0, TestSupport.knight(p2));
+    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
+    assertFalse(rule.validate(game, TestSupport.move(0, 0, 2, 1)));
   }
 
   @Test
-  void emptyLegSquareReturnsTrue()
+  public void test_08_knight_block_rule_02()
   {
-    BlockFixture f = fixture(7, 0);
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
     KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertTrue(rule.validate(f.game, TestSupport.move(2, 2, 4, 3)));
-    assertTrue(rule.validate(f.game, TestSupport.move(2, 2, 3, 4)));
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 2, 1)));
   }
 
   @Test
-  void occupiedLegAlongXAxisReturnsFalse()
+  public void test_08_knight_block_rule_03()
   {
-    BlockFixture f = fixture(7, 0);
-    Archer blocker = Pa20Factory.eINSTANCE.createArcher();
-    blocker.setPlayer(f.p2);
-    f.board[3][2] = blocker;
+    Player p1 = TestSupport.consolePlayer("P1", Color.RED, 0);
+    Player p2 = TestSupport.consolePlayer("P2", Color.BLUE, 0);
+    JesonMor game = TestSupport.newGame(5, p1, p2, 0);
+    TestSupport.put(game, 1, 1, TestSupport.knight(p2));
     KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertFalse(rule.validate(f.game, TestSupport.move(2, 2, 4, 3)));
-    assertFalse(rule.validate(f.game, TestSupport.move(2, 2, 4, 1)));
-  }
-
-  @Test
-  void occupiedLegAlongYAxisReturnsFalse()
-  {
-    BlockFixture f = fixture(7, 0);
-    Archer blocker = Pa20Factory.eINSTANCE.createArcher();
-    blocker.setPlayer(f.p2);
-    f.board[2][3] = blocker;
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertFalse(rule.validate(f.game, TestSupport.move(2, 2, 3, 4)));
-    assertFalse(rule.validate(f.game, TestSupport.move(2, 2, 1, 4)));
-  }
-
-  @Test
-  void nonLShapeMoveAlwaysReturnsTrueEvenWhenAdjacentOccupied()
-  {
-    BlockFixture f = fixture(7, 0);
-    Archer blocker = Pa20Factory.eINSTANCE.createArcher();
-    blocker.setPlayer(f.p2);
-    f.board[3][2] = blocker;
-    KnightBlockRule rule = Pa20Factory.eINSTANCE.createKnightBlockRule();
-
-    assertTrue(rule.validate(f.game, TestSupport.move(2, 2, 3, 2)));
-    assertTrue(rule.validate(f.game, TestSupport.move(2, 2, 2, 4)));
-    assertTrue(rule.validate(f.game, TestSupport.move(2, 2, 2, 2)));
+    assertTrue(rule.validate(game, TestSupport.move(0, 0, 1, 1)));
   }
 }

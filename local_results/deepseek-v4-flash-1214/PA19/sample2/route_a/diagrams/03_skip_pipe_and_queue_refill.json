@@ -1,0 +1,34 @@
+{
+  "scenario": "03_skip_pipe_and_queue_refill",
+  "title": "Skip front pipes and verify queue refill and step count",
+  "actor": "Player",
+  "participants": ["Game"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "Game",
+      "call": "skipPipe()",
+      "checks": [
+        "the previous front pipe is removed from the queue",
+        "the queue size is at least maxGenLength",
+        "numOfSteps increased by one"
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "for each additional pipe to skip",
+      "flow": [
+        {
+          "type": "step",
+          "target": "Game",
+          "call": "skipPipe()",
+          "checks": [
+            "the previous front pipe is removed from the queue",
+            "the queue size is at least maxGenLength",
+            "numOfSteps increased by one"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ package edu.pa20;
 import org.eclipse.emf.common.util.EList;
 
 import org.eclipse.emf.ecore.EClass;
-import java.io.IOException;
+import java.util.Scanner;
 
 /**
  * <!-- begin-user-doc -->
@@ -45,23 +45,21 @@ public class ConsolePlayer extends Player
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Read a move from standard input in "source->destination" format, validate it against the available legal moves, and repeat until a valid move is supplied.
-   * Algorithm:
-   *   1. Loop:
-   *      a. Read one input line from standard input and trim surrounding whitespace.
-   *      b. Parse it as a source square, the separator "->", and a destination square. A square consists of one lowercase column letter ('a' = 0, 'b' = 1, ...) followed by a positive 1-based row number ('1' = 0, '2' = 1, ...).
-   *      c. If parsing fails, print an error message and continue.
-   *      d. Convert both squares to Place objects. If either coordinate is outside [0, game.configuration.size - 1], print an error message and continue.
-   *      e. Construct a Move from the parsed source and destination.
-   *      f. Search availableMoves for a move equal to the constructed move using Move.equal. If none exists, print an error message and continue.
-   *      g. Return the matching Move.
-   *   2. If end-of-input is reached before a valid move is supplied, terminate with an IllegalStateException.
-   * Related Features: None
-   * Related Classes: Game, Configuration, Move, Place
-   * Input: game: Game — current game; availableMoves: List<Move> — non-empty list of legal moves for the current player.
-   * Output: Move — a move equal to one element of availableMoves.
-   * Pre-condition: game is valid; availableMoves is non-null and non-empty; the input stream eventually provides a valid move.
-   * Post-condition: Returns a Move that is present in availableMoves; malformed, out-of-bounds, or unavailable input causes an error message and another prompt; availableMoves and the game state are not modified.
+   * 1. Summary: Reads and repeatedly prompts standard input until a syntactically valid, in-bounds move that belongs to the available legal-move list is supplied.
+   * 2. Algorithm:
+   *    - Repeatedly display a prompt and read one line from standard input.
+   *    - Trim surrounding whitespace and parse it as "source->destination".
+   *    - Each coordinate consists of a lowercase column letter ('a' = 0, 'b' = 1, ...) followed by a positive decimal row number ('1' = 0, '2' = 1, ...).
+   *    - If the format is malformed, the column or row cannot be parsed, or either coordinate is outside [0, size-1], print an error message and prompt again.
+   *    - Construct the candidate Move and compare it with the availableMoves list using Move equality.
+   *    - If no equal Move exists, print an error message and prompt again.
+   *    - When a match is found, return the matching Move from availableMoves.
+   * 3. Related Features: None.
+   * 4. Related Classes: Game, Move, Place, Configuration
+   * 5. Input: game: Game used to obtain board size; availableMoves: non-empty List<Move> of legal moves for the current player.
+   * 6. Output: Move, one of the elements of availableMoves.
+   * 7. Pre-condition: game is non-null; availableMoves is non-empty; standard input is available and eventually supplies a valid move.
+   * 8. Post-condition: The returned Move is a member of availableMoves; no board, score, or turn state is modified. Invalid input causes only an error message and another prompt.
    * <!-- end-model-doc -->
    * @model availableMovesMany="true"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -69,90 +67,111 @@ public class ConsolePlayer extends Player
    */
   public Move nextMove(final Game game, final EList<Move> availableMoves)
   {
+    final int size = game.getConfiguration().getSize();
+    final Scanner scanner = new Scanner(System.in);
+
     while (true)
     {
-      String line = null;
-      StringBuilder sb = new StringBuilder();
-      try
+      System.out.print("Enter move (source->destination): ");
+      System.out.flush();
+
+      final String input = scanner.nextLine().trim();
+      final int arrowIndex = input.indexOf("->");
+
+      if (arrowIndex < 0 || input.indexOf("->", arrowIndex + 2) >= 0)
       {
-        int ch;
-        while ((ch = System.in.read()) != -1)
+        System.out.println("Invalid move format. Please try again.");
+        continue;
+      }
+
+      final String sourceText = input.substring(0, arrowIndex);
+      final String destinationText = input.substring(arrowIndex + 2);
+      final String[] coordinateTexts = new String[] { sourceText, destinationText };
+      final Place[] places = new Place[2];
+      boolean valid = true;
+
+      for (int i = 0; i < coordinateTexts.length && valid; i++)
+      {
+        final String text = coordinateTexts[i];
+
+        if (text.length() < 2)
         {
-          if (ch == '\n')
+          valid = false;
+          break;
+        }
+
+        final char column = text.charAt(0);
+        if (column < 'a' || column > 'z')
+        {
+          valid = false;
+          break;
+        }
+
+        for (int j = 1; j < text.length(); j++)
+        {
+          final char digit = text.charAt(j);
+          if (digit < '0' || digit > '9')
           {
+            valid = false;
             break;
           }
-          sb.append((char) ch);
         }
-        if (ch == -1 && sb.length() == 0)
+
+        if (!valid)
         {
-          throw new IllegalStateException("End of input reached before a valid move was supplied.");
+          break;
         }
-        line = sb.toString().trim();
-      }
-      catch (IOException e)
-      {
-        throw new IllegalStateException("Failed to read a move from standard input.", e);
-      }
 
-      int arrowIndex = line.indexOf("->");
-      if (arrowIndex <= 0 || arrowIndex + 2 >= line.length() || line.indexOf("->", arrowIndex + 2) != -1)
-      {
-        System.out.println("Invalid move format. Please enter a move in the form source->destination.");
-        continue;
-      }
-
-      String sourceText = line.substring(0, arrowIndex);
-      String destinationText = line.substring(arrowIndex + 2);
-      if (!sourceText.matches("[a-z][1-9][0-9]*") || !destinationText.matches("[a-z][1-9][0-9]*"))
-      {
-        System.out.println("Invalid move format. Please enter a move in the form source->destination.");
-        continue;
-      }
-
-      int sourceX = sourceText.charAt(0) - 'a';
-      int destinationX = destinationText.charAt(0) - 'a';
-      int sourceY;
-      int destinationY;
-      try
-      {
-        sourceY = Integer.parseInt(sourceText.substring(1)) - 1;
-        destinationY = Integer.parseInt(destinationText.substring(1)) - 1;
-      }
-      catch (NumberFormatException e)
-      {
-        System.out.println("Invalid move format. Please enter a move in the form source->destination.");
-        continue;
-      }
-
-      Place source = Pa20Factory.eINSTANCE.createPlace();
-      source.setX(sourceX);
-      source.setY(sourceY);
-      Place destination = Pa20Factory.eINSTANCE.createPlace();
-      destination.setX(destinationX);
-      destination.setY(destinationY);
-
-      int size = game.getConfiguration().getSize();
-      if (source.getX() < 0 || source.getX() >= size || source.getY() < 0 || source.getY() >= size
-          || destination.getX() < 0 || destination.getX() >= size || destination.getY() < 0 || destination.getY() >= size)
-      {
-        System.out.println("Move is out of bounds. Please try again.");
-        continue;
-      }
-
-      Move move = Pa20Factory.eINSTANCE.createMove();
-      move.setSource(source);
-      move.setDestination(destination);
-
-      for (Move availableMove : availableMoves)
-      {
-        if (availableMove.equal(move))
+        try
         {
-          return availableMove;
+          final int row = Integer.parseInt(text.substring(1));
+          final int x = column - 'a';
+          final int y = row - 1;
+
+          if (row <= 0 || x < 0 || x >= size || y < 0 || y >= size)
+          {
+            valid = false;
+            break;
+          }
+
+          final Place place = Pa20Factory.eINSTANCE.createPlace();
+          place.setX(x);
+          place.setY(y);
+          places[i] = place;
+        }
+        catch (final NumberFormatException e)
+        {
+          valid = false;
         }
       }
 
-      System.out.println("Move is not available. Please try again.");
+      if (!valid)
+      {
+        System.out.println("Invalid move coordinates. Please try again.");
+        continue;
+      }
+
+      final Move candidate = Pa20Factory.eINSTANCE.createMove();
+      candidate.setSource(places[0]);
+      candidate.setDestination(places[1]);
+
+      Move matchingMove = null;
+      for (final Move move : availableMoves)
+      {
+        if (candidate.equal(move))
+        {
+          matchingMove = move;
+          break;
+        }
+      }
+
+      if (matchingMove == null)
+      {
+        System.out.println("Illegal move. Please try again.");
+        continue;
+      }
+
+      return matchingMove;
     }
   }
 

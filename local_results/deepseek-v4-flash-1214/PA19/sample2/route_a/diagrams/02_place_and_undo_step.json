@@ -1,0 +1,69 @@
+{
+  "scenario": "02_place_and_undo_step",
+  "title": "Place a pipe then undo it and attempt undo with empty history",
+  "actor": "Player",
+  "participants": ["Game"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "a placement was recorded earlier so the history is non-empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "placePipe(1, 'A')",
+              "return": "true",
+              "checks": [
+                "map cell [1][1] contains a pipe",
+                "numOfSteps is one"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "true",
+              "checks": [
+                "map cell [1][1] has no pipe",
+                "the restored pipe is the first element of the queue",
+                "numOfSteps increased by one",
+                "cellStack undo count is one and stack is now empty"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "false",
+              "checks": [
+                "map cell contents are unchanged",
+                "queue order and size are unchanged",
+                "cellStack undo count is unchanged",
+                "numOfSteps is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "no placement was recorded so the history is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "Game",
+              "call": "undoStep()",
+              "return": "false",
+              "checks": [
+                "map cell contents are unchanged",
+                "queue order and size are unchanged",
+                "cellStack undo count is unchanged",
+                "numOfSteps is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

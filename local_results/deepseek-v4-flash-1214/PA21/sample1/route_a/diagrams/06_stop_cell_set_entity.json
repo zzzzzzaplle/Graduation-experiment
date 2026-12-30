@@ -1,0 +1,77 @@
+{
+  "scenario": "06_stop_cell_set_entity",
+  "title": "StopCell entity assignment only holds a Player or stays empty",
+  "actor": "TestClient",
+  "participants": ["StopCell", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "an empty StopCell receives a Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(player)",
+              "return": "null",
+              "checks": [
+                "stopCell entity is the player",
+                "player owner is the stopCell"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "an occupied StopCell is cleared with null",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(player)",
+              "return": "null",
+              "checks": [
+                "stopCell entity is the player"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(null)",
+              "return": "player",
+              "checks": [
+                "stopCell entity is null",
+                "player owner is null"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the Player in a StopCell is replaced by another Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(player)",
+              "return": "null",
+              "checks": [
+                "stopCell entity is the first player"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "StopCell",
+              "call": "setentity(secondPlayer)",
+              "return": "player",
+              "checks": [
+                "stopCell entity is the second player",
+                "secondPlayer owner is the stopCell",
+                "first player owner is null"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

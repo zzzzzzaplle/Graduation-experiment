@@ -1,0 +1,48 @@
+{
+  "scenario": "04_nil_move_rule",
+  "title": "NilMoveRule rejects null or zero-distance moves",
+  "actor": "TestClient",
+  "participants": ["NilMoveRule", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "NilMoveRule",
+      "call": "validate(game, move)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "move has distinct non-null source and destination squares",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "true",
+              "checks": ["returned boolean is true"]
+            }
+          ]
+        },
+        {
+          "condition": "move source and destination refer to the same square",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        },
+        {
+          "condition": "move source or destination is null",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "false",
+              "checks": ["returned boolean is false"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

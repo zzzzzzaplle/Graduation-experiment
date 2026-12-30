@@ -1,0 +1,59 @@
+{
+  "scenario": "22_fetch_action_exit_and_invalid",
+  "title": "TerminalInputEngine.fetchAction maps exit commands to Exit and unknown input to InvalidInput",
+  "actor": "TestClient",
+  "participants": ["TerminalInputEngine", "Action"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "next input line is 'exit'",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "Exit action",
+              "checks": [
+                "returns an Exit action",
+                "one input line was consumed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "next input line is uppercase 'EXIT'",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "Exit action",
+              "checks": [
+                "returns an Exit action",
+                "one input line was consumed"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "next input line is an unrecognized command such as 'x'",
+          "flow": [
+            {
+              "type": "step",
+              "target": "TerminalInputEngine",
+              "call": "fetchAction()",
+              "return": "InvalidInput action with initiator -1",
+              "checks": [
+                "returns an InvalidInput action",
+                "action initiator is -1",
+                "message is non-empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

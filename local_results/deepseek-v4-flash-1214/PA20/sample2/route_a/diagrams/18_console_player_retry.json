@@ -1,0 +1,48 @@
+{
+  "scenario": "18_console_player_retry",
+  "title": "Console move input parsing with retry on invalid input",
+  "actor": "TestClient",
+  "participants": ["ConsolePlayer", "JesonMor", "Move", "Place"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "ConsolePlayer",
+      "call": "nextMove(game, availableMoves)"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the first input line is a syntactically valid, in-bounds move belonging to availableMoves",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "Move parsed from the first input line",
+              "checks": [
+                "returned move equals the parsed legal move",
+                "returned move belongs to availableMoves",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "one or more malformed, out-of-bounds, or non-available input lines are entered before a valid legal move",
+          "flow": [
+            {
+              "type": "expect",
+              "return": "Move parsed from the final valid input line",
+              "checks": [
+                "an error message is printed for each invalid input line",
+                "the method prompts again until a valid move is entered",
+                "returned move equals the parsed final legal move",
+                "returned move belongs to availableMoves",
+                "game state is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

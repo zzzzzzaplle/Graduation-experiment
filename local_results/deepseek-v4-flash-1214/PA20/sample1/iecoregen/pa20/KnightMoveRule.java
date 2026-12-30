@@ -44,16 +44,17 @@ public class KnightMoveRule extends MinimalEObjectImpl.Container implements Rule
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Validates that a move has the Knight's L-shape (two squares along one axis and one along the other).
+   * Summary: Validates the Knight's L-shaped movement geometry without considering blocking.
    * Algorithm:
-   *   1. dx = |move.destination.x - move.source.x|; dy = |move.destination.y - move.source.y|.
-   *   2. Return (dx == 2 && dy == 1) || (dx == 1 && dy == 2).
-   * Related Features: None.
+   *   dx = abs(move.destination.x - move.source.x)
+   *   dy = abs(move.destination.y - move.source.y)
+   *   return (dx == 2 and dy == 1) or (dx == 1 and dy == 2)
+   * Related Features: None
    * Related Classes: Move, Place
-   * Input: move - the Move to validate.
-   * Output: boolean - true if the move is an L-shape, false otherwise.
-   * Pre-condition: move is non-null.
-   * Post-condition: Returns true exactly when the displacement is a Knight's L-shape.
+   * Input: game: current Game (not required for the geometry check); move: candidate Move whose source and destination are Places.
+   * Output: boolean: true if the coordinate difference is a Knight L-shape; otherwise false.
+   * Pre-condition: move, move.source and move.destination are non-null.
+   * Post-condition: No state is modified. The result is true exactly for an L-shaped displacement of two squares along one axis and one along the other.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated NOT

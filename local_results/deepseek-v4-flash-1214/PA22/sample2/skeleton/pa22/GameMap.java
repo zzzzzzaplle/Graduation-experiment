@@ -288,13 +288,13 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Returns the unique IDs of all Player entities present in the map.
+   * Summary: Returns the player identifiers represented by Player entities in the map.
    * Related Features: map
-   * Related Classes: Player, Entity, Position
+   * Related Classes: Player, Entity
    * Input: None.
-   * Output: List<Integer> — unique player IDs in the range 0..25, sorted ascending; empty if no player exists.
-   * Pre-condition: map is initialized and non-null.
-   * Post-condition: The returned list contains each Player.id in the map exactly once and does not modify the map.
+   * Output: List<Integer> - identifiers of Player entities found in the map, each in the range 0..25; the list is empty if no Player exists. Order is unspecified.
+   * Pre-condition: The GameMap and its underlying map are initialized.
+   * Post-condition: The map is unchanged; the returned list contains one ID for each Player entity encountered.
    * <!-- end-model-doc -->
    * @model kind="operation"
    *        annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
@@ -313,13 +313,13 @@ public class GameMap extends MinimalEObjectImpl.Container implements EObject
    * <!-- begin-user-doc -->
    * <!-- end-user-doc -->
    * <!-- begin-model-doc -->
-   * Summary: Places or replaces the entity at a specified map position.
+   * Summary: Places or replaces an entity at a map position.
    * Related Features: map
    * Related Classes: Position, Entity
-   * Input: position — non-null zero-based Position within [0, maxWidth - 1] × [0, maxHeight - 1]; entity — Entity object or null to clear the cell.
-   * Output: None (void).
-   * Pre-condition: map is initialized; position is non-null and within the map bounds.
-   * Post-condition: The entity associated with position equals the supplied entity; all other positions remain unchanged.
+   * Input: position: Position - non-null map coordinate with zero-based x and y; entity: Entity or null - entity to place, or null to leave the position absent.
+   * Output: None.
+   * Pre-condition: The GameMap and its underlying map are initialized; position is non-null and lies within the map bounds (0 <= position.x < maxWidth and 0 <= position.y < maxHeight).
+   * Post-condition: map[position] equals entity, replacing any previous value; all other map entries are unchanged.
    * <!-- end-model-doc -->
    * @model annotation="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen generated='true'"
    * @generated

@@ -1,0 +1,78 @@
+{
+  "scenario": "07_cell_stack_history",
+  "title": "Push placed cells, pop in LIFO order and track cumulative undo count",
+  "actor": "TestClient",
+  "participants": ["CellStack", "FillableCell"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "the placement history is non-empty after a placed cell has been pushed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "push(cell)"
+            },
+            {
+              "type": "expect",
+              "checks": [
+                "cellStack.getStack().size() increased by one",
+                "cellStack.getStack().get(cellStack.getStack().size() - 1) equals cell",
+                "cellStack.getUndoCount() is unchanged"
+              ]
+            },
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()"
+            },
+            {
+              "type": "expect",
+              "return": "the most recently pushed FillableCell",
+              "checks": [
+                "returned cell equals the top entry before the pop",
+                "cellStack.getStack().size() decreased by one",
+                "cellStack.getUndoCount() increased by one"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "the placement history is empty",
+          "flow": [
+            {
+              "type": "step",
+              "target": "CellStack",
+              "call": "pop()"
+            },
+            {
+              "type": "expect",
+              "return": "null",
+              "checks": [
+                "no exception is thrown",
+                "cellStack.getStack().isEmpty()",
+                "cellStack.getUndoCount() is unchanged"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "target": "CellStack",
+      "call": "getUndoCount()"
+    },
+    {
+      "type": "expect",
+      "return": "the cumulative number of successful undo actions",
+      "checks": [
+        "returned value equals the number of non-null pops performed",
+        "returned value is not equal to the current stack size when they differ",
+        "cellStack state is unchanged by the query"
+      ]
+    }
+  ]
+}

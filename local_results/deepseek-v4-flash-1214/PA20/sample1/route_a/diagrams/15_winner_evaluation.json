@@ -1,0 +1,61 @@
+{
+  "scenario": "15_winner_evaluation",
+  "title": "JesonMor.getWinner evaluates protection, knight-off-center and elimination win conditions",
+  "actor": "TestClient",
+  "participants": ["JesonMor", "Player", "Piece", "Move"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "protection is active (game.numMoves < configuration.numMovesProtection)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getWinner(lastPlayer, lastPiece, lastMove)",
+              "return": "null",
+              "checks": ["getWinner returns null because post-move win conditions cannot trigger during protection"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive, lastPiece is a Knight, lastMove.source equals the central place and lastMove.destination differs from it",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getWinner(lastPlayer, lastPiece, lastMove)",
+              "return": "lastPlayer",
+              "checks": ["getWinner returns lastPlayer because a Knight moved off the central square"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive and the opponent of lastPlayer has no pieces remaining on the board",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getWinner(lastPlayer, lastPiece, lastMove)",
+              "return": "lastPlayer",
+              "checks": ["getWinner returns lastPlayer because the opponent has no pieces remaining"]
+            }
+          ]
+        },
+        {
+          "condition": "protection is inactive, lastMove is not a Knight leaving the central square, and the opponent still has at least one piece",
+          "flow": [
+            {
+              "type": "step",
+              "target": "JesonMor",
+              "call": "getWinner(lastPlayer, lastPiece, lastMove)",
+              "return": "null",
+              "checks": ["getWinner returns null because no post-move win condition holds"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

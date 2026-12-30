@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="pa21" nsURI="http://www.example.org/pa21" nsPrefix="pa21">
+  <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+    <details key="requirement" value="1. Overview&#xA;Inertia is a grid-based puzzle game built around inertial sliding: when the player moves in a Direction, the character slides continuously until stopped by a Wall, the board boundary, or a StopCell. The goal is to collect all Gems on the board while avoiding Mines (which cause death and life loss), with support for scoring, life management, and undoing moves.&#xA;&#xA;2. Board, Coordinates, and Sliding&#xA;The system manages 2D grid coordinates and directional deltas through Position and PositionOffset for movement calculations and boundary checks.&#xA;When querying an EntityCell on the board, if the target cell is not an EntityCell (such as a Wall), return null rather than throwing an exception.&#xA;A StopCell is a special cell that can only hold a Player entity.&#xA;&#xA;When a move is initiated in a Direction, the player slides step-by-step from their current position and produces a MoveResult (Invalid, Alive, or Dead):&#xA;- Invalid: the player cannot move even one cell (immediately blocked by a Wall or the board boundary).&#xA;- Alive: the player slides at least one cell and stops cleanly—immediately before a Wall, at the board boundary, or on a StopCell—without hitting a Mine. Any Gem or ExtraLife passed through is collected, removed from the board, and recorded in the Alive result (only Alive results record collected items).&#xA;- Dead: the player hits a Mine during the slide, stopping movement immediately. Any Gem or ExtraLife passed before the Mine is neither collected nor removed.&#xA;For both Dead and Invalid moves, the board remains unchanged and the result records the player's original position.&#xA;&#xA;3. State, Lives, and Scoring&#xA;- Remaining Gems: GameState reports the number of Gems still on the board. The player wins when no Gems remain.&#xA;- Lives: a negative numLives value represents unlimited lives, in which case the custom operation GameState.getnumLives() (distinct from the raw numLives attribute getter) returns Integer.MAX_VALUE, and life increases or decreases do not alter unlimited-lives mode. In finite-lives mode, the player loses when lives reach zero.&#xA;- Scoring: collected Gems equal initialNumOfGems minus remaining Gems, and score is calculated as:&#xA;  Score = InitialBoardSize + (CollectedGems * 10) - (Moves * 1) - (Undoes * 2) - (Deaths * 4).&#xA;&#xA;4. Move Processing and Undo&#xA;- Invalid moves do not change counters and are not pushed to the MoveStack.&#xA;- Alive moves increment numMoves, apply collected ExtraLife gains (in finite-lives mode), and are pushed to the MoveStack.&#xA;- Dead moves increment numMoves and numDeaths, decrease finite lives by one, and are not pushed to the MoveStack.&#xA;- Only Alive moves are undoable. Undoing pops the latest Alive move if available, restores the player's position and any collected Gems and ExtraLives, reverses finite ExtraLife gains, and returns true (returning false if no move is available). Undo does not decrement numMoves; the undo count is tracked by MoveStack.popCount.&#xA;&#xA;5. Pre-implemented Utilities&#xA;- GameStateSerializer: loads and saves game state in text format, mapping characters (W, P, S, G, M, L) to model classes.&#xA;- InertiaTextGame: main console runner handling the STDIN loop and user commands (such as U, D, Undo, and Quit)."/>
+  </eAnnotations>
+  <eClassifiers xsi:type="ecore:EEnum" name="Direction">
+    <eLiterals name="UP"/>
+    <eLiterals name="DOWN" value="1"/>
+    <eLiterals name="LEFT" value="2"/>
+    <eLiterals name="RIGHT" value="3"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Position">
+    <eOperations name="offsetBy1" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Creates a new Position displaced by specified row and column deltas without applying board bounds.&#xA;Algorithm: Construct and return a new Position whose row is this.row + dRow and whose col is this.col + dCol.&#xA;Related Features: row, col.&#xA;Related Classes: None.&#xA;Input: dRow: int row delta, positive downward; dCol: int column delta, positive rightward.&#xA;Output: Position, a new object at (row + dRow, col + dCol).&#xA;Pre-condition: The resulting coordinates are representable as int values.&#xA;Post-condition: The original Position is unchanged; the returned Position has the computed coordinates."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="dRow">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="dCol">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="offsetBy2" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Creates a new Position displaced by a PositionOffset without applying board bounds.&#xA;Algorithm: Read offset.dRow and offset.dCol and delegate to offsetBy1(offset.dRow, offset.dCol).&#xA;Related Features: offsetBy1.&#xA;Related Classes: PositionOffset.&#xA;Input: offset: non-null PositionOffset containing dRow and dCol.&#xA;Output: Position, a new object at the offset coordinates.&#xA;Pre-condition: offset is non-null and the resulting coordinates are representable as int values.&#xA;Post-condition: The original Position and offset are unchanged; the returned Position has the computed coordinates."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="offset" eType="//PositionOffset"/>
+    </eOperations>
+    <eOperations name="offsetByOrNull1" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Creates a displaced Position only when the result lies within specified board dimensions; otherwise returns null.&#xA;Algorithm: Compute newRow = row + dRow and newCol = col + dCol. If 0 &lt;= newRow &lt; numRows and 0 &lt;= newCol &lt; numCols, return a new Position(newRow, newCol); otherwise return null.&#xA;Related Features: row, col.&#xA;Related Classes: None.&#xA;Input: dRow: int row delta; dCol: int column delta; numRows: int, non-negative board row count; numCols: int, non-negative board column count.&#xA;Output: Position within bounds, or null when the displaced coordinate would be outside the board.&#xA;Pre-condition: numRows >= 0, numCols >= 0, and coordinate additions are representable as int values.&#xA;Post-condition: The original Position is unchanged; the result is non-null exactly when the computed coordinate is inside the specified dimensions."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="dRow">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="dCol">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="numRows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="numCols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="offsetByOrNull2" eType="//Position">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Creates a Position displaced by a PositionOffset only when the result lies within specified board dimensions; otherwise returns null.&#xA;Algorithm: Read offset.dRow and offset.dCol and delegate to offsetByOrNull1(offset.dRow, offset.dCol, numRows, numCols).&#xA;Related Features: offsetByOrNull1.&#xA;Related Classes: PositionOffset.&#xA;Input: offset: non-null PositionOffset containing dRow and dCol; numRows and numCols: non-negative board dimensions.&#xA;Output: Position within bounds, or null when outside the board.&#xA;Pre-condition: offset is non-null, numRows >= 0, numCols >= 0, and coordinate additions are representable as int values.&#xA;Post-condition: The original Position and offset are unchanged; the result is non-null exactly when the displaced coordinate is inside the specified dimensions."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="offset" eType="//PositionOffset"/>
+      <eParameters name="numRows">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="numCols">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="col">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="row">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="PositionOffset">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="dCol">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="dRow">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Cell" abstract="true" eSuperTypes="//BoardElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="position" eType="//Position" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Entity" abstract="true" eSuperTypes="//BoardElement">
+    <eOperations name="setowner" eType="//EntityCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Assigns this Entity to a new owning EntityCell (or detaches it when owner is null) while keeping the bidirectional Entity.owner/EntityCell.entity association consistent.&#xA;Algorithm: Save the previous owner; if it is the same as owner, return it. Otherwise detach this entity from the previous cell if that cell still references it, validate that the new owner can hold this entity, detach any entity previously occupying the new owner, set this.owner to owner and, when non-null, set owner.entity to this. Return the previous owner.&#xA;Related Features: owner.&#xA;Related Classes: EntityCell, StopCell, Player.&#xA;Input: owner: EntityCell or null, representing the new owning cell; null means no owner.&#xA;Output: The previous EntityCell owner, or null if the entity was unowned.&#xA;Pre-condition: If owner is a StopCell, this entity must be a Player; otherwise the operation is invalid. The association state must be consistent.&#xA;Post-condition: this.owner == owner; if owner != null then owner.entity == this; the previous owner no longer references this entity; any entity displaced from owner has its owner cleared; no other state changes."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="owner" eType="//EntityCell"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="owner" eType="//EntityCell" eOpposite="//EntityCell/entity"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Player" eSuperTypes="//Entity">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '\u25EF';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '@';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Gem" eSuperTypes="//Entity">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" return '\u25C7';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '*';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Mine" eSuperTypes="//Entity">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '\u26A0';&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return 'X';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ExtraLife" eSuperTypes="//Entity">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '\u2661';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return 'L';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Wall" eSuperTypes="//Cell">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return '\u2588';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return 'W';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="StopCell" eSuperTypes="//EntityCell">
+    <eOperations name="setPlayer" eType="//Player">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+          <details key="generated" value="manual"/>
+        </eAnnotations>
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" if (newPlayer != null &amp;&amp; !(newPlayer instanceof Player))&#xA;    {&#xA;      throw new IllegalArgumentException(&quot;StopCell can only contain a Player.&quot;);&#xA;    }&#xA;    setEntity(newPlayer);&#xA;    return newPlayer;"/>
+      </eAnnotations>
+      <eParameters name="newPlayer" eType="//Player"/>
+    </eOperations>
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return getEntity() != null ? getEntity().toUnicodeChar() : '\u25A1';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return getEntity() != null ? getEntity().toASCIIChar() : '#';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="setentity" eType="//Entity">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Sets the entity of a StopCell while enforcing that a StopCell may hold only a Player or be empty.&#xA;Algorithm: Validate that newEntity is null or an instance of Player; otherwise throw IllegalArgumentException. Save the previous entity. If the previous entity is non-null and its owner points to this StopCell, clear that owner reference. If newEntity is non-null and is owned by a different EntityCell, detach it from that previous owner so the previous owner no longer references it. Set this StopCell's entity to newEntity. If newEntity is non-null, set its owner to this StopCell. Return the previous entity.&#xA;Related Features: entity (inherited from EntityCell).&#xA;Related Classes: Entity, EntityCell, Player.&#xA;Input: newEntity: Entity or null; it must be null or a Player.&#xA;Output: The previous Entity held by this StopCell, which is null or a Player.&#xA;Pre-condition: newEntity is null or an instance of Player.&#xA;Post-condition: The StopCell contains either null or the supplied Player. If newEntity is non-null, newEntity.owner points to this StopCell. If the previous entity is non-null, differs from newEntity, and its owner referenced this StopCell, its owner is cleared. Any previous owner of newEntity no longer references newEntity. The StopCell never contains a non-Player entity."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="newEntity" eType="//Entity"/>
+    </eOperations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="EntityCell" eSuperTypes="//Cell">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return getEntity() != null ? getEntity().toUnicodeChar() : '.';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="return getEntity() != null ? getEntity().toASCIIChar() : '.';"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="setentity" eType="//Entity">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Replaces the Entity held by this EntityCell and maintains the bidirectional association with Entity.owner.&#xA;Algorithm: Save the current entity. If it is the same as newEntity, return it. Detach the old entity's owner if it points to this cell, detach newEntity from any previous cell if necessary, set this.entity to newEntity, and set newEntity.owner to this when newEntity is non-null. Return the previous entity.&#xA;Related Features: entity.&#xA;Related Classes: Entity.&#xA;Input: newEntity: Entity or null; null clears the cell.&#xA;Output: The previous Entity held by this cell, or null if the cell was empty.&#xA;Pre-condition: newEntity is null or an Entity. For a StopCell, the overriding operation restricts newEntity to null or Player.&#xA;Post-condition: this.entity == newEntity; if newEntity != null then newEntity.owner == this; if the previous entity is non-null and differs from newEntity, it no longer has this cell as owner; the cell holds at most one entity."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="newEntity" eType="//Entity"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="entity" eType="//Entity" containment="true" eOpposite="//Entity/owner"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameBoard">
+    <eOperations name="getRow" upperBound="-1" eType="//Cell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns all Cells in a specified row, ordered by increasing column.&#xA;Algorithm: Validate row, then collect board[row][col] for col from 0 through numCols - 1 into a List&lt;Cell>.&#xA;Related Features: board, numRows, numCols.&#xA;Related Classes: Cell.&#xA;Input: row: int, zero-based row index, 0 &lt;= row &lt; numRows.&#xA;Output: List&lt;Cell> of length numCols, where element j is the Cell at row and column j.&#xA;Pre-condition: The board is initialized and row is within bounds.&#xA;Post-condition: The board is unchanged and the returned list contains the row's cells in increasing column order."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="row">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getCol" upperBound="-1" eType="//Cell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns all Cells in a specified column, ordered by increasing row.&#xA;Algorithm: Validate col, then collect board[row][col] for row from 0 through numRows - 1 into a List&lt;Cell>.&#xA;Related Features: board, numRows, numCols.&#xA;Related Classes: Cell.&#xA;Input: col: int, zero-based column index, 0 &lt;= col &lt; numCols.&#xA;Output: List&lt;Cell> of length numRows, where element i is the Cell at row i and column col.&#xA;Pre-condition: The board is initialized and col is within bounds.&#xA;Post-condition: The board is unchanged and the returned list contains the column's cells in increasing row order."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="col">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getEntityCell2" eType="//EntityCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the EntityCell at a specified row and column, or null when that cell is not an EntityCell.&#xA;Algorithm: Obtain the Cell using getCell1(row, col). If it is an EntityCell, return it; otherwise return null without throwing because of the cell type.&#xA;Related Features: getCell1.&#xA;Related Classes: Cell, EntityCell.&#xA;Input: row: int, 0 &lt;= row &lt; numRows; col: int, 0 &lt;= col &lt; numCols.&#xA;Output: The EntityCell at (row, col), or null if the cell is a Wall or another non-EntityCell.&#xA;Pre-condition: The board is initialized and row and col are within bounds.&#xA;Post-condition: The board is unchanged; the result is either the EntityCell at the coordinate or null."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="row">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="col">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getCell1" eType="//Cell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the Cell at the specified zero-based row and column.&#xA;Algorithm: Validate the row and column against numRows and numCols, then return board[row][col].&#xA;Related Features: board, numRows, numCols.&#xA;Related Classes: Cell.&#xA;Input: row: int, zero-based row index, 0 &lt;= row &lt; numRows; col: int, zero-based column index, 0 &lt;= col &lt; numCols.&#xA;Output: The Cell at (row, col); it is non-null for a valid board.&#xA;Pre-condition: The board is initialized and row and col are within the board bounds.&#xA;Post-condition: The board is unchanged and the returned Cell is the cell stored at the specified coordinate."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="row">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+      <eParameters name="col">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="getCell2" eType="//Cell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the Cell at the coordinate represented by a Position.&#xA;Algorithm: Require a non-null Position and delegate to getCell1(position.row, position.col).&#xA;Related Features: getCell1.&#xA;Related Classes: Position, Cell.&#xA;Input: position: Position containing zero-based row and column values within the board bounds.&#xA;Output: The Cell at position.row, position.col.&#xA;Pre-condition: position is non-null and its row and column are within the board dimensions.&#xA;Post-condition: The board is unchanged and the returned Cell corresponds to the supplied Position."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="position" eType="//Position"/>
+    </eOperations>
+    <eOperations name="getEntityCell1" eType="//EntityCell">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the EntityCell at a Position, or null when the board cell at that position is not an EntityCell.&#xA;Algorithm: Obtain the Cell for position using getCell2(position). If it is an instance of EntityCell, return it cast to EntityCell; otherwise return null. A Wall or other non-EntityCell must not cause an exception.&#xA;Related Features: getCell2.&#xA;Related Classes: Position, Cell, EntityCell.&#xA;Input: position: Position with zero-based coordinates inside the board bounds.&#xA;Output: The corresponding EntityCell, or null if the cell is not an EntityCell.&#xA;Pre-condition: position is non-null and within the board bounds.&#xA;Post-condition: The board is unchanged; the result is the EntityCell at the position or null for a non-EntityCell such as Wall."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="position" eType="//Position"/>
+    </eOperations>
+    <eOperations name="getNumGems">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Counts the Gems currently remaining on the board.&#xA;Algorithm: Iterate over every board cell. For each cell that is an EntityCell whose entity is an instance of Gem, increment a counter. Return the final count.&#xA;Related Features: board, numRows, numCols.&#xA;Related Classes: Cell, EntityCell, Entity, Gem.&#xA;Input: None.&#xA;Output: int, the number of Gems currently placed on EntityCells, in the range 0 through numRows * numCols.&#xA;Pre-condition: The board is initialized and all cells have been created.&#xA;Post-condition: The board is unchanged and the returned value equals the number of Gem entities currently on the board."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numCols">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numRows">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="player" eType="//Player"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="board" eType="//CellArray2D"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameState">
+    <eOperations name="hasWon">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Determines whether the player has collected all Gems and therefore won.&#xA;Algorithm: Return getNumGems() == 0.&#xA;Related Features: gameBoard, getNumGems.&#xA;Related Classes: GameBoard.&#xA;Input: None.&#xA;Output: boolean: true when no Gems remain on the board; false otherwise.&#xA;Pre-condition: GameState and gameBoard are initialized.&#xA;Post-condition: No state changes; the result is true exactly when the remaining Gem count is zero."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="hasLost">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Determines whether the player has lost in finite-lives mode.&#xA;Algorithm: Return true exactly when numLives is finite and equal to zero; unlimited negative values return false.&#xA;Related Features: numLives, hasUnlimitedLives.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: boolean: true if finite lives have reached zero; false otherwise, including unlimited-lives mode.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: No state changes; the result is true only for a finite zero-life state."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="getScore">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Computes the current score from board size, collected Gems, moves, undoes, and deaths.&#xA;Algorithm: Compute CollectedGems = initialNumOfGems - getNumGems(); InitialBoardSize = gameBoard.numRows * gameBoard.numCols; Undoes = moveStack.popCount. Return InitialBoardSize + (CollectedGems * 10) - (numMoves * 1) - (Undoes * 2) - (numDeaths * 4).&#xA;Related Features: initialNumOfGems, numMoves, numDeaths, gameBoard, moveStack, getNumGems.&#xA;Related Classes: GameBoard, MoveStack.&#xA;Input: None.&#xA;Output: int, the computed score; it may be negative if penalties exceed the positive terms.&#xA;Pre-condition: GameState, gameBoard, and moveStack are initialized, and initialNumOfGems records the initial board Gem count.&#xA;Post-condition: No state changes; the returned value satisfies the required scoring formula using the current counters and popCount."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="increaseNumLives">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Increases finite lives by a specified non-negative amount while preserving unlimited-lives mode.&#xA;Algorithm: If numLives &lt; 0, leave it unchanged. Otherwise add delta to numLives. Return the raw numLives value after the operation.&#xA;Related Features: numLives, UNLIMITED_LIVES.&#xA;Related Classes: None.&#xA;Input: delta: int, the non-negative number of lives to add; delta >= 0.&#xA;Output: int, the updated raw numLives value; unchanged negative sentinel in unlimited mode, otherwise finite non-negative lives.&#xA;Pre-condition: GameState is initialized and delta >= 0.&#xA;Post-condition: Unlimited mode is unchanged; finite lives increase by delta; no other state changes."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      <eParameters name="delta">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="decreaseNumLives">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Decreases finite lives by a specified non-negative amount while preserving unlimited-lives mode.&#xA;Algorithm: If numLives &lt; 0 (unlimited), leave it unchanged. Otherwise set numLives to max(0, numLives - delta), preventing a finite value from becoming negative and being mistaken for unlimited mode. Return the raw numLives value after the operation.&#xA;Related Features: numLives, UNLIMITED_LIVES.&#xA;Related Classes: None.&#xA;Input: delta: int, the non-negative number of lives to remove; delta >= 0.&#xA;Output: int, the updated raw numLives value; unchanged negative sentinel in unlimited mode, otherwise a value >= 0.&#xA;Pre-condition: GameState is initialized and delta >= 0.&#xA;Post-condition: Unlimited mode is unchanged; finite lives are reduced by delta but never below zero; no other state changes."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      <eParameters name="delta">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+      </eParameters>
+    </eOperations>
+    <eOperations name="decrementNumLives">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Decreases the player's finite lives by exactly one.&#xA;Algorithm: Delegate to decreaseNumLives(1) and return its result.&#xA;Related Features: numLives, decreaseNumLives.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: int, the updated raw numLives value.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: Equivalent to decreaseNumLives(1): unlimited mode is unchanged; finite lives decrease by one but not below zero."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="incrementNumMoves">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Increments the total move counter by one.&#xA;Algorithm: Increment numMoves by one and return the new value.&#xA;Related Features: numMoves.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: int, the new numMoves value.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: numMoves is one greater than before; all other state is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="incrementNumDeaths">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Increments the total death counter by one.&#xA;Algorithm: Increment numDeaths by one and return the new value.&#xA;Related Features: numDeaths.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: int, the new numDeaths value.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: numDeaths is one greater than before; all other state is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="hasUnlimitedLives">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Determines whether the player currently has unlimited lives.&#xA;Algorithm: Return numLives &lt; 0.&#xA;Related Features: numLives, UNLIMITED_LIVES.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: boolean: true when numLives is negative; false for finite non-negative lives.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: No state changes; the result correctly reflects unlimited-lives mode."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eOperations name="getnumLives">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the effective number of lives, mapping unlimited-lives mode to Integer.MAX_VALUE.&#xA;Algorithm: If numLives &lt; 0, return Integer.MAX_VALUE; otherwise return numLives.&#xA;Related Features: numLives, UNLIMITED_LIVES.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: int: Integer.MAX_VALUE in unlimited-lives mode, otherwise the finite non-negative numLives value.&#xA;Pre-condition: GameState is initialized.&#xA;Post-condition: No state changes; the result is the effective life count required by the game rules."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="getNumGems">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reports the number of Gems still remaining on the game board.&#xA;Algorithm: Delegate to gameBoard.getNumGems().&#xA;Related Features: gameBoard.&#xA;Related Classes: GameBoard.&#xA;Input: None.&#xA;Output: int, the remaining Gem count, in the range 0 through the board capacity.&#xA;Pre-condition: GameState and gameBoard are initialized.&#xA;Post-condition: GameState and the board are unchanged; the result equals the number of Gems currently on the board."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eOperations>
+    <eOperations name="getGameBoardController" eType="//GameBoardController">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+          <details key="generated" value="manual"/>
+        </eAnnotations>
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value=" GameBoardController controller = Pa21Factory.eINSTANCE.createGameBoardController();&#xA;    controller.setGameBoard(getGameBoard());&#xA;    return controller;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="getGameBoardView" eType="//GameBoardView">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Provides a GameBoardView for displaying the current GameBoard.&#xA;Algorithm: Construct or return a GameBoardView whose gameBoard reference is this GameState's gameBoard.&#xA;Related Features: gameBoard.&#xA;Related Classes: GameBoard, GameBoardView.&#xA;Input: None.&#xA;Output: GameBoardView, non-null, configured to view the current GameBoard.&#xA;Pre-condition: GameState and its gameBoard are initialized.&#xA;Post-condition: GameState is unchanged; the returned view references the current GameBoard and can display its state."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="UNLIMITED_LIVES" defaultValueLiteral="-1">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numDeaths" defaultValueLiteral="0">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numMoves" defaultValueLiteral="0">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="numLives">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="gameBoard" eType="//GameBoard" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="moveStack" eType="//MoveStack" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialNumOfGems">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EDataType" name="CellArray2D" instanceClassName="edu.pa21.Cell[][]"/>
+  <eClassifiers xsi:type="ecore:EClass" name="MoveStack">
+    <eOperations name="push">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Adds a MoveResult to the top of the move stack.&#xA;Algorithm: Append move to the end of moves; do not modify popCount.&#xA;Related Features: moves.&#xA;Related Classes: MoveResult.&#xA;Input: move: non-null MoveResult; under game rules this is an Alive result.&#xA;Output: None.&#xA;Pre-condition: move is non-null and MoveStack is initialized.&#xA;Post-condition: The stack size increases by one; the newly pushed move is the top element; popCount is unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="move" eType="//MoveResult"/>
+    </eOperations>
+    <eOperations name="pop" eType="//MoveResult">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Removes and returns the most recently pushed MoveResult and records an undo by incrementing popCount.&#xA;Algorithm: Remove the last element of moves, increment popCount by one, and return the removed MoveResult.&#xA;Related Features: moves, popCount.&#xA;Related Classes: MoveResult.&#xA;Input: None.&#xA;Output: MoveResult, the removed top element.&#xA;Pre-condition: The stack is not empty.&#xA;Post-condition: The stack size is one smaller; popCount is one greater; the returned value is the removed most recently pushed move."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="peek" eType="//MoveResult">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Returns the most recently pushed MoveResult without removing it.&#xA;Algorithm: Return the last element of moves.&#xA;Related Features: moves.&#xA;Related Classes: MoveResult.&#xA;Input: None.&#xA;Output: MoveResult, the top element of the stack.&#xA;Pre-condition: The stack is not empty.&#xA;Post-condition: The stack contents and popCount are unchanged; the returned value is the most recently pushed move."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+    </eOperations>
+    <eOperations name="isEmpty">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Reports whether the move stack contains no moves.&#xA;Algorithm: Return moves.isEmpty().&#xA;Related Features: moves.&#xA;Related Classes: None.&#xA;Input: None.&#xA;Output: boolean: true if the stack has no elements; false otherwise.&#xA;Pre-condition: MoveStack is initialized.&#xA;Post-condition: No state changes."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="popCount">
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="moves" upperBound="-1" eType="//MoveResult" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="MoveResult" abstract="true">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="newPosition" eType="//Position"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Valid" eSuperTypes="//MoveResult">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="origPosition" eType="//Position"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Alive" eSuperTypes="//Valid">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="collectedExtraLives" upperBound="-1" eType="//Position"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="collectedGems" upperBound="-1" eType="//Position"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Dead" eSuperTypes="//Valid">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="minePosition" eType="//Position"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Invalid" eSuperTypes="//MoveResult"/>
+  <eClassifiers xsi:type="ecore:EClass" name="GameController">
+    <eOperations name="processMove" eType="//MoveResult">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Processes one player command by delegating movement to the board controller and applying the required GameState counter, life, and MoveStack updates.&#xA;Algorithm: Call gameState.getGameBoardController().makeMove(direction). If the result is Invalid, change nothing and return it. If it is Alive, call incrementNumMoves(), call increaseNumLives(1) for every position in collectedExtraLives (which is a no-op in unlimited-lives mode), push the Alive result onto gameState.moveStack, and return it. If it is Dead, call incrementNumMoves(), incrementNumDeaths(), decrementNumLives(), and return it without pushing it.&#xA;Related Features: gameState.&#xA;Related Classes: GameState, Direction, GameBoardController, MoveResult, Invalid, Alive, Dead, MoveStack.&#xA;Input: direction: Direction enum value, non-null.&#xA;Output: The MoveResult returned by makeMove: Invalid, Alive, or Dead.&#xA;Pre-condition: gameState is initialized with a valid GameBoard, MoveStack, and obtainable GameBoardController; direction is non-null.&#xA;Post-condition: Invalid leaves counters, lives, and MoveStack unchanged. Alive increments numMoves, applies finite ExtraLife gains, pushes the Alive result, and may move the Player/collect items on the board. Dead increments numMoves and numDeaths, decreases finite lives by one, does not push a move, and leaves the board unchanged. The returned result is the same classification produced by makeMove."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="direction" eType="//Direction"/>
+    </eOperations>
+    <eOperations name="processUndo">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Undoes the latest Alive move when one is available and reverses its finite ExtraLife gains.&#xA;Algorithm: If gameState.moveStack.isEmpty(), return false without changes. Otherwise pop the latest MoveResult, which increments MoveStack.popCount. Require/assume the popped result is Alive, call gameState.getGameBoardController().undoMove(poppedMove), and for each recorded collectedExtraLife call decreaseNumLives(1), which is a no-op in unlimited-lives mode. Return true.&#xA;Related Features: gameState.&#xA;Related Classes: GameState, MoveStack, MoveResult, Alive, GameBoardController.&#xA;Input: None.&#xA;Output: boolean: true if an Alive move was undone; false if no move was available.&#xA;Pre-condition: gameState is initialized with a valid GameBoard, MoveStack, and obtainable GameBoardController; every element of MoveStack is an Alive result.&#xA;Post-condition: If false, no state changes. If true, the board is restored to before the latest Alive move, its collected Gems and ExtraLives are restored, finite ExtraLife gains are reversed, popCount is incremented by one, and numMoves and numDeaths are unchanged."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="gameState" eType="//GameState"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameBoardController">
+    <eOperations name="makeMove" eType="//MoveResult">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Performs one inertial slide of the Player in the requested Direction and returns an Invalid, Alive, or Dead MoveResult while applying board changes only for a valid Alive slide.&#xA;Algorithm: Obtain the Player's current Position from its owning EntityCell. Map Direction to a PositionOffset: UP=(-1,0), DOWN=(+1,0), LEFT=(0,-1), RIGHT=(0,+1). Compute the next Position with Position.offsetByOrNull. If the first step is outside the board or the target is not an EntityCell (such as a Wall, for which GameBoard.getEntityCell returns null), return Invalid with newPosition equal to the original position and leave the board unchanged. Otherwise scan step by step, querying EntityCell values and remembering potential Gem and ExtraLife positions in encounter order without modifying the board. Stop with Dead if a Mine is encountered; return Dead with origPosition and newPosition equal to the original position and minePosition equal to the Mine's position, discarding all remembered collectibles and leaving the board unchanged. Stop cleanly when the next step is outside the board or is not an EntityCell (such as a Wall), or immediately after entering an empty StopCell. A clean stop after at least one step produces Alive with origPosition, final newPosition, and the collected Gem/ExtraLife positions. Only for Alive, remove the Player from the old cell, remove all recorded Gems and ExtraLives from their cells, and place the Player on the final cell (using StopCell-compatible placement when applicable).&#xA;Related Features: gameBoard, gameBoard.player, gameBoard.numRows, gameBoard.numCols.&#xA;Related Classes: Direction, Position, PositionOffset, GameBoard, Player, Entity, Cell, EntityCell, StopCell, Wall, Mine, Gem, ExtraLife, MoveResult, Valid, Invalid, Alive, Dead.&#xA;Input: direction: Direction enum value, non-null, one of UP, DOWN, LEFT, RIGHT.&#xA;Output: MoveResult: Invalid if no first step is possible; Dead with the Mine position if a Mine is hit; Alive with origPosition, final newPosition, collectedGems, and collectedExtraLives otherwise. Lists are in encounter order.&#xA;Pre-condition: gameBoard is initialized with exactly one Player located on an EntityCell, valid board dimensions, and a valid cell arrangement; direction is non-null.&#xA;Post-condition: For Invalid or Dead, the board is unchanged and the result records the original position. For Alive, the Player is at the final position, all recorded Gems and ExtraLives have been removed from the board, and only those items are recorded in the Alive result. The operation itself does not modify GameState counters, lives, or MoveStack."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="direction" eType="//Direction"/>
+    </eOperations>
+    <eOperations name="undoMove">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="true"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Summary: Restores the GameBoard to the state immediately before a specified Alive move.&#xA;Algorithm: Require prevMove to be an Alive result. Remove the Player from its current cell, which may itself be one of the recorded collectible positions. For each recorded collectedGem position, place a new Gem on the corresponding EntityCell; for each recorded collectedExtraLife position, place a new ExtraLife there. Finally place the same Player at prevMove.origPosition, using StopCell-compatible placement if that cell is a StopCell.&#xA;Related Features: gameBoard, gameBoard.player.&#xA;Related Classes: GameBoard, Player, Entity, MoveResult, Valid, Alive, Position, EntityCell, StopCell, Gem, ExtraLife.&#xA;Input: prevMove: MoveResult that must be an Alive result previously produced by makeMove.&#xA;Output: None.&#xA;Pre-condition: prevMove is an Alive instance; the board currently reflects the state after that Alive move, with the Player at prevMove.newPosition; all recorded Gems and ExtraLives have already been removed, and every recorded collectible position is empty except that prevMove.newPosition may itself be one of those recorded positions and is occupied by the Player.&#xA;Post-condition: The Player is back at prevMove.origPosition; Gems and ExtraLives are restored at every recorded position; the board otherwise matches the pre-move state. GameState counters, lives, and MoveStack are not modified by this operation."/>
+        <details key="body" value="// TODO: Please generate a body of this unimplemented method based on the docstring&#xA;// TODO: Replace the current body with the generated body &#xA;// TODO: Ensure that you mark it @generated NOT after code completion&#xA;throw new UnsupportedOperationException();&#xA;"/>
+      </eAnnotations>
+      <eParameters name="prevMove" eType="//MoveResult"/>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="gameBoard" eType="//GameBoard"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GameBoardView">
+    <eOperations name="output">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="body" value="// Assume gameBoard is an instance of pa21.GameBoard interface&#xA;for (int r = 0; r &lt; gameBoard.getNumRows(); ++r) {&#xA;    for (int c = 0; c &lt; gameBoard.getNumCols(); ++c) {&#xA;        // Invoke getCell1(EInt, EInt) operation defined in Ecore&#xA;        final Cell cell = gameBoard.getCell1(r, c);&#xA;        &#xA;        // Invoke EOperation modeled in Cell interface&#xA;        // These methods contain concrete logic via method injection&#xA;        final char ch = useUnicodeChars ? cell.toUnicodeChar() : cell.toASCIIChar();&#xA;&#xA;        System.out.print(ch);&#xA;    }&#xA;    System.out.println();&#xA;}"/>
+      </eAnnotations>
+      <eParameters name="useUnicodeChars">
+        <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+      </eParameters>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="gameBoard" eType="//GameBoard"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="BoardElement" abstract="true" interface="true">
+    <eOperations name="toUnicodeChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+    <eOperations name="toASCIIChar">
+      <eAnnotations source="http://www.ustb.edu.cn/sei/mde/EnhancedCodeGen">
+        <details key="generated" value="manual"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EChar"/>
+    </eOperations>
+  </eClassifiers>
+</ecore:EPackage>

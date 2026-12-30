@@ -1,0 +1,43 @@
+{
+  "scenario": "07_should_stop_win_condition",
+  "title": "AbstractSokobanGame shouldStop returns true when game state is won",
+  "actor": "TestClient",
+  "participants": ["AbstractSokobanGame", "GameState", "Position", "Box"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "all destinations are occupied by Boxes and no Exit was processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": true,
+              "checks": [
+                "returned value is true",
+                "isExitSpecified is still false"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "at least one destination is not occupied by a Box and no Exit was processed",
+          "flow": [
+            {
+              "type": "step",
+              "target": "AbstractSokobanGame",
+              "call": "shouldStop()",
+              "return": false,
+              "checks": [
+                "returned value is false",
+                "isExitSpecified is false"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

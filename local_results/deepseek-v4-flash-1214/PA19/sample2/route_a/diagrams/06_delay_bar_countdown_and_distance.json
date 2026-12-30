@@ -1,0 +1,65 @@
+{
+  "scenario": "06_delay_bar_countdown_and_distance",
+  "title": "Count down the delay bar and derive water fill distance",
+  "actor": "TestClient",
+  "participants": ["DelayBar"],
+  "flow": [
+    {
+      "type": "step",
+      "target": "DelayBar",
+      "call": "countdown()"
+    },
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "currentValue was positive or zero before countdown so the resulting delay is still non-negative",
+          "flow": [
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "0",
+              "checks": [
+                "currentValue decreased by one",
+                "initialValue is unchanged",
+                "the returned distance is zero"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "currentValue was negative before countdown so the delay has already passed zero",
+          "flow": [
+            {
+              "type": "step",
+              "target": "DelayBar",
+              "call": "distance()",
+              "return": "a positive distance equal to the number of decrements below zero",
+              "checks": [
+                "currentValue decreased by one",
+                "initialValue is unchanged",
+                "the returned distance is non-negative and increases by one for each negative decrement"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "loop",
+      "condition": "for each additional round",
+      "flow": [
+        {
+          "type": "step",
+          "target": "DelayBar",
+          "call": "countdown()",
+          "checks": [
+            "currentValue decreased by one",
+            "initialValue is unchanged"
+          ]
+        }
+      ]
+    }
+  ]
+}

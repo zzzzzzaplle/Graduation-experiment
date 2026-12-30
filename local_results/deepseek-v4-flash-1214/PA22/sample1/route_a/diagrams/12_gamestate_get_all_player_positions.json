@@ -1,0 +1,57 @@
+{
+  "scenario": "12_gamestate_get_all_player_positions",
+  "title": "GameState.getAllPlayerPositions returns every current player position",
+  "actor": "TestClient",
+  "participants": ["GameState", "Position", "Player"],
+  "flow": [
+    {
+      "type": "alt",
+      "branches": [
+        {
+          "condition": "board contains two Players with distinct positions (1,1) and (2,2)",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "EList of two Positions",
+              "checks": [
+                "returned list has size 2",
+                "returned list contains positions (1,1) and (2,2)"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "board contains exactly one Player",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "EList of one Position",
+              "checks": [
+                "returned list has size 1",
+                "returned list contains the single player position"
+              ]
+            }
+          ]
+        },
+        {
+          "condition": "board contains no Players",
+          "flow": [
+            {
+              "type": "step",
+              "target": "GameState",
+              "call": "getAllPlayerPositions()",
+              "return": "empty EList",
+              "checks": [
+                "returned list is empty"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
